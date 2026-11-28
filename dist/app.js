@@ -52,7 +52,37 @@
       hero_desc: 'One number, for your need; instant OTP delivery, live pricing & real-time stock.',
       tab_manual: 'Manual Buy',
       tab_smart: 'Smart Buy',
+      tab_smm: 'Social Boost',
       tab_numbers: 'My Numbers',
+      hub_badge: 'All-in-One Digital Services',
+      hub_title: 'Choose a Service',
+      hub_desc: 'Instant delivery, live USD & AFG pricing, and pay with Wallet or Referral Points.',
+      hub_topup_btn: '+ Top Up',
+      hub_services_title: 'Services',
+      nav_services: 'Services',
+      nav_orders: 'Orders',
+      nav_wallet: 'Wallet',
+      smm_heading: 'Social Boost',
+      smm_sub: 'Followers, members, views & engagement for Telegram, Instagram, TikTok & YouTube — pay with Wallet or Referral Points.',
+      smm_tab_catalog: 'Services',
+      smm_tab_orders: 'Social Orders',
+      smm_pick_platform: 'Platform',
+      smm_all_categories: 'All Categories',
+      smm_search_ph: 'Search services (English or فارسی)…',
+      smm_order_title: 'Order Social Boost',
+      smm_link_label: 'Target Link / Username',
+      smm_link_ph: 'https://t.me/yourchannel or post link',
+      smm_qty_label: 'Quantity',
+      smm_total_price: 'Total Price',
+      smm_pay_wallet: 'Pay from Wallet · {price}',
+      smm_pay_points: 'Pay with Referral Points · {pts} pts',
+      smm_placing: 'Placing order…',
+      smm_order_placed: 'Social Order #{id} placed!',
+      smm_no_orders: 'No Social Orders yet. Browse services to place your first order.',
+      smm_no_services: 'No matching services found.',
+      smm_check_status: 'Check Status',
+      smm_refill: 'Refill',
+      smm_cancel: 'Cancel',
       label_service: 'Service',
       label_country: 'Country',
       popular_services: 'Popular Services',
@@ -181,7 +211,37 @@
       hero_desc: 'یک شماره، برای نیاز تو؛ دریافت OTP سریع، قیمت و موجودی زنده.',
       tab_manual: 'خرید دستی',
       tab_smart: 'خرید هوشمند',
+      tab_smm: 'رشد سوشال',
       tab_numbers: 'شماره‌های من',
+      hub_badge: 'خدمات دیجیتال در یک تپ',
+      hub_title: 'سرویس مورد نظر را انتخاب کنید',
+      hub_desc: 'تحویل آنی، قیمت زنده به دلار و افغانی، و پرداخت با کیف پول یا امتیاز دعوت.',
+      hub_topup_btn: '+ شارژ حساب',
+      hub_services_title: 'سرویس‌ها',
+      nav_services: 'سرویس‌ها',
+      nav_orders: 'سفارش‌ها',
+      nav_wallet: 'کیف پول',
+      smm_heading: 'افزایش ممبر و فالوور',
+      smm_sub: 'ممبر، بازدید، فالوور و لایک تلگرام، اینستاگرام، تیک‌تاک و یوتیوب — پرداخت با کیف پول یا امتیاز دعوت.',
+      smm_tab_catalog: 'سرویس‌ها',
+      smm_tab_orders: 'سفارش‌های سوشال',
+      smm_pick_platform: 'پلتفرم',
+      smm_all_categories: 'همه دسته‌بندی‌ها',
+      smm_search_ph: 'جستجوی سرویس (فارسی یا انگلیسی)…',
+      smm_order_title: 'ثبت سفارش رشد سوشال',
+      smm_link_label: 'لینک یا نام کاربری هدف',
+      smm_link_ph: 'https://t.me/yourchannel یا لینک پست',
+      smm_qty_label: 'تعداد',
+      smm_total_price: 'قیمت کل',
+      smm_pay_wallet: 'پرداخت از کیف پول · {price}',
+      smm_pay_points: 'پرداخت با امتیاز دعوت · {pts} امتیاز',
+      smm_placing: 'در حال ثبت سفارش…',
+      smm_order_placed: 'سفارش شماره #{id} ثبت شد!',
+      smm_no_orders: 'هنوز سفارشی ثبت نکرده‌اید.',
+      smm_no_services: 'سرویس مطابقی یافت نشد.',
+      smm_check_status: 'بررسی وضعیت',
+      smm_refill: 'جبران ریزش',
+      smm_cancel: 'لغو',
       label_service: 'سرویس',
       label_country: 'کشور',
       popular_services: 'سرویس‌های محبوب',
@@ -310,7 +370,18 @@
       hero_desc: 'رقم واحد لاحتياجك؛ استلام OTP فوري، أسعار ومخزون مباشر.',
       tab_manual: 'شراء يدوي',
       tab_smart: 'شراء ذكي',
+      tab_smm: 'تعزيز السوشيال',
       tab_numbers: 'أرقامي',
+      hub_badge: 'خدمات رقمية بلمسة واحدة',
+      hub_title: 'اختر خدمة',
+      hub_desc: 'تسليم فوري، أسعار مباشرة بالدولار والأفغاني، والدفع بالمحفظة أو نقاط الدعوة.',
+      hub_topup_btn: '+ شحن الرصيد',
+      hub_services_title: 'الخدمات',
+      nav_services: 'الخدمات',
+      nav_orders: 'الطلبات',
+      nav_wallet: 'المحفظة',
+      smm_heading: 'تعزيز السوشيال',
+      smm_tab_orders: 'طلبات السوشيال',
       label_service: 'الخدمة',
       label_country: 'الدولة',
       popular_services: 'الخدمات الشائعة',
@@ -399,7 +470,18 @@
       hero_desc: 'Быстрый приём OTP, актуальные цены и наличие в реальном времени.',
       tab_manual: 'Ручной выбор',
       tab_smart: 'Умный выбор',
+      tab_smm: 'Продвижение',
       tab_numbers: 'Мои номера',
+      hub_badge: 'Цифровые сервисы в одно касание',
+      hub_title: 'Выберите сервис',
+      hub_desc: 'Мгновенная доставка, цены в USD и AFG, оплата кошельком или баллами.',
+      hub_topup_btn: '+ Пополнить',
+      hub_services_title: 'Сервисы',
+      nav_services: 'Сервисы',
+      nav_orders: 'Заказы',
+      nav_wallet: 'Кошелёк',
+      smm_heading: 'Продвижение соцсетей',
+      smm_tab_orders: 'Заказы продвижения',
       label_service: 'Сервис',
       label_country: 'Страна',
       popular_services: 'Популярные сервисы',
@@ -488,7 +570,18 @@
       hero_desc: 'Hızlı OTP teslimatı, canlı fiyatlar ve anlık stok.',
       tab_manual: 'Manuel Alım',
       tab_smart: 'Akıllı Alım',
+      tab_smm: 'Sosyal Boost',
       tab_numbers: 'Numaralarım',
+      hub_badge: 'Tek Dokunuşla Dijital Hizmetler',
+      hub_title: 'Bir Hizmet Seçin',
+      hub_desc: 'Anında teslimat, canlı USD ve AFG fiyatları, cüzdan veya davet puanıyla ödeme.',
+      hub_topup_btn: '+ Bakiye Yükle',
+      hub_services_title: 'Hizmetler',
+      nav_services: 'Hizmetler',
+      nav_orders: 'Siparişler',
+      nav_wallet: 'Cüzdan',
+      smm_heading: 'Sosyal Medya Boost',
+      smm_tab_orders: 'Sosyal Siparişler',
       label_service: 'Servis',
       label_country: 'Ülke',
       popular_services: 'Popüler Servisler',
@@ -700,10 +793,22 @@
     }
   })();
 
+  const savedCurrency = (() => {
+    try {
+      const c = localStorage.getItem('nl_currency');
+      return c === 'AFN' ? 'AFN' : 'USD';
+    } catch {
+      return 'USD';
+    }
+  })();
+
   const state = {
     lang: detectInitialLang(),
+    currency: savedCurrency, // 'USD' | 'AFN'
+    afnPerUsd: 70,
     isOwner: false,
-    view: 'workspace', // 'workspace' | 'wallet' | 'admin'
+    view: 'hub', // 'hub' | 'numbers' | 'smm' | 'orders' | 'wallet' | 'admin'
+    unifiedOrdersKind: 'numbers', // 'numbers' | 'smm'
     admin: {
       loading: false,
       stats: null,
@@ -712,7 +817,7 @@
       usersPage: { users: [], total: 0, page: 0, totalPages: 1 },
       searchQuery: '',
     },
-    activeTab: 'manual', // 'manual' | 'smart' | 'numbers'
+    activeTab: 'manual', // 'manual' | 'smart' | 'smm' | 'numbers'
     smartSort: 'best', // 'best' | 'cheapest' | 'stock'
     wallet: { balanceCents: 0, totalDepositedCents: 0, totalSpentCents: 0, pointsBalance: 0 },
     referral: {
@@ -725,6 +830,30 @@
       pointTransactions: [],
     },
     orders: [],
+    smmOrders: [],
+    smm: {
+      mode: 'catalog', // 'catalog' | 'orders'
+      platform: 'all',
+      categoryEn: '',
+      categories: [],
+      query: '',
+      page: 0,
+      totalPages: 1,
+      total: 0,
+      items: [],
+      platforms: [
+        { id: 'telegram', labelEn: 'Telegram', labelFa: 'تلگرام', emoji: '✈️' },
+        { id: 'instagram', labelEn: 'Instagram', labelFa: 'اینستاگرام', emoji: '📸' },
+        { id: 'tiktok', labelEn: 'TikTok', labelFa: 'تیک‌تاک', emoji: '🎵' },
+        { id: 'youtube', labelEn: 'YouTube', labelFa: 'یوتیوب', emoji: '▶️' },
+        { id: 'twitter', labelEn: 'X / Twitter', labelFa: 'توییتر / X', emoji: '𝕏' },
+        { id: 'facebook', labelEn: 'Facebook', labelFa: 'فیسبوک', emoji: '📘' },
+        { id: 'other', labelEn: 'Other', labelFa: 'سایر', emoji: '🌐' },
+      ],
+      loading: false,
+      loaded: false,
+      markupPercent: 25,
+    },
     transactions: [],
     services: DEFAULT_POPULAR_SERVICES,
     popularServices: DEFAULT_POPULAR_SERVICES,
@@ -769,12 +898,59 @@
     toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
-  function fmtCents(cents) {
-    return '$' + (Number(cents || 0) / 100).toFixed(2);
+  function fmtPrice(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return '—';
+    if (state.currency === 'AFN') {
+      const rate = Number(state.afnPerUsd) > 0 ? Number(state.afnPerUsd) : 70;
+      const afn = num * rate;
+      const unit = state.lang === 'fa' ? 'افغانی' : 'AFG';
+      if (afn === 0) return `0 ${unit}`;
+      if (afn < 10) return `${afn.toFixed(1)} ${unit}`;
+      return `${Math.round(afn).toLocaleString()} ${unit}`;
+    }
+    if (num > 0 && num < 0.01) return '$' + num.toFixed(4);
+    return '$' + num.toFixed(2);
   }
 
-  function fmtPrice(val) {
-    return Number.isFinite(Number(val)) ? '$' + Number(val).toFixed(2) : '—';
+  function fmtCents(cents) {
+    return fmtPrice(Number(cents || 0) / 100);
+  }
+
+  function applyCurrencyBadge() {
+    const codeEl = document.getElementById('header-currency-code');
+    if (codeEl) codeEl.textContent = state.currency === 'AFN' ? 'AFG' : 'USD';
+    const walletTag = document.querySelector('.balance-card-tag');
+    if (walletTag) walletTag.textContent = state.currency === 'AFN' ? 'AFG' : 'USD';
+  }
+
+  async function toggleCurrency() {
+    haptic('light');
+    state.currency = state.currency === 'AFN' ? 'USD' : 'AFN';
+    try {
+      localStorage.setItem('nl_currency', state.currency);
+    } catch {}
+    applyCurrencyBadge();
+    renderSelectors();
+    renderOffersPanel();
+    renderSmartBuy();
+    renderOrders();
+    renderWallet();
+    renderSmmServices();
+    renderSmmOrders();
+    if (state.isOwner && state.view === 'admin') renderAdminView();
+    showToast(
+      state.currency === 'AFN'
+        ? state.lang === 'fa'
+          ? `ارز به افغانی تغییر یافت ($1 = ${state.afnPerUsd} افغانی)`
+          : `Currency: AFG ($1 = ${state.afnPerUsd} AFG)`
+        : state.lang === 'fa'
+          ? 'ارز به دلار (USD) تغییر یافت'
+          : 'Currency: USD ($)'
+    );
+    try {
+      await callEndpoint('setCurrency', { currency: state.currency });
+    } catch {}
   }
 
   function escHtml(str) {
@@ -812,7 +988,7 @@
   }
 
   function updateHeaderCopy() {
-    const isSubView = state.view === 'wallet' || state.view === 'admin';
+    const isSubView = state.view !== 'hub';
     document.getElementById('header-back-btn').classList.toggle('hidden', !isSubView);
     document.getElementById('header-brand-mark').classList.toggle('hidden', isSubView);
     if (state.view === 'wallet') {
@@ -821,21 +997,70 @@
     } else if (state.view === 'admin') {
       document.getElementById('header-title').textContent = tr('admin_title');
       document.getElementById('header-subtitle').textContent = tr('admin_tagline');
+    } else if (state.view === 'numbers') {
+      document.getElementById('header-title').textContent = tr('hero_title');
+      document.getElementById('header-subtitle').textContent = tr('page_tagline');
+    } else if (state.view === 'smm') {
+      document.getElementById('header-title').textContent = tr('smm_heading');
+      document.getElementById('header-subtitle').textContent = tr('page_tagline');
+    } else if (state.view === 'orders') {
+      document.getElementById('header-title').textContent = tr('nav_orders');
+      document.getElementById('header-subtitle').textContent = tr('page_tagline');
     } else {
       document.getElementById('header-title').textContent = tr('page_title');
       document.getElementById('header-subtitle').textContent = tr('page_tagline');
     }
   }
 
+  function updateBottomNav() {
+    const activeNav =
+      state.view === 'wallet'
+        ? 'wallet'
+        : state.view === 'orders'
+          ? 'orders'
+          : 'hub';
+    document.querySelectorAll('.bottom-nav-item').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.nav === activeNav);
+    });
+  }
+
   function setView(viewName) {
     haptic('light');
     if (viewName === 'admin' && !state.isOwner) return;
-    state.view = viewName === 'wallet' ? 'wallet' : viewName === 'admin' ? 'admin' : 'workspace';
-    document.getElementById('workspace-view').classList.toggle('hidden', state.view !== 'workspace');
-    document.getElementById('wallet-view').classList.toggle('hidden', state.view !== 'wallet');
-    document.getElementById('admin-view').classList.toggle('hidden', state.view !== 'admin');
+    const allowed = new Set(['hub', 'numbers', 'smm', 'orders', 'wallet', 'admin']);
+    state.view = allowed.has(viewName) ? viewName : 'hub';
+
+    const ids = ['hub', 'numbers', 'smm', 'orders', 'wallet', 'admin'];
+    ids.forEach((id) => {
+      const el = document.getElementById(id + '-view');
+      if (el) el.classList.toggle('hidden', state.view !== id);
+    });
+
     updateHeaderCopy();
-    if (state.view === 'wallet') {
+    updateBottomNav();
+
+    if (state.view === 'hub') {
+      renderServicesHub();
+    } else if (state.view === 'numbers') {
+      syncUnifiedOrdersView();
+      renderSelectors();
+      renderOffersPanel();
+      if (state.activeTab === 'smart') renderSmartBuy();
+      if (state.activeTab === 'numbers') renderOrders();
+    } else if (state.view === 'smm') {
+      renderSmmPlatforms();
+      if (!state.smm.loaded) {
+        loadSmmCatalog(0);
+      } else {
+        renderSmmCategoryOptions();
+        renderSmmServices();
+      }
+      renderSmmOrders();
+    } else if (state.view === 'orders') {
+      syncUnifiedOrdersView();
+      renderOrders();
+      renderSmmOrders();
+    } else if (state.view === 'wallet') {
       renderWallet();
     } else if (state.view === 'admin') {
       loadAdminOverview(state.admin.usersPage.page || 0);
@@ -846,10 +1071,10 @@
   function switchTab(tab) {
     haptic('light');
     state.activeTab = tab;
-    if (state.view !== 'workspace') setView('workspace');
+    if (state.view !== 'numbers') setView('numbers');
 
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-    document.querySelectorAll('.seg-tab').forEach((b) => {
+    document.querySelectorAll('#numbers-view .tab-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('#numbers-view .seg-tab').forEach((b) => {
       const isAct = b.dataset.tab === tab;
       b.classList.toggle('active', isAct);
       b.setAttribute('aria-selected', isAct ? 'true' : 'false');
@@ -879,12 +1104,19 @@
     });
 
     updateHeaderCopy();
+    updateBottomNav();
+    applyCurrencyBadge();
+    renderServicesHub();
     renderQuickServiceStrips();
     renderSelectors();
     renderOffersPanel();
     renderSmartBuy();
     renderOrders();
     renderWallet();
+    renderSmmPlatforms();
+    renderSmmCategoryOptions();
+    renderSmmServices();
+    renderSmmOrders();
     if (state.isOwner && state.view === 'admin') {
       renderAdminView();
     }
@@ -1801,9 +2033,10 @@
     document.getElementById('wallet-spent').textContent = fmtCents(state.wallet.totalSpentCents);
 
     const heroPtsEl = document.getElementById('hero-points-label');
-    if (heroPtsEl) {
-      heroPtsEl.textContent = tr('hero_points_pill', { pts: ptsBal.toLocaleString() });
-    }
+    const hubPtsEl = document.getElementById('hub-points-label');
+    const ptsPillText = tr('hero_points_pill', { pts: ptsBal.toLocaleString() });
+    if (heroPtsEl) heroPtsEl.textContent = ptsPillText;
+    if (hubPtsEl) hubPtsEl.textContent = ptsPillText;
 
     // Referral card
     const ref = state.referral || {};
@@ -2033,7 +2266,7 @@
               : tr('toast_topup_ok')
           );
           if (res.activatedOrder) {
-            setView('workspace');
+            setView('numbers');
             switchTab('numbers');
           }
           setTimeout(bootstrap, 900);
@@ -2066,7 +2299,7 @@
             setTimeout(() => {
               bootstrap();
               if (serviceCode) {
-                setView('workspace');
+                setView('numbers');
                 switchTab('numbers');
               }
             }, 1300);
@@ -2231,6 +2464,533 @@
     });
   }
 
+  // ==========================================
+  // Scalable Services Hub (Add future services right here!)
+  // ==========================================
+
+  const SERVICE_REGISTRY = [
+    {
+      id: 'numbers',
+      accent: 'accent-sky',
+      iconSvg:
+        '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM8 11a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 8 11zm4 0a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 12 11zm4 0a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 16 11z"/></svg>',
+      title: () => tr('hero_title'),
+      desc: () => tr('hero_desc'),
+      pills: () => {
+        const isFa = state.lang === 'fa';
+        const c = state.catalogStats?.countriesCount || 198;
+        const s = state.catalogStats?.servicesCount || 600;
+        const active = state.orders.filter((o) => o.status !== 'CANCEL' && o.status !== 'COMPLETE').length;
+        const out = [
+          { text: isFa ? `${c} کشور · +${s} سرویس` : `${c} Countries · ${s}+ Apps`, live: false },
+          { text: isFa ? 'OTP فوری' : 'Instant OTP', live: true },
+        ];
+        if (active > 0) out.push({ text: isFa ? `${active} فعال` : `${active} active`, live: true });
+        return out;
+      },
+      open: () => setView('numbers'),
+    },
+    {
+      id: 'smm',
+      accent: 'accent-violet',
+      iconSvg:
+        '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></svg>',
+      title: () => tr('smm_heading'),
+      desc: () => tr('smm_sub'),
+      pills: () => {
+        const isFa = state.lang === 'fa';
+        const active = state.smmOrders.filter((o) => !/complete|cancel/i.test(o.status || '')).length;
+        const out = [
+          { text: isFa ? '۳٬۰۰۰+ سرویس · فارسی و انگلیسی' : '3,000+ Services · EN & FA', live: false },
+          { text: isFa ? 'کیف پول یا امتیاز دعوت' : 'Wallet or Points', live: true },
+        ];
+        if (active > 0) out.push({ text: isFa ? `${active} سفارش` : `${active} active`, live: true });
+        return out;
+      },
+      open: () => setView('smm'),
+    },
+  ];
+
+  function renderServicesHub() {
+    const grid = document.getElementById('services-hub-grid');
+    if (!grid) return;
+    const hint = document.getElementById('hub-currency-hint');
+    if (hint) {
+      hint.textContent = state.currency === 'AFN' ? `AFG · $1 = ${state.afnPerUsd}` : 'USD · AFG';
+    }
+    grid.innerHTML = '';
+    SERVICE_REGISTRY.forEach((svc) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'service-hub-card';
+      const pillsHtml = svc
+        .pills()
+        .map((p) => `<span class="service-hub-pill${p.live ? ' live' : ''}">${escHtml(p.text)}</span>`)
+        .join('');
+      card.innerHTML = `
+        <div class="service-hub-top">
+          <div class="service-hub-icon ${svc.accent}">${svc.iconSvg}</div>
+          <span class="service-hub-arrow" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+        </div>
+        <div>
+          <h3 class="service-hub-title">${escHtml(svc.title())}</h3>
+          <p class="service-hub-desc">${escHtml(svc.desc())}</p>
+        </div>
+        <div class="service-hub-meta">${pillsHtml}</div>
+      `;
+      card.addEventListener('click', svc.open);
+      grid.appendChild(card);
+    });
+    updateOrderBadges();
+  }
+
+  function updateOrderBadges() {
+    const activeNums = state.orders.filter((o) => o.status !== 'CANCEL' && o.status !== 'COMPLETE').length;
+    const activeSmm = state.smmOrders.filter((o) => !/complete|cancel/i.test(o.status || '')).length;
+    const totalActive = activeNums + activeSmm;
+    const navBadge = document.getElementById('nav-orders-badge');
+    if (navBadge) {
+      navBadge.textContent = String(totalActive);
+      navBadge.classList.toggle('hidden', totalActive === 0);
+    }
+    const smmBadge = document.getElementById('smm-orders-badge');
+    if (smmBadge) {
+      smmBadge.textContent = String(activeSmm);
+      smmBadge.classList.toggle('hidden', activeSmm === 0);
+    }
+  }
+
+  function syncUnifiedOrdersView() {
+    const ordersList = document.getElementById('orders-list');
+    const unifiedSlot = document.getElementById('unified-orders-numbers-list');
+    const tabSlot = document.querySelector('#tab-numbers .panel-card');
+    if (!ordersList || !unifiedSlot || !tabSlot) return;
+    if (state.view === 'orders') {
+      if (ordersList.parentElement !== unifiedSlot) {
+        unifiedSlot.innerHTML = '';
+        unifiedSlot.appendChild(ordersList);
+      }
+    } else if (ordersList.parentElement !== tabSlot) {
+      tabSlot.appendChild(ordersList);
+    }
+  }
+
+  // ==========================================
+  // Social Boost (ProSMM — EN/FA + USD/AFG + Referral Points)
+  // ==========================================
+
+  const PLATFORM_ICONS = {
+    all: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    telegram: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.8 19c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2l-11 6.9-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 2.7c.9-.3 1.7.2 1.4 1.6z"/></svg>',
+    instagram: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',
+    tiktok: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>',
+    youtube: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>',
+    twitter: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M18.2 3h3l-6.6 7.5L22.3 21h-6l-4.7-6.2L6.2 21h-3l7-8L2.8 3h6.2l4.3 5.6L18.2 3zm-1.1 16.2h1.7L7.9 4.7H6.1l11 14.5z"/></svg>',
+    facebook: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.33-.04-1.56-.14-2.86-.14-2.72 0-4.64 1.66-4.64 4.7V9.5H7v4h3V22h4v-8.5z"/></svg>',
+    other: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  };
+
+  function renderSmmPlatforms() {
+    const strip = document.getElementById('smm-platforms-strip');
+    if (!strip) return;
+    const isFa = state.lang === 'fa';
+    const items = [
+      { id: 'all', labelEn: 'All', labelFa: 'همه' },
+      ...(state.smm.platforms || []),
+    ];
+    strip.innerHTML = '';
+    items.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill-btn' + (state.smm.platform === p.id ? ' active' : '');
+      const ico = PLATFORM_ICONS[p.id] || PLATFORM_ICONS.other;
+      btn.innerHTML = `${ico}<span>${escHtml(isFa ? p.labelFa : p.labelEn)}</span>`;
+      btn.addEventListener('click', () => {
+        haptic('light');
+        state.smm.platform = p.id;
+        state.smm.categoryEn = '';
+        renderSmmPlatforms();
+        loadSmmCatalog(0);
+      });
+      strip.appendChild(btn);
+    });
+  }
+
+  function renderSmmCategoryOptions() {
+    const sel = document.getElementById('smm-category-select');
+    if (!sel) return;
+    const isFa = state.lang === 'fa';
+    const current = state.smm.categoryEn || '';
+    sel.innerHTML = `<option value="">${escHtml(tr('smm_all_categories'))}</option>`;
+    (state.smm.categories || []).forEach((c) => {
+      const opt = document.createElement('option');
+      opt.value = c.categoryEn;
+      const lbl = isFa && c.categoryFa ? c.categoryFa : c.categoryEn;
+      opt.textContent = `${lbl} (${c.count})`;
+      if (c.categoryEn === current) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  async function loadSmmCatalog(page = 0, forceSync = false) {
+    state.smm.loading = true;
+    renderSmmServices();
+    try {
+      const res = await callEndpoint('getSmmCatalog', {
+        platform: state.smm.platform,
+        categoryEn: state.smm.categoryEn || undefined,
+        query: state.smm.query,
+        page,
+        pageSize: 15,
+        lang: state.lang,
+        forceSync,
+      });
+      state.smm.items = Array.isArray(res.items) ? res.items : [];
+      state.smm.page = res.page || 0;
+      state.smm.totalPages = res.totalPages || 1;
+      state.smm.total = res.total || 0;
+      if (Array.isArray(res.categories)) {
+        state.smm.categories = res.categories;
+        renderSmmCategoryOptions();
+      }
+      if (Array.isArray(res.platforms) && res.platforms.length) {
+        state.smm.platforms = res.platforms;
+      }
+      if (res.markupPercent !== undefined) state.smm.markupPercent = res.markupPercent;
+      state.smm.loaded = true;
+    } catch (err) {
+      showToast(err.message || 'Error loading services');
+    } finally {
+      state.smm.loading = false;
+      renderSmmServices();
+    }
+  }
+
+  function renderSmmServices() {
+    const wrap = document.getElementById('smm-services-list');
+    const pager = document.getElementById('smm-pagination');
+    const pageLabel = document.getElementById('smm-page-label');
+    if (!wrap) return;
+
+    const isFa = state.lang === 'fa';
+    if (state.smm.loading && !state.smm.items.length) {
+      wrap.innerHTML = Array.from({ length: 4 })
+        .map(() => `<div class="smm-svc-card"><div class="sk-block" style="width:70%;height:14px;"></div><div class="sk-block" style="width:60px;height:26px;"></div></div>`)
+        .join('');
+      return;
+    }
+
+    if (!state.smm.items.length) {
+      wrap.innerHTML = `<div class="empty-state">${escHtml(tr('smm_no_services'))}</div>`;
+      if (pager) pager.classList.add('hidden');
+      return;
+    }
+
+    wrap.innerHTML = '';
+    state.smm.items.forEach((svc) => {
+      const name = isFa && svc.nameFa ? svc.nameFa : svc.nameEn;
+      const cat = isFa && svc.categoryFa ? svc.categoryFa : svc.categoryEn;
+      const card = document.createElement('div');
+      card.className = 'smm-svc-card';
+      card.innerHTML = `
+        <div class="smm-svc-meta">
+          <div class="smm-svc-title">${escHtml(name)}</div>
+          <div class="smm-svc-cat">#${svc.serviceId} · ${escHtml(cat)}</div>
+          <div class="smm-badges">
+            <span class="offer-tag ltr-num">${Number(svc.minQty).toLocaleString()}–${Number(svc.maxQty).toLocaleString()}</span>
+            ${svc.refill ? `<span class="offer-tag green">${isFa ? 'ضمانت جبران' : 'Refill'}</span>` : ''}
+            ${svc.cancel ? `<span class="offer-tag">${isFa ? 'قابل لغو' : 'Cancel'}</span>` : ''}
+          </div>
+        </div>
+        <div class="smm-price-col">
+          <span class="offer-price ltr-num">${escHtml(fmtPrice(svc.retailRatePer1000))}</span>
+          <span class="smm-rate-sub">${isFa ? 'هر ۱۰۰۰' : 'per 1K'}</span>
+          <button class="buy-pill-btn" type="button">${escHtml(tr('btn_buy'))}</button>
+        </div>
+      `;
+      card.querySelector('.buy-pill-btn').addEventListener('click', () => openSmmOrderSheet(svc));
+      wrap.appendChild(card);
+    });
+
+    if (pager) {
+      pager.classList.toggle('hidden', state.smm.totalPages <= 1);
+      if (pageLabel) pageLabel.textContent = `${state.smm.page + 1}/${state.smm.totalPages}`;
+      const prev = document.getElementById('smm-prev-btn');
+      const next = document.getElementById('smm-next-btn');
+      if (prev) prev.disabled = state.smm.page <= 0;
+      if (next) next.disabled = state.smm.page >= state.smm.totalPages - 1;
+    }
+  }
+
+  function openSmmOrderSheet(svc) {
+    haptic('light');
+    const isFa = state.lang === 'fa';
+    const name = isFa && svc.nameFa ? svc.nameFa : svc.nameEn;
+    const cat = isFa && svc.categoryFa ? svc.categoryFa : svc.categoryEn;
+    const body = document.getElementById('smm-sheet-body');
+    const defaultQty = Math.max(svc.minQty, Math.min(svc.maxQty, svc.minQty < 1000 ? 1000 : svc.minQty));
+    const presets = [...new Set([svc.minQty, 500, 1000, 2500, 5000])]
+      .filter((q) => q >= svc.minQty && q <= svc.maxQty)
+      .slice(0, 4);
+
+    body.innerHTML = `
+      <div class="confirm-summary">
+        <div class="confirm-row"><span>#${svc.serviceId}</span><span style="text-align:end;">${escHtml(cat)}</span></div>
+        <div style="font-size:13.5px;font-weight:700;margin:4px 0 6px;line-height:1.4;">${escHtml(name)}</div>
+        <div class="confirm-row">
+          <span>${isFa ? 'قیمت هر ۱٬۰۰۰' : 'Rate per 1,000'}</span>
+          <span class="ltr-num" style="color:var(--sky-600);">${escHtml(fmtPrice(svc.retailRatePer1000))}</span>
+        </div>
+        <div class="confirm-row">
+          <span>${isFa ? 'حداقل / حداکثر' : 'Min / Max'}</span>
+          <span class="ltr-num">${Number(svc.minQty).toLocaleString()} – ${Number(svc.maxQty).toLocaleString()}</span>
+        </div>
+      </div>
+
+      <label class="input-label">
+        <span>${escHtml(tr('smm_link_label'))}</span>
+        <input id="smm-link-input" type="url" placeholder="${escHtml(tr('smm_link_ph'))}" autocomplete="off" />
+      </label>
+
+      <label class="input-label">
+        <span>${escHtml(tr('smm_qty_label'))} (${Number(svc.minQty).toLocaleString()}–${Number(svc.maxQty).toLocaleString()})</span>
+        <input id="smm-qty-input" type="number" min="${svc.minQty}" max="${svc.maxQty}" value="${defaultQty}" />
+      </label>
+      <div class="smm-qty-presets">
+        ${presets.map((q) => `<button type="button" class="sort-pill" data-smm-preset="${q}">${q.toLocaleString()}</button>`).join('')}
+      </div>
+
+      <div class="confirm-summary" style="margin-top:12px;">
+        <div class="confirm-row">
+          <span>${escHtml(tr('smm_total_price'))}</span>
+          <span id="smm-calc-price" class="ltr-num" style="color:var(--sky-600);font-weight:800;">—</span>
+        </div>
+        <div class="confirm-row">
+          <span>${isFa ? 'معادل امتیاز دعوت' : 'Referral Points'}</span>
+          <span id="smm-calc-pts" class="ltr-num" style="font-weight:700;">—</span>
+        </div>
+      </div>
+
+      <div id="smm-pay-buttons" class="method-stack" style="margin-top:10px;"></div>
+    `;
+
+    const qtyInput = document.getElementById('smm-qty-input');
+    const linkInput = document.getElementById('smm-link-input');
+    const calcPriceEl = document.getElementById('smm-calc-price');
+    const calcPtsEl = document.getElementById('smm-calc-pts');
+    const payWrap = document.getElementById('smm-pay-buttons');
+
+    function updateCalculation() {
+      const qty = Math.round(Number(qtyInput.value) || 0);
+      const retailUsd = (Number(svc.retailRatePer1000) * Math.max(0, qty)) / 1000;
+      const retailCents = Math.max(1, Math.ceil(retailUsd * 100));
+      const ptsRate = state.referral.pointsPerUsd || 100;
+      const reqPts = Math.max(1, Math.ceil((retailCents / 100) * ptsRate));
+      const balCents = state.wallet.balanceCents || 0;
+      const ptsBal = Number(state.wallet.pointsBalance ?? state.referral.pointsBalance ?? 0);
+      const validQty = qty >= svc.minQty && qty <= svc.maxQty;
+
+      calcPriceEl.textContent = fmtCents(retailCents);
+      calcPtsEl.textContent = `${reqPts.toLocaleString()} ${tr('pts_unit')}`;
+
+      const canWallet = validQty && balCents >= retailCents;
+      const canPts = validQty && ptsBal >= reqPts;
+
+      payWrap.innerHTML = `
+        ${
+          canWallet
+            ? `<button id="smm-pay-wallet-btn" class="method-btn primary-method" type="button">
+                 <span>${escHtml(tr('smm_pay_wallet', { price: fmtCents(retailCents) }))}</span>
+                 <span style="font-size:12px;opacity:0.9;">Wallet</span>
+               </button>`
+            : `<button id="smm-topup-btn" class="method-btn short-method" type="button">
+                 <span>${escHtml(tr('wallet_short_label', { need: fmtCents(Math.max(0, retailCents - balCents)) }))}</span>
+               </button>`
+        }
+        ${
+          canPts
+            ? `<button id="smm-pay-points-btn" class="method-btn points-method" type="button">
+                 <span>${escHtml(tr('smm_pay_points', { pts: reqPts.toLocaleString() }))}</span>
+                 <span style="font-size:12px;font-weight:700;">Points</span>
+               </button>`
+            : `<button id="smm-earn-pts-btn" class="method-btn" type="button">
+                 <span>${escHtml(tr('points_short_label', { bal: ptsBal.toLocaleString(), req: reqPts.toLocaleString() }))}</span>
+               </button>`
+        }
+      `;
+
+      const submitOrder = async (method, btn) => {
+        const link = linkInput.value.trim();
+        if (link.length < 3) {
+          showToast(isFa ? 'لطفاً لینک را وارد کنید' : 'Please enter the target link');
+          linkInput.focus();
+          return;
+        }
+        if (!validQty) {
+          showToast(isFa ? 'تعداد نامعتبر است' : 'Invalid quantity');
+          return;
+        }
+        haptic('medium');
+        btn.disabled = true;
+        const prev = btn.innerHTML;
+        btn.textContent = tr('smm_placing');
+        try {
+          const res = await callEndpoint('buySmmService', {
+            serviceId: svc.serviceId,
+            link,
+            quantity: qty,
+            paymentMethod: method,
+          });
+          state.wallet.balanceCents = res.balanceCents;
+          if (res.pointsBalance !== undefined) {
+            state.wallet.pointsBalance = res.pointsBalance;
+            state.referral.pointsBalance = res.pointsBalance;
+          }
+          state.smmOrders.unshift(res);
+          closeSmmSheet();
+          renderWallet();
+          renderSmmOrders();
+          showToast(tr('smm_order_placed', { id: res.providerOrderId }));
+          setSmmMode('orders');
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = prev;
+          showToast(err.message || 'Order failed');
+        }
+      };
+
+      const wBtn = document.getElementById('smm-pay-wallet-btn');
+      if (wBtn) wBtn.addEventListener('click', () => submitOrder('wallet', wBtn));
+      const pBtn = document.getElementById('smm-pay-points-btn');
+      if (pBtn) pBtn.addEventListener('click', () => submitOrder('points', pBtn));
+      const tBtn = document.getElementById('smm-topup-btn');
+      if (tBtn) tBtn.addEventListener('click', () => { closeSmmSheet(); setView('wallet'); });
+      const eBtn = document.getElementById('smm-earn-pts-btn');
+      if (eBtn) eBtn.addEventListener('click', () => {
+        closeSmmSheet();
+        setView('wallet');
+        const card = document.getElementById('referral-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    qtyInput.addEventListener('input', updateCalculation);
+    body.querySelectorAll('[data-smm-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        qtyInput.value = b.dataset.smmPreset;
+        updateCalculation();
+      });
+    });
+
+    updateCalculation();
+    document.getElementById('smm-sheet').classList.remove('hidden');
+  }
+
+  function closeSmmSheet() {
+    document.getElementById('smm-sheet').classList.add('hidden');
+  }
+
+  function setSmmMode(mode) {
+    state.smm.mode = mode === 'orders' ? 'orders' : 'catalog';
+    document.querySelectorAll('#smm-mode-strip .seg-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.smmMode === state.smm.mode);
+    });
+    const catView = document.getElementById('smm-catalog-view');
+    const ordView = document.getElementById('smm-orders-view');
+    if (catView) catView.classList.toggle('hidden', state.smm.mode !== 'catalog');
+    if (ordView) ordView.classList.toggle('hidden', state.smm.mode !== 'orders');
+    if (state.smm.mode === 'orders') renderSmmOrders();
+  }
+
+  function renderSmmOrdersInto(wrap) {
+    if (!wrap) return;
+    const isFa = state.lang === 'fa';
+    if (!state.smmOrders.length) {
+      wrap.innerHTML = `<div class="empty-state">${escHtml(tr('smm_no_orders'))}</div>`;
+      return;
+    }
+
+    wrap.innerHTML = '';
+    state.smmOrders.forEach((o) => {
+      const title = isFa && o.serviceNameFa ? o.serviceNameFa : o.serviceNameEn;
+      const paidStr =
+        o.paymentMethod === 'points'
+          ? `${Number(o.pointsSpent || 0).toLocaleString()} ${tr('pts_unit')}`
+          : fmtCents(o.retailCents || 0);
+      const card = document.createElement('div');
+      card.className = 'order-card';
+      card.innerHTML = `
+        <div class="order-top">
+          <div style="min-width:0;">
+            <div class="order-phone">#${escHtml(o.providerOrderId)} · ${Number(o.quantity).toLocaleString()}</div>
+            <div class="order-meta">${escHtml(title)}</div>
+            <div class="order-meta" style="word-break:break-all;">${escHtml(o.link)}</div>
+            <div class="order-meta">${escHtml(paidStr)}${o.remains !== null && o.remains !== undefined ? ` · Remains: ${escHtml(o.remains)}` : ''}</div>
+          </div>
+          <span class="status-pill ${/complete/i.test(o.status) ? 'ok' : /cancel/i.test(o.status) ? 'cancel' : 'wait'}">${escHtml(o.status)}</span>
+        </div>
+        <div class="order-actions">
+          <button class="action-btn primary" data-smm-chk type="button">${escHtml(tr('smm_check_status'))}</button>
+          ${o.refillAllowed ? `<button class="action-btn" data-smm-refill type="button">${escHtml(tr('smm_refill'))}</button>` : ''}
+          ${o.cancelAllowed ? `<button class="action-btn danger" data-smm-cancel type="button">${escHtml(tr('smm_cancel'))}</button>` : ''}
+        </div>
+      `;
+
+      card.querySelector('[data-smm-chk]').addEventListener('click', async () => {
+        haptic('light');
+        try {
+          const res = await callEndpoint('checkSmmOrder', { providerOrderId: o.providerOrderId });
+          o.status = res.status;
+          o.startCount = res.startCount;
+          o.remains = res.remains;
+          if (res.balanceCents !== undefined) state.wallet.balanceCents = res.balanceCents;
+          if (res.pointsBalance !== undefined) state.wallet.pointsBalance = res.pointsBalance;
+          renderSmmOrders();
+          renderWallet();
+          showToast(`#${o.providerOrderId}: ${res.status}`);
+        } catch (err) {
+          showToast(err.message || 'Status error');
+        }
+      });
+
+      const rfBtn = card.querySelector('[data-smm-refill]');
+      if (rfBtn) {
+        rfBtn.addEventListener('click', async () => {
+          try {
+            const res = await callEndpoint('manageSmmOrder', { providerOrderId: o.providerOrderId, action: 'refill' });
+            showToast(`Refill #${res.refillId || 'OK'}`);
+          } catch (err) {
+            showToast(err.message || 'Refill error');
+          }
+        });
+      }
+
+      const cnBtn = card.querySelector('[data-smm-cancel]');
+      if (cnBtn) {
+        cnBtn.addEventListener('click', async () => {
+          try {
+            await callEndpoint('manageSmmOrder', { providerOrderId: o.providerOrderId, action: 'cancel' });
+            showToast(isFa ? 'درخواست لغو ثبت شد' : 'Cancel requested');
+          } catch (err) {
+            showToast(err.message || 'Cancel error');
+          }
+        });
+      }
+
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderSmmOrders() {
+    renderSmmOrdersInto(document.getElementById('smm-orders-list'));
+    renderSmmOrdersInto(document.getElementById('unified-orders-smm-list'));
+    updateOrderBadges();
+  }
+
   async function bootstrap() {
     applyLanguageUI();
     try {
@@ -2241,6 +3001,15 @@
           localStorage.setItem('nl_lang', state.lang);
         } catch {}
       }
+      if (data.currency === 'AFN' || data.currency === 'USD') {
+        state.currency = data.currency;
+        try {
+          localStorage.setItem('nl_currency', state.currency);
+        } catch {}
+      }
+      if (Number(data.afnPerUsd) > 0) {
+        state.afnPerUsd = Number(data.afnPerUsd);
+      }
       state.isOwner = Boolean(data.user && data.user.isOwner);
       const adminBtn = document.getElementById('header-admin-btn');
       if (adminBtn) adminBtn.classList.toggle('hidden', !state.isOwner);
@@ -2249,6 +3018,7 @@
         state.referral = { ...state.referral, ...data.referral };
       }
       state.orders = data.orders || [];
+      state.smmOrders = data.smmOrders || [];
       state.transactions = data.transactions || [];
       state.config = data.config || state.config;
       state.catalogStats = data.catalogStats || state.catalogStats;
@@ -2283,20 +3053,56 @@
   }
 
   // Wire Event Listeners
-  document.querySelectorAll('.seg-tab').forEach((btn) => {
+  document.querySelectorAll('#numbers-view .seg-tab').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  document.getElementById('header-balance-btn').addEventListener('click', () => {
-    setView(state.view === 'wallet' ? 'workspace' : 'wallet');
+  document.querySelectorAll('.bottom-nav-item').forEach((btn) => {
+    btn.addEventListener('click', () => setView(btn.dataset.nav));
   });
-  document.getElementById('header-back-btn').addEventListener('click', () => setView('workspace'));
+
+  document.querySelectorAll('#unified-orders-strip .seg-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      haptic('light');
+      const kind = btn.dataset.ordersKind === 'smm' ? 'smm' : 'numbers';
+      state.unifiedOrdersKind = kind;
+      document.querySelectorAll('#unified-orders-strip .seg-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.ordersKind === kind);
+      });
+      document.getElementById('unified-numbers-panel').classList.toggle('hidden', kind !== 'numbers');
+      document.getElementById('unified-smm-panel').classList.toggle('hidden', kind !== 'smm');
+      if (kind === 'numbers') {
+        renderOrders();
+        syncUnifiedOrdersView();
+      } else {
+        renderSmmOrders();
+      }
+    });
+  });
+
+  document.getElementById('header-balance-btn').addEventListener('click', () => {
+    setView(state.view === 'wallet' ? 'hub' : 'wallet');
+  });
+  document.getElementById('header-back-btn').addEventListener('click', () => setView('hub'));
 
   const headerAdminBtn = document.getElementById('header-admin-btn');
   if (headerAdminBtn) {
     headerAdminBtn.addEventListener('click', () => {
-      setView(state.view === 'admin' ? 'workspace' : 'admin');
+      setView(state.view === 'admin' ? 'hub' : 'admin');
     });
+  }
+
+  const hubRefPill = document.getElementById('hub-referral-pill');
+  if (hubRefPill) {
+    hubRefPill.addEventListener('click', () => {
+      setView('wallet');
+      const card = document.getElementById('referral-card');
+      if (card) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    });
+  }
+  const hubTopupPill = document.getElementById('hub-topup-pill');
+  if (hubTopupPill) {
+    hubTopupPill.addEventListener('click', () => setView('wallet'));
   }
   const refreshAdminBtn = document.getElementById('refresh-admin-btn');
   if (refreshAdminBtn) {
@@ -2372,6 +3178,61 @@
     const cur = document.documentElement.getAttribute('data-theme');
     applyTheme(cur === 'dark' ? 'light' : 'dark');
   });
+
+  const curBtn = document.getElementById('currency-toggle-btn');
+  if (curBtn) curBtn.addEventListener('click', toggleCurrency);
+
+  document.querySelectorAll('#smm-mode-strip .seg-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      haptic('light');
+      setSmmMode(btn.dataset.smmMode);
+    });
+  });
+
+  const smmCatSelect = document.getElementById('smm-category-select');
+  if (smmCatSelect) {
+    smmCatSelect.addEventListener('change', (e) => {
+      state.smm.categoryEn = e.target.value || '';
+      loadSmmCatalog(0);
+    });
+  }
+
+  let smmSearchTimer = null;
+  const smmSearchInput = document.getElementById('smm-search-input');
+  if (smmSearchInput) {
+    smmSearchInput.addEventListener('input', (e) => {
+      state.smm.query = e.target.value;
+      clearTimeout(smmSearchTimer);
+      smmSearchTimer = setTimeout(() => loadSmmCatalog(0), 260);
+    });
+  }
+
+  const refreshSmmBtn = document.getElementById('refresh-smm-btn');
+  if (refreshSmmBtn) {
+    refreshSmmBtn.addEventListener('click', () => {
+      haptic('light');
+      loadSmmCatalog(state.smm.page || 0);
+      showToast(tr('toast_refreshed'));
+    });
+  }
+
+  const smmPrevBtn = document.getElementById('smm-prev-btn');
+  if (smmPrevBtn) {
+    smmPrevBtn.addEventListener('click', () => loadSmmCatalog(Math.max(0, state.smm.page - 1)));
+  }
+  const smmNextBtn = document.getElementById('smm-next-btn');
+  if (smmNextBtn) {
+    smmNextBtn.addEventListener('click', () => loadSmmCatalog(Math.min(state.smm.totalPages - 1, state.smm.page + 1)));
+  }
+
+  const closeSmmBtn = document.getElementById('close-smm-sheet');
+  if (closeSmmBtn) closeSmmBtn.addEventListener('click', closeSmmSheet);
+  const smmSheet = document.getElementById('smm-sheet');
+  if (smmSheet) {
+    smmSheet.addEventListener('click', (e) => {
+      if (e.target.id === 'smm-sheet') closeSmmSheet();
+    });
+  }
 
   document.getElementById('open-lang-sheet').addEventListener('click', openLangSheet);
   document.getElementById('close-lang-sheet').addEventListener('click', closeLangSheet);

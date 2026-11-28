@@ -8,6 +8,10 @@ import {
 import {
   usdToCents,
   centsToUsdString,
+  formatMoneyCents,
+  getUserCurrency,
+  getAfnPerUsd,
+  getProSmmApiKey,
   getApiConfig,
   getMarkupPercent,
   getStarsPerUsd,
@@ -28,6 +32,7 @@ import {
   getPlatformStats,
   getAdminUsersPage,
 } from './store.js';
+import { createProSmmClient } from './prosmm.js';
 import {
   ALL_COUNTRIES,
   POPULAR_COUNTRY_IDS,
@@ -76,18 +81,22 @@ async function getClientOrWarn(chatId, editMessageId, lang = 'en') {
 }
 
 export async function runWalletAction(chatId, userId, editMessageId = null, lang = 'en') {
-  const wallet = await getWallet(userId);
-  const txs = await getRecentTransactions(userId, 6);
+  const [wallet, txs, currency, afnRate] = await Promise.all([
+    getWallet(userId),
+    getRecentTransactions(userId, 6),
+    getUserCurrency(userId),
+    getAfnPerUsd(),
+  ]);
 
   const lines = [
     t(lang, 'wallet_title'),
     '',
     '<blockquote>' +
       [
-        t(lang, 'wallet_avail', { bal: escapeHtml(centsToUsdString(wallet.balanceCents)) }),
+        t(lang, 'wallet_avail', { bal: escapeHtml(formatMoneyCents(wallet.balanceCents, currency, afnRate, lang)) }),
         t(lang, 'points_line', { pts: Number(wallet.pointsBalance || 0).toLocaleString() }),
-        t(lang, 'wallet_dep', { dep: escapeHtml(centsToUsdString(wallet.totalDepositedCents)) }),
-        t(lang, 'wallet_spent', { spent: escapeHtml(centsToUsdString(wallet.totalSpentCents)) }),
+        t(lang, 'wallet_dep', { dep: escapeHtml(formatMoneyCents(wallet.totalDepositedCents, currency, afnRate, lang)) }),
+        t(lang, 'wallet_spent', { spent: escapeHtml(formatMoneyCents(wallet.totalSpentCents, currency, afnRate, lang)) }),
       ].join('\n') +
       '</blockquote>',
   ];
@@ -96,9 +105,9 @@ export async function runWalletAction(chatId, userId, editMessageId = null, lang
     lines.push('', t(lang, 'wallet_recent'));
     for (const tx of txs) {
       const sign = tx.amountCents >= 0 ? '+' : '-';
-      const absUsd = centsToUsdString(Math.abs(tx.amountCents));
+      const absAmt = formatMoneyCents(Math.abs(tx.amountCents), currency, afnRate, lang);
       const label = tx.note || tx.type;
-      lines.push(`• <code>${sign}${absUsd}</code> — ${escapeHtml(label)}`);
+      lines.push(`• <code>${sign}${escapeHtml(absAmt)}</code> — ${escapeHtml(label)}`);
     }
   } else {
     lines.push('', t(lang, 'wallet_empty'));
@@ -404,15 +413,37 @@ export async function runBalanceAction(
 
   const kb = buildMainMenuKeyboard(true, balanceCents, lang);
   try {
-    const res = await client.getBalance();
+    const [res, smmKey] = await Promise.all([client.getBalance(), getProSmmApiKey()]);
+    let smmLine = null;
+    if (smmKey) {
+      try {
+        const smmRes = await createProSmmClient(smmKey).getBalance();
+        if (smmRes.ok) {
+          smmLine =
+            lang === 'fa'
+              ? `درگاه ProSMM: <code>$${escapeHtml(smmRes.balance)}</code>`
+              : `ProSMM Gateway: <code>$${escapeHtml(smmRes.balance)}</code>`;
+        } else {
+          smmLine = `ProSMM: <code>${escapeHtml(smmRes.error)}</code>`;
+        }
+      } catch (e) {
+        smmLine = `ProSMM: <code>${escapeHtml(e.message)}</code>`;
+      }
+    } else {
+      smmLine =
+        lang === 'fa'
+          ? 'درگاه ProSMM: <i>تنظیم نشده (/setsmmkey)</i>'
+          : 'ProSMM Gateway: <i>Not configured (/setsmmkey)</i>';
+    }
+
     const nowUtc = new Date().toISOString().slice(11, 19);
     const text = res.ok
       ? lang === 'fa'
-        ? `<b>موجودی درگاه اصلی</b>\n\n<blockquote><code>$${escapeHtml(res.balance)}</code></blockquote>\n<i>بروزرسانی: ${nowUtc} UTC</i>`
-        : `<b>Gateway Balance</b>\n\n<blockquote><code>$${escapeHtml(res.balance)}</code></blockquote>\n<i>Updated ${nowUtc} UTC</i>`
+        ? `<b>موجودی درگاه‌ها</b>\n\n<blockquote>شماره مجازی: <code>$${escapeHtml(res.balance)}</code>\n${smmLine}</blockquote>\n<i>بروزرسانی: ${nowUtc} UTC</i>`
+        : `<b>Gateway Balances</b>\n\n<blockquote>SMS Gateway: <code>$${escapeHtml(res.balance)}</code>\n${smmLine}</blockquote>\n<i>Updated ${nowUtc} UTC</i>`
       : lang === 'fa'
-        ? `<b>خطا در دریافت موجودی درگاه</b>\n<code>${escapeHtml(res.error || res.raw)}</code>`
-        : `<b>Failed to fetch gateway balance</b>\n<code>${escapeHtml(res.error || res.raw)}</code>`;
+        ? `<b>خطا در دریافت موجودی درگاه</b>\n<code>${escapeHtml(res.error || res.raw)}</code>\n${smmLine}`
+        : `<b>Failed to fetch gateway balance</b>\n<code>${escapeHtml(res.error || res.raw)}</code>\n${smmLine}`;
 
     if (editMessageId) {
       await editHtml(chatId, editMessageId, text, kb);

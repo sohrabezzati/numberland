@@ -8,7 +8,7 @@ import {
   findServiceName,
   findCountryName,
 } from './catalog.js';
-import { centsToUsdString } from './store.js';
+import { centsToUsdString, formatMoneyCents, DEFAULT_AFN_PER_USD } from './store.js';
 import { SUPPORTED_LANGUAGES, t } from './i18n.js';
 
 export const BRAND_NAME = 'YekTap';
@@ -98,24 +98,44 @@ export function getFirstStartLanguageMessage(firstName) {
   ].join('\n');
 }
 
-export function buildMainMenuKeyboard(isOwner = false, balanceCents = null, lang = 'en') {
+export function buildMainMenuKeyboard(
+  isOwner = false,
+  balanceCents = null,
+  lang = 'en',
+  currency = 'USD',
+  afnRate = DEFAULT_AFN_PER_USD
+) {
   const walletLabel =
     balanceCents !== null && balanceCents !== undefined
-      ? t(lang, 'btn_wallet', { bal: centsToUsdString(balanceCents) })
+      ? t(lang, 'btn_wallet', { bal: formatMoneyCents(balanceCents, currency, afnRate, lang) })
       : t(lang, 'btn_wallet_plain');
+
+  const nextCur = currency === 'AFN' ? 'USD' : 'AFN';
+  const curBtnLabel =
+    currency === 'AFN'
+      ? lang === 'fa'
+        ? '💱 افغانی → دلار'
+        : '💱 AFG → USD'
+      : lang === 'fa'
+        ? '💱 دلار → افغانی'
+        : '💱 USD → AFG';
 
   const rows = [
     [{ text: t(lang, 'btn_open_app'), web_app: { url: MINI_APP_URL } }],
     [
-      { text: t(lang, 'btn_buy'), callback_data: 'menu:smart' },
-      { text: t(lang, 'btn_orders'), callback_data: 'menu:orders' },
+      { text: t(lang, 'btn_buy'), callback_data: 'menu:vn' },
+      { text: t(lang, 'btn_smm'), callback_data: 'menu:smm' },
     ],
     [
       { text: walletLabel, callback_data: 'menu:wallet' },
       { text: t(lang, 'btn_topup'), callback_data: 'menu:topup' },
     ],
     [
+      { text: t(lang, 'btn_all_orders'), callback_data: 'menu:all_orders' },
       { text: t(lang, 'btn_referral'), callback_data: 'menu:referral' },
+    ],
+    [
+      { text: curBtnLabel, callback_data: `setcur:${nextCur}:main` },
       { text: t(lang, 'btn_lang'), callback_data: 'menu:lang' },
     ],
   ];
@@ -432,7 +452,15 @@ export function getSetupNeededMessage(firstName) {
   ].join('\n');
 }
 
-export function getWelcomeMessage(firstName, hasApiKey, balanceCents = 0, lang = 'en', pointsBalance = 0) {
+export function getWelcomeMessage(
+  firstName,
+  hasApiKey,
+  balanceCents = 0,
+  lang = 'en',
+  pointsBalance = 0,
+  currency = 'USD',
+  afnRate = DEFAULT_AFN_PER_USD
+) {
   const statusLine = hasApiKey ? null : t(lang, 'status_setup');
   return [
     t(lang, 'welcome_title'),
@@ -441,7 +469,7 @@ export function getWelcomeMessage(firstName, hasApiKey, balanceCents = 0, lang =
     '<blockquote>' +
       [
         ...(statusLine ? [statusLine] : []),
-        t(lang, 'wallet_line', { bal: escapeHtml(centsToUsdString(balanceCents)) }),
+        t(lang, 'wallet_line', { bal: escapeHtml(formatMoneyCents(balanceCents, currency, afnRate, lang)) }),
         t(lang, 'points_line', { pts: Number(pointsBalance || 0).toLocaleString() }),
         t(lang, 'catalog_line', {
           services: ALL_SERVICES.length.toLocaleString(),
@@ -463,7 +491,10 @@ export function getHelpMessage(isOwner, lang = 'en') {
           '<b>۱. کیف پول و شارژ</b>',
           '• /wallet — مشاهده موجودی کیف پول و تراکنش‌ها',
           '• /topup — شارژ حساب با استارز تلگرام یا بایننس/تتر',
+          '• /currency — تغییر ارز نمایش قیمت (دلار / افغانی)',
           '• /lang — تغییر زبان ربات و مینی‌اپ',
+          '• /smm — سرویس‌های شبکه‌های اجتماعی (تلگرام، اینستاگرام، تیک‌تاک و...)',
+          '• /smmorders — سفارش‌های SMM من',
           '',
           '<b>۲. خرید و جستجوی شماره مجازی</b>',
           '• /start — منوی اصلی و ورود به مینی‌اپ',
@@ -482,9 +513,12 @@ export function getHelpMessage(isOwner, lang = 'en') {
           `📖 <b>${BRAND_NAME} Command Reference</b>`,
           '',
           '<b>1. Wallet & Language</b>',
-          '• /wallet — View your USD wallet balance & transactions',
+          '• /wallet — View your wallet balance & transactions',
           '• /topup — Add funds via Telegram Stars or Binance Pay / Crypto',
+          '• /currency — Switch price display between USD and AFG (Afghani)',
           '• /lang — Change language (English, فارسی, العربية, Русский, Türkçe)',
+          '• /smm — Social Media Services (ProSMM — Telegram, IG, TikTok, YT)',
+          '• /smmorders — View & manage your SMM orders',
           '',
           '<b>2. Browse, Search & Buy Numbers</b>',
           '• /start — Main dashboard & Mini App launcher',
@@ -524,6 +558,10 @@ export function getHelpMessage(isOwner, lang = 'en') {
       '• /servicepoints — List custom service point prices',
       '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>',
       '• <code>/setkey &lt;api_key&gt;</code>',
+      '• <code>/setsmmkey &lt;api_key&gt;</code> — Connect ProSMM API v2',
+      '• <code>/setsmmmarkup &lt;percent&gt;</code> — SMM profit margin (default +25%)',
+      '• /syncsmm — Sync ProSMM English &amp; Persian catalog',
+      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — Set AFG exchange rate (default 70)',
       '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked'
     );
   }

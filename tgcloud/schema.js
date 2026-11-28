@@ -150,3 +150,65 @@ export const orders = table(
     userCreatedIdx: index('idx_orders_user_created').on(t.userId, t.createdAt),
   })
 );
+
+/**
+ * Cached ProSMM services catalog with both English and Persian names & categories.
+ */
+export const smmServices = table(
+  'smm_services',
+  {
+    serviceId: integer('service_id').primaryKey(),
+    categoryId: text('category_id'),
+    platform: text('platform').notNull().default('other'), // 'telegram' | 'instagram' | 'tiktok' | 'youtube' | 'twitter' | 'facebook' | 'other'
+    categoryEn: text('category_en').notNull(),
+    categoryFa: text('category_fa'),
+    nameEn: text('name_en').notNull(),
+    nameFa: text('name_fa'),
+    type: text('type').notNull().default('Default'),
+    rateUsd: text('rate_usd').notNull(), // Wholesale USD price per 1,000
+    minQty: integer('min_qty').notNull().default(10),
+    maxQty: integer('max_qty').notNull().default(100000),
+    refill: boolean('refill').default(false),
+    cancel: boolean('cancel').default(false),
+    active: boolean('active').default(true),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    platformIdx: index('idx_smm_services_platform').on(t.platform, t.active),
+  })
+);
+
+/**
+ * ProSMM orders placed by users with USD wallet or Referral Points.
+ */
+export const smmOrders = table(
+  'smm_orders',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    providerOrderId: text('provider_order_id').unique().notNull(),
+    serviceId: integer('service_id').notNull(),
+    serviceNameEn: text('service_name_en').notNull(),
+    serviceNameFa: text('service_name_fa'),
+    categoryEn: text('category_en'),
+    categoryFa: text('category_fa'),
+    link: text('link').notNull(),
+    quantity: integer('quantity').notNull(),
+    userId: integer('user_id').notNull(),
+    chatId: integer('chat_id').notNull(),
+    status: text('status').notNull().default('Pending'),
+    startCount: text('start_count'),
+    remains: text('remains'),
+    wholesaleCents: integer('wholesale_cents').default(0),
+    retailCents: integer('retail_cents').default(0),
+    commissionCents: integer('commission_cents').default(0),
+    paymentMethod: text('payment_method').notNull().default('wallet'), // 'wallet' | 'points'
+    pointsSpent: integer('points_spent').notNull().default(0),
+    refunded: boolean('refunded').default(false),
+    refillAllowed: boolean('refill_allowed').default(false),
+    cancelAllowed: boolean('cancel_allowed').default(false),
+    createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    userCreatedIdx: index('idx_smm_orders_user_created').on(t.userId, t.createdAt),
+  })
+);

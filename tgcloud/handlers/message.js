@@ -22,6 +22,14 @@ import {
   hasUserSelectedLang,
   getUserLang,
   setUserLang,
+  getUserCurrency,
+  setUserCurrency,
+  getAfnPerUsd,
+  setAfnPerUsd,
+  getProSmmApiKey,
+  setProSmmApiKey,
+  getSmmMarkupPercent,
+  setSmmMarkupPercent,
   getWallet,
   creditWallet,
   debitWalletAtomic,
@@ -88,6 +96,14 @@ import {
   fulfillPendingServiceIfAny,
 } from '../lib/payments.js';
 import { syncBotCommands } from '../lib/commands.js';
+import { createProSmmClient, syncSmmCatalog } from '../lib/prosmm.js';
+import {
+  runSmmMenuAction,
+  runSmmPlatformServicesAction,
+  runSmmPromptQuantityAction,
+  runSmmCheckoutAction,
+  runSmmOrdersListAction,
+} from '../lib/smm_actions.js';
 
 export default async function (message) {
   if (!message) return;
@@ -412,6 +428,53 @@ export default async function (message) {
         ].join('\n'),
         buildMainMenuKeyboard(access.isOwner)
       );
+      return;
+    }
+
+    if (uiState && uiState.mode === 'smm_search') {
+      await clearUserState(userId);
+      await runSmmPlatformServicesAction({
+        chatId,
+        userId,
+        platform: 'all',
+        query: rawText,
+        page: 0,
+        lang,
+      });
+      return;
+    }
+
+    if (uiState && uiState.mode === 'smm_await_link' && uiState.serviceId) {
+      const link = rawText.trim();
+      if (link.length < 3) {
+        await sendHtml(
+          chatId,
+          lang === 'fa'
+            ? '⚠️ لطفاً لینک یا نام کاربری معتبر ارسال کنید.'
+            : '⚠️ Please enter a valid target link or username.'
+        );
+        return;
+      }
+      await runSmmPromptQuantityAction({
+        chatId,
+        userId,
+        serviceId: uiState.serviceId,
+        link,
+        lang,
+      });
+      return;
+    }
+
+    if (uiState && uiState.mode === 'smm_await_qty' && uiState.serviceId && uiState.link) {
+      const qty = Math.round(Number(rawText.replace(/[,\s]/g, '')));
+      await runSmmCheckoutAction({
+        chatId,
+        userId,
+        serviceId: uiState.serviceId,
+        link: uiState.link,
+        quantity: qty,
+        lang,
+      });
       return;
     }
 
@@ -749,6 +812,107 @@ export default async function (message) {
     return;
   }
 
+  if (command === '/setsmmkey') {
+    if (!access.isOwner) {
+      await sendHtml(chatId, '⛔ Owner only.');
+      return;
+    }
+    const newKey = args[0]?.trim();
+    if (!newKey) {
+      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/setsmmkey YOUR_PROSMM_API_KEY</code>');
+      return;
+    }
+    try {
+      await api.deleteMessage({ chat_id: chatId, message_id: message.message_id });
+    } catch {}
+    try {
+      const bal = await createProSmmClient(newKey).getBalance();
+      if (!bal.ok) {
+        await sendHtml(chatId, `❌ <b>ProSMM Key Rejected:</b> <code>${escapeHtml(bal.error)}</code>`);
+        return;
+      }
+      await setProSmmApiKey(newKey);
+      const syncRes = await syncSmmCatalog({ force: true });
+      await sendHtml(
+        chatId,
+        [
+          '✅ <b>ProSMM API Key Verified &amp; Saved!</b>',
+          `💰 <b>ProSMM Balance:</b> <code>$${escapeHtml(bal.balance)} ${escapeHtml(bal.currency)}</code>`,
+          `📦 <b>Catalog Synced:</b> <code>${syncRes.count}</code> services (EN + FA)`,
+          '',
+          '<i>Your secret key message was deleted for security.</i>',
+        ].join('\n')
+      );
+    } catch (err) {
+      await sendHtml(chatId, `⚠️ <b>ProSMM Error:</b> <code>${escapeHtml(err.message)}</code>`);
+    }
+    return;
+  }
+
+  if (command === '/setsmmmarkup') {
+    if (!access.isOwner) {
+      await sendHtml(chatId, '⛔ Owner only.');
+      return;
+    }
+    if (!args[0]) {
+      const current = await getSmmMarkupPercent();
+      await sendHtml(
+        chatId,
+        `📈 <b>Current SMM Markup:</b> <code>+${current}%</code>\n\nUsage: <code>/setsmmmarkup &lt;percent&gt;</code> (e.g. <code>/setsmmmarkup 25</code>)`
+      );
+      return;
+    }
+    const pct = Number(args[0]);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 500) {
+      await sendHtml(chatId, '⚠️ Enter a valid percentage between <code>0</code> and <code>500</code>.');
+      return;
+    }
+    await setSmmMarkupPercent(pct);
+    await sendHtml(chatId, `✅ <b>SMM markup updated to +${pct}%</b>.`);
+    return;
+  }
+
+  if (command === '/syncsmm') {
+    if (!access.isOwner) {
+      await sendHtml(chatId, '⛔ Owner only.');
+      return;
+    }
+    await sendHtml(chatId, '⏳ Syncing ProSMM English &amp; Persian catalog…');
+    const res = await syncSmmCatalog({ force: true });
+    if (res.ok) {
+      await sendHtml(
+        chatId,
+        `✅ <b>ProSMM Catalog Synced!</b>\n• Total Services: <code>${res.count}</code>\n• Persian Translations: <code>${res.faCount || 0}</code>`
+      );
+    } else {
+      await sendHtml(chatId, `❌ <b>Sync Failed:</b> <code>${escapeHtml(res.error || 'Unknown error')}</code>`);
+    }
+    return;
+  }
+
+  if (command === '/setafgrate') {
+    if (!access.isOwner) {
+      await sendHtml(chatId, '⛔ Owner only.');
+      return;
+    }
+    if (!args[0]) {
+      const current = await getAfnPerUsd();
+      await sendHtml(
+        chatId,
+        `💱 <b>Current AFG Rate:</b> <code>$1.00 = ${current} AFG</code>\n\nUsage: <code>/setafgrate &lt;afg_per_usd&gt;</code> (e.g. <code>/setafgrate 70</code>)`
+      );
+      return;
+    }
+    const rate = Number(args[0]);
+    if (!Number.isFinite(rate) || rate <= 0 || rate > 10000) {
+      await sendHtml(chatId, '⚠️ Enter a valid AFG rate per $1 USD (e.g. <code>70</code>).');
+      return;
+    }
+    await setAfnPerUsd(rate);
+    await sendHtml(chatId, `✅ <b>AFG exchange rate updated:</b> <code>$1.00 = ${rate} AFG</code>.`);
+    return;
+  }
+
   if (command === '/setmarkup') {
     if (!access.isOwner) {
       await sendHtml(chatId, '⛔ Only the platform owner can change the price markup.');
@@ -1063,11 +1227,57 @@ export default async function (message) {
       return;
     }
     const { apiKey } = await getApiConfig();
-    const wallet = await getWallet(userId);
+    const [wallet, currency, afnRate] = await Promise.all([
+      getWallet(userId),
+      getUserCurrency(userId),
+      getAfnPerUsd(),
+    ]);
     await sendHtml(
       chatId,
-      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang)
+      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance, currency, afnRate),
+      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang, currency, afnRate)
+    );
+    return;
+  }
+
+  if (command === '/smm') {
+    await runSmmMenuAction(chatId, userId, null, lang);
+    return;
+  }
+
+  if (command === '/smmorders') {
+    await runSmmOrdersListAction(chatId, userId, null, lang);
+    return;
+  }
+
+  if (command === '/currency' || command === '/cur') {
+    const afnRate = await getAfnPerUsd();
+    if (args[0]) {
+      const saved = await setUserCurrency(userId, args[0]);
+      const wallet = await getWallet(userId);
+      const { apiKey } = await getApiConfig();
+      await sendHtml(
+        chatId,
+        getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance, saved, afnRate),
+        buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang, saved, afnRate)
+      );
+      return;
+    }
+    const current = await getUserCurrency(userId);
+    await sendHtml(
+      chatId,
+      lang === 'fa'
+        ? `<b>💱 انتخاب ارز نمایش قیمت‌ها</b>\nارز فعلی: <b>${current === 'AFN' ? 'افغانی (AFG)' : 'دلار (USD)'}</b>\nنرخ تبدیل: <code>$1.00 = ${afnRate} افغانی</code>`
+        : `<b>💱 Select Display Currency</b>\nCurrent: <b>${current === 'AFN' ? 'AFG (Afghani)' : 'USD ($)'}</b>\nRate: <code>$1.00 = ${afnRate} AFG</code>`,
+      {
+        inline_keyboard: [
+          [
+            { text: `🇺🇸 USD ($)${current === 'USD' ? ' ✓' : ''}`, callback_data: 'setcur:USD:main' },
+            { text: `🇦🇫 AFG (افغانی)${current === 'AFN' ? ' ✓' : ''}`, callback_data: 'setcur:AFN:main' },
+          ],
+          [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
+        ],
+      }
     );
     return;
   }

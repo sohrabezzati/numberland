@@ -57,6 +57,10 @@
             </svg>
           </button>
 
+          <button class="lang-chip" id="currency-toggle-btn" type="button" aria-label="Switch currency">
+            <span id="header-currency-code">USD</span>
+          </button>
+
           <button class="lang-chip" id="open-lang-sheet" type="button" aria-label="Change language">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10" />
@@ -84,8 +88,44 @@
 
     <!-- Main Container -->
     <main class="content">
-      <!-- MAIN WORKSPACE (Hero + 3-Tab Segmented Bar + Active Panel) -->
-      <div id="workspace-view">
+      <!-- 1. SERVICES HUB (Scalable Home Screen for All Services) -->
+      <section id="hub-view">
+        <div class="hub-hero">
+          <div class="hub-hero-copy">
+            <span class="hero-live-pill">
+              <span class="live-dot"></span>
+              <span data-i18n="hub_badge">All-in-One Digital Services</span>
+            </span>
+            <h1 class="hero-title" data-i18n="hub_title">Choose a Service</h1>
+            <p class="hero-desc" data-i18n="hub_desc">Instant delivery, live USD &amp; AFG pricing, and pay with Wallet or Referral Points.</p>
+            <div class="hub-hero-actions">
+              <button id="hub-referral-pill" class="hero-points-btn" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="8.5" cy="7" r="4" />
+                  <line x1="20" y1="8" x2="20" y2="14" />
+                  <line x1="23" y1="11" x2="17" y2="11" />
+                </svg>
+                <span id="hub-points-label">Invite &amp; Earn · 0 pts</span>
+              </button>
+              <button id="hub-topup-pill" class="hero-secondary-btn" type="button">
+                <span data-i18n="hub_topup_btn">+ Top Up</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hub-section-head">
+          <h2 class="panel-heading" data-i18n="hub_services_title">Services</h2>
+          <span class="micro-label" id="hub-currency-hint">USD · AFG</span>
+        </div>
+
+        <!-- Declaratively rendered from SERVICE_REGISTRY (scales to unlimited future services) -->
+        <div id="services-hub-grid" class="services-grid"></div>
+      </section>
+
+      <!-- 2. VIRTUAL NUMBERS WORKSPACE -->
+      <div id="numbers-view" class="hidden">
         <!-- Hero Banner Card -->
         <section class="hero-card" aria-label="Virtual Numbers Overview">
           <div class="hero-copy">
@@ -108,8 +148,8 @@
           </div>
         </section>
 
-        <!-- 3-Tab Segmented Bar -->
-        <nav class="segmented-bar" role="tablist" aria-label="Workspace modes">
+        <!-- Clean 3-Tab Segmented Bar (Virtual Numbers only) -->
+        <nav class="segmented-bar" role="tablist" aria-label="Virtual Numbers modes">
           <button class="seg-tab active" data-tab="manual" role="tab" aria-selected="true" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
@@ -298,6 +338,92 @@
         </section>
       </div>
 
+      <!-- 3. SOCIAL BOOST WORKSPACE (Completely Separate Product Workspace) -->
+      <section id="smm-view" class="hidden">
+        <div class="hero-card hero-violet" aria-label="Social Boost Overview">
+          <div class="hero-copy">
+            <h1 class="hero-title" data-i18n="smm_heading">Social Boost</h1>
+            <p class="hero-desc" data-i18n="smm_sub">Followers, members, views &amp; engagement for Telegram, Instagram, TikTok &amp; YouTube — pay with Wallet or Referral Points.</p>
+          </div>
+          <div class="hero-icon-box hero-icon-violet" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+              <polyline points="17 6 23 6 23 12" />
+            </svg>
+          </div>
+        </div>
+
+        <nav class="segmented-bar cols-2" id="smm-mode-strip" role="tablist" aria-label="Social Boost modes">
+          <button class="seg-tab active" data-smm-mode="catalog" role="tab" type="button">
+            <span data-i18n="smm_tab_catalog">Services</span>
+          </button>
+          <button class="seg-tab" data-smm-mode="orders" role="tab" type="button">
+            <span data-i18n="smm_tab_orders">Social Orders</span>
+            <span id="smm-orders-badge" class="tab-badge hidden">0</span>
+          </button>
+        </nav>
+
+        <div id="smm-catalog-view" class="panel-card">
+          <div class="section-row" style="margin-bottom: 10px;">
+            <span class="micro-label" data-i18n="smm_pick_platform">Platform</span>
+            <button id="refresh-smm-btn" class="text-action" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+              <span data-i18n="refresh">Refresh</span>
+            </button>
+          </div>
+
+          <div id="smm-platforms-strip" class="pill-strip" style="margin-bottom: 12px;"></div>
+
+          <div class="smm-filters-row">
+            <div class="search-field" style="flex: 1;">
+              <svg class="search-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="smm-search-input" type="search" data-i18n-placeholder="smm_search_ph" placeholder="Search services (English or فارسی)…" autocomplete="off" />
+            </div>
+
+            <select id="smm-category-select" class="smm-cat-select" aria-label="Filter by category">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+
+          <div id="smm-services-list" class="offers-stack" style="margin-top: 12px;"></div>
+
+          <div id="smm-pagination" class="admin-pager hidden" style="margin-top: 14px; justify-content: center;">
+            <button id="smm-prev-btn" class="sort-pill" type="button" data-i18n="btn_prev_short">‹ Prev</button>
+            <span id="smm-page-label" class="micro-label ltr-num">1/1</span>
+            <button id="smm-next-btn" class="sort-pill" type="button" data-i18n="btn_next_short">Next ›</button>
+          </div>
+        </div>
+
+        <div id="smm-orders-view" class="panel-card hidden">
+          <div id="smm-orders-list" class="cards-stack"></div>
+        </div>
+      </section>
+
+      <!-- 4. UNIFIED ORDERS HUB (Accessible from Bottom Nav) -->
+      <section id="orders-view" class="hidden">
+        <nav class="segmented-bar cols-2" id="unified-orders-strip" role="tablist">
+          <button class="seg-tab active" data-orders-kind="numbers" type="button">
+            <span data-i18n="tab_numbers">My Numbers</span>
+          </button>
+          <button class="seg-tab" data-orders-kind="smm" type="button">
+            <span data-i18n="smm_tab_orders">Social Orders</span>
+          </button>
+        </nav>
+
+        <div id="unified-numbers-panel" class="panel-card">
+          <div id="unified-orders-numbers-list" class="cards-stack"></div>
+        </div>
+        <div id="unified-smm-panel" class="panel-card hidden">
+          <div id="unified-orders-smm-list" class="cards-stack"></div>
+        </div>
+      </section>
+
       <!-- WALLET & TOP-UP VIEW (Triggered from top balance pill) -->
       <section id="wallet-view" class="hidden">
         <div class="wallet-grid">
@@ -437,6 +563,37 @@
         </div>
       </section>
     </main>
+
+    <!-- Persistent Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button class="bottom-nav-item active" data-nav="hub" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span data-i18n="nav_services">Services</span>
+      </button>
+      <button class="bottom-nav-item" data-nav="orders" type="button">
+        <span class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
+          </svg>
+          <span id="nav-orders-badge" class="nav-dot-badge hidden">0</span>
+        </span>
+        <span data-i18n="nav_orders">Orders</span>
+      </button>
+      <button class="bottom-nav-item" data-nav="wallet" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+          <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+        </svg>
+        <span data-i18n="nav_wallet">Wallet</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Service Picker Bottom Sheet -->
@@ -522,6 +679,23 @@
         </button>
       </div>
       <div id="pay-sheet-body" class="sheet-scroll"></div>
+    </div>
+  </div>
+
+  <!-- SMM Order Confirmation Bottom Sheet -->
+  <div id="smm-sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Order SMM Service">
+    <div class="sheet sheet-tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 data-i18n="smm_order_title">Order SMM Service</h2>
+        <button id="close-smm-sheet" class="icon-close" type="button" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="smm-sheet-body" class="sheet-scroll confirm-body"></div>
     </div>
   </div>
 

@@ -21,7 +21,11 @@ export function normalizeLang(code) {
 const MESSAGES = {
   en: {
     btn_open_app: 'Open YekTap',
-    btn_buy: 'Buy Number',
+    btn_buy: 'Virtual Numbers',
+    btn_smm: '🚀 Social Boost',
+    btn_all_orders: '📦 My Orders',
+    btn_smm_orders: '🚀 Social Orders',
+    btn_currency: '💱 {cur}',
     btn_by_country: 'Browse by Country',
     btn_orders: 'My Numbers',
     btn_wallet: 'Wallet · {bal}',
@@ -140,7 +144,11 @@ const MESSAGES = {
 
   fa: {
     btn_open_app: 'باز کردن یک‌تپ',
-    btn_buy: 'خرید شماره',
+    btn_buy: '📱 شماره مجازی',
+    btn_smm: '🚀 رشد سوشال',
+    btn_all_orders: '📦 سفارش‌های من',
+    btn_smm_orders: '🚀 سفارش‌های سوشال',
+    btn_currency: '💱 {cur}',
     btn_by_country: 'انتخاب بر اساس کشور',
     btn_orders: 'شماره‌های من',
     btn_wallet: 'کیف پول · {bal}',
@@ -259,7 +267,10 @@ const MESSAGES = {
 
   ar: {
     btn_open_app: 'فتح YekTap',
-    btn_buy: 'شراء رقم',
+    btn_buy: '📱 أرقام افتراضية',
+    btn_smm: '🚀 تعزيز السوشيال',
+    btn_all_orders: '📦 طلباتي',
+    btn_smm_orders: '🚀 طلبات السوشيال',
     btn_by_country: 'تصفح حسب الدولة',
     btn_orders: 'أرقامي',
     btn_wallet: 'المحفظة · {bal}',
@@ -354,7 +365,10 @@ const MESSAGES = {
 
   ru: {
     btn_open_app: 'Открыть YekTap',
-    btn_buy: 'Купить номер',
+    btn_buy: '📱 Виртуальные номера',
+    btn_smm: '🚀 Продвижение',
+    btn_all_orders: '📦 Мои заказы',
+    btn_smm_orders: '🚀 Заказы продвижения',
     btn_by_country: 'Выбрать страну',
     btn_orders: 'Мои номера',
     btn_wallet: 'Кошелёк · {bal}',
@@ -449,7 +463,10 @@ const MESSAGES = {
 
   tr: {
     btn_open_app: 'YekTap’i Aç',
-    btn_buy: 'Numara Al',
+    btn_buy: '📱 Sanal Numaralar',
+    btn_smm: '🚀 Sosyal Boost',
+    btn_all_orders: '📦 Siparişlerim',
+    btn_smm_orders: '🚀 Sosyal Siparişler',
     btn_by_country: 'Ülkeye Göre',
     btn_orders: 'Numaralarım',
     btn_wallet: 'Cüzdan · {bal}',

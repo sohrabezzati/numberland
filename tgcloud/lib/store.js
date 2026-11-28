@@ -9,6 +9,7 @@ import {
   pointTransactions,
   depositRequests,
   orders,
+  smmOrders,
 } from '../schema.js';
 import { DEFAULT_BASE_URL, DEFAULT_MARKUP_PERCENT } from './provider.js';
 import { normalizeLang } from './i18n.js';
@@ -17,6 +18,8 @@ export const DEFAULT_STARS_PER_USD = 50;
 export const DEFAULT_REFERRAL_REWARD_POINTS = 10;
 export const DEFAULT_REFERRAL_WELCOME_POINTS = 0;
 export const DEFAULT_POINTS_PER_USD = 100;
+export const DEFAULT_AFN_PER_USD = 70;
+export const DEFAULT_SMM_MARKUP_PERCENT = 25;
 
 export function usdToCents(usd) {
   const num = Number(usd);
@@ -27,6 +30,32 @@ export function usdToCents(usd) {
 export function centsToUsdString(cents) {
   const num = Number(cents || 0) / 100;
   return `$${num.toFixed(2)}`;
+}
+
+export function normalizeCurrency(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (c === 'AFN' || c === 'AFG' || c === 'افغانی') return 'AFN';
+  return 'USD';
+}
+
+export function formatMoneyUsd(usd, currency = 'USD', afnPerUsd = DEFAULT_AFN_PER_USD, lang = 'en') {
+  const num = Number(usd);
+  if (!Number.isFinite(num)) return 'N/A';
+  const cur = normalizeCurrency(currency);
+  if (cur === 'AFN') {
+    const rate = Number.isFinite(Number(afnPerUsd)) && Number(afnPerUsd) > 0 ? Number(afnPerUsd) : DEFAULT_AFN_PER_USD;
+    const afn = num * rate;
+    const unit = lang === 'fa' ? 'افغانی' : 'AFG';
+    if (afn === 0) return `0 ${unit}`;
+    if (afn < 10) return `${afn.toFixed(1)} ${unit}`;
+    return `${Math.round(afn).toLocaleString()} ${unit}`;
+  }
+  if (num > 0 && num < 0.01) return `$${num.toFixed(4)}`;
+  return `$${num.toFixed(2)}`;
+}
+
+export function formatMoneyCents(cents, currency = 'USD', afnPerUsd = DEFAULT_AFN_PER_USD, lang = 'en') {
+  return formatMoneyUsd(Number(cents || 0) / 100, currency, afnPerUsd, lang);
 }
 
 export async function getSetting(key) {
@@ -502,7 +531,7 @@ export async function getRecentOrders(userId, limit = 10) {
 }
 
 export async function getPlatformStats() {
-  const [walletAgg, orderAgg, refAgg] = await Promise.all([
+  const [walletAgg, orderAgg, smmAgg, refAgg] = await Promise.all([
     db.get(
       sql`SELECT COUNT(*) AS user_count,
                  COALESCE(SUM(balance_cents), 0) AS total_user_balances,
@@ -521,6 +550,14 @@ export async function getPlatformStats() {
                  COALESCE(SUM(CASE WHEN refunded = 0 OR refunded IS NULL THEN commission_cents ELSE 0 END), 0) AS total_commission
           FROM orders`
     ),
+    db.get(
+      sql`SELECT COUNT(*) AS total_smm_orders,
+                 SUM(CASE WHEN payment_method = 'points' AND (refunded = 0 OR refunded IS NULL) THEN 1 ELSE 0 END) AS smm_points_orders,
+                 COALESCE(SUM(CASE WHEN refunded = 0 OR refunded IS NULL THEN retail_cents ELSE 0 END), 0) AS smm_revenue,
+                 COALESCE(SUM(CASE WHEN refunded = 0 OR refunded IS NULL THEN wholesale_cents ELSE 0 END), 0) AS smm_wholesale,
+                 COALESCE(SUM(CASE WHEN refunded = 0 OR refunded IS NULL THEN commission_cents ELSE 0 END), 0) AS smm_commission
+          FROM smm_orders`
+    ),
     db.get(sql`SELECT COUNT(*) AS total_referrals FROM referrals`),
   ]);
 
@@ -535,9 +572,13 @@ export async function getPlatformStats() {
     totalOrders: Number(orderAgg?.total_orders || 0),
     activeOrders: Number(orderAgg?.active_orders || 0),
     pointsOrders: Number(orderAgg?.points_orders || 0),
-    totalRevenueCents: Number(orderAgg?.total_revenue || 0),
-    totalWholesaleCents: Number(orderAgg?.total_wholesale || 0),
-    totalCommissionCents: Number(orderAgg?.total_commission || 0),
+    totalRevenueCents: Number(orderAgg?.total_revenue || 0) + Number(smmAgg?.smm_revenue || 0),
+    totalWholesaleCents: Number(orderAgg?.total_wholesale || 0) + Number(smmAgg?.smm_wholesale || 0),
+    totalCommissionCents: Number(orderAgg?.total_commission || 0) + Number(smmAgg?.smm_commission || 0),
+    smmTotalOrders: Number(smmAgg?.total_smm_orders || 0),
+    smmPointsOrders: Number(smmAgg?.smm_points_orders || 0),
+    smmRevenueCents: Number(smmAgg?.smm_revenue || 0),
+    smmCommissionCents: Number(smmAgg?.smm_commission || 0),
   };
 }
 
@@ -910,4 +951,147 @@ export async function getReferralSummary(userId) {
     servicePointsOverrides: overrides,
     pointTransactions: recentPointTx,
   };
+}
+
+// ==========================================
+// Currency (USD / AFG) & ProSMM Config + Orders
+// ==========================================
+
+export async function getUserCurrency(userId) {
+  if (!userId) return 'USD';
+  const saved = await getSetting(`user_currency:${userId}`);
+  return normalizeCurrency(saved || 'USD');
+}
+
+export async function setUserCurrency(userId, currency) {
+  const norm = normalizeCurrency(currency);
+  if (userId) {
+    await setSetting(`user_currency:${userId}`, norm);
+  }
+  return norm;
+}
+
+export async function getAfnPerUsd() {
+  const raw = await getSetting('afn_per_usd');
+  if (raw === null || raw === '') return DEFAULT_AFN_PER_USD;
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? num : DEFAULT_AFN_PER_USD;
+}
+
+export async function setAfnPerUsd(rate) {
+  const num = Number(rate);
+  if (!Number.isFinite(num) || num <= 0) throw new Error('AFG exchange rate must be positive.');
+  await setSetting('afn_per_usd', String(num));
+}
+
+export async function getProSmmApiKey() {
+  return await getSetting('prosmm_api_key');
+}
+
+export async function setProSmmApiKey(apiKey) {
+  await setSetting('prosmm_api_key', String(apiKey || '').trim());
+}
+
+export async function getSmmMarkupPercent() {
+  const raw = await getSetting('smm_markup_percent');
+  if (raw === null || raw === '') return DEFAULT_SMM_MARKUP_PERCENT;
+  const num = Number(raw);
+  return Number.isFinite(num) && num >= 0 ? num : DEFAULT_SMM_MARKUP_PERCENT;
+}
+
+export async function setSmmMarkupPercent(percent) {
+  await setSetting('smm_markup_percent', String(percent));
+}
+
+export async function calculateSmmRequiredPoints(retailCents) {
+  const rate = await getPointsPerUsd();
+  const usd = Math.max(0, Number(retailCents || 0)) / 100;
+  return Math.max(1, Math.ceil(usd * rate));
+}
+
+export async function saveSmmOrder({
+  providerOrderId,
+  serviceId,
+  serviceNameEn,
+  serviceNameFa = null,
+  categoryEn = null,
+  categoryFa = null,
+  link,
+  quantity,
+  userId,
+  chatId,
+  wholesaleCents = 0,
+  retailCents = 0,
+  commissionCents = 0,
+  paymentMethod = 'wallet',
+  pointsSpent = 0,
+  refillAllowed = false,
+  cancelAllowed = false,
+}) {
+  await db
+    .insert(smmOrders)
+    .values({
+      providerOrderId: String(providerOrderId),
+      serviceId: Number(serviceId),
+      serviceNameEn: String(serviceNameEn),
+      serviceNameFa: serviceNameFa ? String(serviceNameFa) : null,
+      categoryEn: categoryEn ? String(categoryEn) : null,
+      categoryFa: categoryFa ? String(categoryFa) : null,
+      link: String(link),
+      quantity: Math.round(Number(quantity)),
+      userId: Number(userId),
+      chatId: Number(chatId),
+      status: 'Pending',
+      wholesaleCents: Math.round(Number(wholesaleCents || 0)),
+      retailCents: Math.round(Number(retailCents || 0)),
+      commissionCents: Math.round(Number(commissionCents || 0)),
+      paymentMethod: paymentMethod === 'points' ? 'points' : 'wallet',
+      pointsSpent: Math.max(0, Math.round(Number(pointsSpent || 0))),
+      refunded: false,
+      refillAllowed: Boolean(refillAllowed),
+      cancelAllowed: Boolean(cancelAllowed),
+    })
+    .onConflictDoNothing({ target: smmOrders.providerOrderId })
+    .run();
+}
+
+export async function updateSmmOrderStatus(providerOrderId, { status, startCount, remains }) {
+  const fields = {};
+  if (status !== undefined && status !== null) fields.status = String(status);
+  if (startCount !== undefined && startCount !== null) fields.startCount = String(startCount);
+  if (remains !== undefined && remains !== null) fields.remains = String(remains);
+  if (Object.keys(fields).length === 0) return;
+
+  await db
+    .update(smmOrders)
+    .set(fields)
+    .where(eq(smmOrders.providerOrderId, String(providerOrderId)))
+    .run();
+}
+
+export async function markSmmOrderRefunded(providerOrderId) {
+  const res = await db.run(
+    sql`UPDATE smm_orders
+        SET refunded = 1
+        WHERE provider_order_id = ${String(providerOrderId)} AND (refunded = 0 OR refunded IS NULL)`
+  );
+  return Boolean(res && res.rowsAffected > 0);
+}
+
+export async function getSmmOrderByProviderId(providerOrderId) {
+  return await db
+    .select()
+    .from(smmOrders)
+    .where(eq(smmOrders.providerOrderId, String(providerOrderId)))
+    .get();
+}
+
+export async function getRecentSmmOrders(userId, limit = 15) {
+  return await db
+    .select()
+    .from(smmOrders)
+    .where(eq(smmOrders.userId, Number(userId)))
+    .orderBy(desc(smmOrders.id))
+    .limit(limit)
+    .all();
 }

@@ -7,13 +7,28 @@ import {
   getStarsPerUsd,
   getUserLang,
   setUserLang,
+  getUserCurrency,
+  setUserCurrency,
+  getAfnPerUsd,
+  getProSmmApiKey,
   getWallet,
   creditWallet,
   getDepositRequest,
   resolveDepositRequest,
   setUserState,
+  getUserState,
   clearUserState,
 } from '../lib/store.js';
+import { createProSmmClient } from '../lib/prosmm.js';
+import {
+  runSmmMenuAction,
+  runSmmPlatformServicesAction,
+  runSmmServiceDetailAction,
+  runSmmCheckoutAction,
+  runPlaceSmmOrderAction,
+  runSmmOrdersListAction,
+  runCheckSmmOrderAction,
+} from '../lib/smm_actions.js';
 import { createProviderClient, applyMarkup } from '../lib/provider.js';
 import {
   buildTopUpAmountKeyboard,
@@ -94,13 +109,36 @@ export default async function (cb) {
     const saved = await setUserLang(userId, newCode);
     const info = getLanguageInfo(saved);
     await safeAnswerCallback(cb.id, `${info.flag} ${info.native}`);
-    const { apiKey } = await getApiConfig();
-    const wallet = await getWallet(userId);
+    const [{ apiKey }, wallet, currency, afnRate] = await Promise.all([
+      getApiConfig(),
+      getWallet(userId),
+      getUserCurrency(userId),
+      getAfnPerUsd(),
+    ]);
     await editHtml(
       chatId,
       messageId,
-      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, saved, wallet.pointsBalance),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, saved)
+      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, saved, wallet.pointsBalance, currency, afnRate),
+      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, saved, currency, afnRate)
+    );
+    return;
+  }
+
+  if (data.startsWith('setcur:')) {
+    const [, curCode, target] = data.split(':');
+    const saved = await setUserCurrency(userId, curCode);
+    const afnRate = await getAfnPerUsd();
+    await safeAnswerCallback(cb.id, saved === 'AFN' ? `🇦🇫 AFG ($1 = ${afnRate})` : '🇺🇸 USD ($)');
+    if (target === 'smm') {
+      await runSmmMenuAction(chatId, userId, messageId, lang);
+      return;
+    }
+    const [{ apiKey }, wallet] = await Promise.all([getApiConfig(), getWallet(userId)]);
+    await editHtml(
+      chatId,
+      messageId,
+      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance, saved, afnRate),
+      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang, saved, afnRate)
     );
     return;
   }
@@ -108,14 +146,196 @@ export default async function (cb) {
   if (data === 'menu:main') {
     if (userId) await clearUserState(userId);
     await safeAnswerCallback(cb.id);
-    const { apiKey } = await getApiConfig();
-    const wallet = await getWallet(userId);
+    const [{ apiKey }, wallet, currency, afnRate] = await Promise.all([
+      getApiConfig(),
+      getWallet(userId),
+      getUserCurrency(userId),
+      getAfnPerUsd(),
+    ]);
     await editHtml(
       chatId,
       messageId,
-      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang)
+      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance, currency, afnRate),
+      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang, currency, afnRate)
     );
+    return;
+  }
+
+  if (data === 'menu:vn') {
+    if (userId) await clearUserState(userId);
+    await safeAnswerCallback(cb.id);
+    const isFa = lang === 'fa';
+    await editHtml(
+      chatId,
+      messageId,
+      isFa
+        ? '<b>📱 شماره‌های مجازی</b>\nدریافت فوری کد پیامک (OTP) از ۱۹۸ کشور و بیش از ۶۰۰ سرویس.\n\nروش خرید را انتخاب کنید:'
+        : '<b>📱 Virtual Numbers</b>\nInstant OTP &amp; SMS verification across 198 countries and 600+ apps.\n\nChoose how to browse:',
+      {
+        inline_keyboard: [
+          [
+            { text: isFa ? '⚡ انتخاب بر اساس سرویس' : '⚡ Buy by Service', callback_data: 'menu:smart' },
+            { text: t(lang, 'btn_by_country'), callback_data: 'menu:countries' },
+          ],
+          [{ text: t(lang, 'btn_orders'), callback_data: 'menu:orders' }],
+          [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
+        ],
+      }
+    );
+    return;
+  }
+
+  if (data === 'menu:all_orders') {
+    if (userId) await clearUserState(userId);
+    await safeAnswerCallback(cb.id);
+    const isFa = lang === 'fa';
+    await editHtml(
+      chatId,
+      messageId,
+      isFa
+        ? '<b>📦 سفارش‌های من</b>\nبخش مورد نظر را انتخاب کنید:'
+        : '<b>📦 My Orders</b>\nSelect a service to view your orders:',
+      {
+        inline_keyboard: [
+          [
+            { text: t(lang, 'btn_orders'), callback_data: 'menu:orders' },
+            { text: t(lang, 'btn_smm_orders'), callback_data: 'smm:orders' },
+          ],
+          [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
+        ],
+      }
+    );
+    return;
+  }
+
+  if (data === 'menu:smm') {
+    if (userId) await clearUserState(userId);
+    await safeAnswerCallback(cb.id);
+    await runSmmMenuAction(chatId, userId, messageId, lang);
+    return;
+  }
+
+  if (data.startsWith('smm:plat:')) {
+    const [, , platform, pageStr] = data.split(':');
+    await safeAnswerCallback(cb.id);
+    await runSmmPlatformServicesAction({
+      chatId,
+      userId,
+      platform,
+      page: Number(pageStr) || 0,
+      editMessageId: messageId,
+      lang,
+    });
+    return;
+  }
+
+  if (data === 'smm:search') {
+    if (userId) await setUserState(userId, { mode: 'smm_search' });
+    await safeAnswerCallback(cb.id);
+    await editHtml(
+      chatId,
+      messageId,
+      lang === 'fa'
+        ? '<b>🔎 جستجوی سرویس SMM</b>\n\nنام سرویس، دسته‌بندی یا شماره سرویس را به فارسی یا انگلیسی بنویسید (مثلاً <code>ممبر تلگرام</code> یا <code>Instagram</code> یا <code>4905</code>):'
+        : '<b>🔎 Search SMM Services</b>\n\nType any service name, category, or ID in English or Persian (e.g. <code>Telegram Members</code>, <code>Instagram</code>, or <code>4905</code>):',
+      { inline_keyboard: [[{ text: lang === 'fa' ? '‹ بازگشت' : '‹ Back', callback_data: 'menu:smm' }]] }
+    );
+    return;
+  }
+
+  if (data.startsWith('smm:svc:')) {
+    const serviceId = Number(data.slice('smm:svc:'.length));
+    await safeAnswerCallback(cb.id);
+    await runSmmServiceDetailAction({ chatId, userId, serviceId, editMessageId: messageId, lang });
+    return;
+  }
+
+  if (data.startsWith('smm:qty:')) {
+    const [, , svcStr, qtyStr] = data.split(':');
+    const st = userId ? await getUserState(userId) : null;
+    if (!st || !st.link) {
+      await safeAnswerCallback(cb.id, 'Session expired. Please select service again.', true);
+      return;
+    }
+    await safeAnswerCallback(cb.id);
+    await runSmmCheckoutAction({
+      chatId,
+      userId,
+      serviceId: Number(svcStr),
+      link: st.link,
+      quantity: Number(qtyStr),
+      editMessageId: messageId,
+      lang,
+    });
+    return;
+  }
+
+  if (data === 'smm:pay:wallet' || data === 'smm:pay:points') {
+    const method = data === 'smm:pay:points' ? 'points' : 'wallet';
+    const st = userId ? await getUserState(userId) : null;
+    if (!st || st.mode !== 'smm_confirm' || !st.serviceId || !st.link || !st.quantity) {
+      await safeAnswerCallback(cb.id, 'Session expired. Please start again.', true);
+      return;
+    }
+    await safeAnswerCallback(cb.id, lang === 'fa' ? 'در حال ثبت سفارش…' : 'Placing order…');
+    await runPlaceSmmOrderAction({
+      chatId,
+      userId,
+      serviceId: st.serviceId,
+      link: st.link,
+      quantity: st.quantity,
+      paymentMethod: method,
+      editMessageId: messageId,
+      lang,
+    });
+    return;
+  }
+
+  if (data === 'smm:orders') {
+    await safeAnswerCallback(cb.id);
+    await runSmmOrdersListAction(chatId, userId, messageId, lang);
+    return;
+  }
+
+  if (data.startsWith('smm:chk:')) {
+    const orderId = data.slice('smm:chk:'.length);
+    const res = await runCheckSmmOrderAction(chatId, userId, orderId, messageId, lang, access.isOwner);
+    await safeAnswerCallback(cb.id, res ? `Status: ${res.status}` : 'Error');
+    return;
+  }
+
+  if (data.startsWith('smm:refill:')) {
+    const orderId = data.slice('smm:refill:'.length);
+    const apiKey = await getProSmmApiKey();
+    if (!apiKey) {
+      await safeAnswerCallback(cb.id, 'ProSMM not configured', true);
+      return;
+    }
+    try {
+      const res = await createProSmmClient(apiKey).createRefill(orderId);
+      await safeAnswerCallback(cb.id, res.ok ? `♻️ Refill #${res.refillId}` : res.error || 'Refill failed', !res.ok);
+    } catch (err) {
+      await safeAnswerCallback(cb.id, err.message || 'Error', true);
+    }
+    return;
+  }
+
+  if (data.startsWith('smm:cancel:')) {
+    const orderId = data.slice('smm:cancel:'.length);
+    const apiKey = await getProSmmApiKey();
+    if (!apiKey) {
+      await safeAnswerCallback(cb.id, 'ProSMM not configured', true);
+      return;
+    }
+    try {
+      const res = await createProSmmClient(apiKey).cancelOrder(orderId);
+      await safeAnswerCallback(cb.id, res.ok ? 'Cancel requested' : res.error || 'Cancel failed', !res.ok);
+      if (res.ok) {
+        await runCheckSmmOrderAction(chatId, userId, orderId, messageId, lang, access.isOwner);
+      }
+    } catch (err) {
+      await safeAnswerCallback(cb.id, err.message || 'Error', true);
+    }
     return;
   }
 
