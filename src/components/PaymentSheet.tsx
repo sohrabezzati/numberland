@@ -1,9 +1,8 @@
 import { useState } from 'preact/hooks';
-import { Sheet } from './Sheet';
 import { api } from '../api/client';
 import { useStore } from '../state/store';
 import { formatMoneyCents } from '../i18n';
-import { CopyIcon, CheckIcon } from './Icons';
+import { CopyIcon, CheckIcon, CloseIcon } from './Icons';
 
 export interface DepositOrderData {
   orderId: number;
@@ -76,7 +75,15 @@ export function PaymentSheet({
   };
 
   return (
-    <Sheet open={Boolean(order)} title={`${order.title} · #${order.orderId}`} onClose={onClose}>
+    <section class="card" style={{ marginTop: '16px', borderColor: 'var(--sky-200)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+        <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>
+          {order.title} · #{order.orderId}
+        </h2>
+        <button type="button" class="icon-btn" onClick={onClose} aria-label="Close">
+          <CloseIcon size={15} />
+        </button>
+      </div>
       <div class="list-stack" style={{ gap: '14px' }}>
         <div class="item-row" style={{ background: 'var(--sky-50)', borderColor: 'var(--sky-200)' }}>
           <div>
@@ -165,7 +172,7 @@ export function PaymentSheet({
           </button>
         </form>
       </div>
-    </Sheet>
+    </section>
   );
 }
 

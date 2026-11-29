@@ -1,15 +1,20 @@
 import { EndpointError } from 'sdk';
 import {
   checkAccess,
+  getSetting,
   hasUserSelectedLang,
   getUserLang,
   getUserCurrency,
   getAfnPerUsd,
   getSmmMarkupPercent,
   getProSmmApiKey,
+  getProdSellerApiKey,
+  getHesabPayApiKey,
+  getDigitalMarkupPercent,
   getWallet,
   getRecentOrders,
   getRecentSmmOrders,
+  getRecentDigitalOrders,
   getRecentTransactions,
   getMarkupPercent,
   getStarsPerUsd,
@@ -44,15 +49,21 @@ export default async function (_input, ctx) {
     afnPerUsd,
     smmMarkupPercent,
     proSmmApiKey,
+    prodSellerApiKey,
+    hesabPayApiKey,
+    digitalMarkupPercent,
     wallet,
     orders,
     smmOrders,
+    digitalOrders,
     transactions,
     markupPercent,
     starsPerUsd,
     payInfo,
     addresses,
     referral,
+    rawBroadcasts,
+    readAtRaw,
   ] = await Promise.all([
     hasUserSelectedLang(user.id),
     getUserLang(user.id, user.language_code),
@@ -60,16 +71,40 @@ export default async function (_input, ctx) {
     getAfnPerUsd(),
     getSmmMarkupPercent(),
     getProSmmApiKey(),
+    getProdSellerApiKey().catch(() => ''),
+    getHesabPayApiKey().catch(() => ''),
+    getDigitalMarkupPercent().catch(() => 25),
     getWallet(user.id),
     getRecentOrders(user.id, 15),
     getRecentSmmOrders(user.id, 15),
+    getRecentDigitalOrders(user.id, 15).catch(() => []),
     getRecentTransactions(user.id, 15),
     getMarkupPercent(),
     getStarsPerUsd(),
     getPayInfo(),
     getPaymentAddresses(),
     getReferralSummary(user.id),
+    getSetting('tg_broadcasts').catch(() => null),
+    getSetting(`tg_notif_read_${user.id}`).catch(() => '0'),
   ]);
+
+  let notifications = [];
+  try {
+    const parsed = rawBroadcasts ? JSON.parse(rawBroadcasts) : [];
+    const readAt = Number(readAtRaw || 0);
+    if (Array.isArray(parsed)) {
+      notifications = parsed.map((n) => ({
+        id: Number(n.id),
+        titleEn: String(n.titleEn || ''),
+        titleFa: String(n.titleFa || n.titleEn || ''),
+        bodyEn: String(n.bodyEn || ''),
+        bodyFa: String(n.bodyFa || n.bodyEn || ''),
+        kind: String(n.kind || 'info'),
+        isRead: Number(n.createdAt || 0) <= readAt,
+        createdAt: Number(n.createdAt || 0),
+      }));
+    }
+  } catch {}
 
   const enrichedOrders = orders.map((o) => {
     const svc = findService(o.serviceCode);
@@ -99,7 +134,9 @@ export default async function (_input, ctx) {
     referral,
     orders: enrichedOrders,
     smmOrders,
+    digitalOrders,
     transactions,
+    notifications,
     popularServices: POPULAR_SERVICES,
     popularCountries: POPULAR_COUNTRIES,
     services: ALL_SERVICES,
@@ -111,11 +148,14 @@ export default async function (_input, ctx) {
     config: {
       markupPercent,
       smmMarkupPercent,
+      digitalMarkupPercent,
       smmConfigured: Boolean(proSmmApiKey),
+      digitalConfigured: Boolean(prodSellerApiKey),
       afnPerUsd,
       starsPerUsd,
       payInfo: payInfo || '',
       methods: {
+        hesabpay: Boolean(hesabPayApiKey),
         stars: true,
         binance: Boolean(addresses.binance),
         usdt_bep20: Boolean(addresses.usdt_bep20),

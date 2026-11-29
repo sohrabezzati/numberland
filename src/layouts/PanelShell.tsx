@@ -6,6 +6,7 @@ import {
   HomeIcon,
   MegaphoneIcon,
   PhoneIcon,
+  MonitorIcon,
   PackageIcon,
   WalletIcon,
   UserIcon,
@@ -46,6 +47,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
     { path: '/panel', label: tr(lang, 'nav_home'), icon: <HomeIcon size={18} /> },
     { path: '/panel/social', label: tr(lang, 'social_title'), icon: <MegaphoneIcon size={18} /> },
     { path: '/panel/numbers', label: tr(lang, 'vn_title'), icon: <PhoneIcon size={18} /> },
+    { path: '/panel/digital', label: tr(lang, 'digital_title'), icon: <MonitorIcon size={18} /> },
     { path: '/panel/orders', label: tr(lang, 'nav_orders'), icon: <PackageIcon size={18} /> },
     { path: '/panel/wallet', label: tr(lang, 'nav_wallet'), icon: <WalletIcon size={18} /> },
     { path: '/panel/profile', label: tr(lang, 'nav_profile'), icon: <UserIcon size={18} /> },
@@ -126,7 +128,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
             <button
               type="button"
               class="pill-control"
-              title={lang === 'fa' ? 'تغییر واحد پول' : 'Switch currency'}
+              aria-label={lang === 'fa' ? 'تغییر واحد پول' : 'Switch currency'}
               onClick={toggleCurrency}
             >
               {currency === 'AFN' ? 'AFG' : 'USD'}
@@ -135,7 +137,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
             <button
               type="button"
               class="pill-control"
-              title={lang === 'fa' ? 'تغییر زبان' : 'Switch language'}
+              aria-label={lang === 'fa' ? 'تغییر زبان' : 'Switch language'}
               onClick={() => setLang(lang === 'fa' ? 'en' : 'fa')}
             >
               <GlobeIcon size={14} />

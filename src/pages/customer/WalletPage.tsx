@@ -1,39 +1,151 @@
-import { useState } from 'preact/hooks';
+import { useState, useEffect } from 'preact/hooks';
 import { useStore } from '../../state/store';
-import { api } from '../../api/client';
+import { api, getTelegramWebApp } from '../../api/client';
 import { tr, formatMoneyCents } from '../../i18n';
 import { PaymentSheet, type DepositOrderData } from '../../components/PaymentSheet';
-import { CopyIcon, GiftIcon, PlusIcon } from '../../components/Icons';
+import { CopyIcon, GiftIcon, PlusIcon, ArrowUpRightIcon, CloseIcon } from '../../components/Icons';
+
+interface HesabSessionData {
+  orderId: number;
+  sessionId: string;
+  checkoutUrl: string;
+  amountCents: number;
+  amountAfn: number;
+  expiresAt?: string | null;
+}
 
 export function WalletPage() {
-  const { bootstrap, lang, currency, afnPerUsd, showToast, refreshBootstrap } = useStore();
+  const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap } = useStore();
   const isFa = lang === 'fa';
 
   const [amountUsd, setAmountUsd] = useState(5);
   const [creating, setCreating] = useState(false);
   const [activeDeposit, setActiveDeposit] = useState<DepositOrderData | null>(null);
+  const [hesabSession, setHesabSession] = useState<HesabSessionData | null>(null);
+  const [hesabTxId, setHesabTxId] = useState('');
+  const [verifyingHesab, setVerifyingHesab] = useState(false);
+
   const [promoCode, setPromoCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
 
   const wallet = bootstrap?.wallet;
   const referral = bootstrap?.referral;
-  const methods = bootstrap?.config?.methods || { binance: false, usdt_bep20: false, usdc_bep20: false };
+  const methods = bootstrap?.config?.methods || { hesabpay: false, binance: false, usdt_bep20: false, usdc_bep20: false };
   const inviteLink = `${window.location.origin}/register?ref=${referral?.code || ''}`;
+  const previewAfn = Math.round(Math.max(0, Number(amountUsd) || 0) * afnPerUsd);
+
+  // Auto-verify HesabPay redirect return (?hesab=success&orderId=...&data=...)
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const status = sp.get('hesab');
+    if (!status) return;
+    const orderIdParam = Number(sp.get('orderId') || 0);
+    const rawData = sp.get('data');
+
+    // Clean query string immediately so refresh doesn't replay
+    window.history.replaceState({}, '', '/panel/wallet');
+
+    if (status === 'failure') {
+      showToast(isFa ? 'پرداخت حساب‌پی لغو یا ناموفق بود.' : 'HesabPay payment was cancelled or failed.', 'warning');
+      return;
+    }
+
+    if (status === 'success' && rawData) {
+      try {
+        const parsed = JSON.parse(rawData) as { transaction_id?: string; user_id?: string };
+        const txId = String(parsed.transaction_id || '').trim();
+        const refMatch = /^dep_(\d+)$/.exec(String(parsed.user_id || ''));
+        const resolvedOrderId = orderIdParam || (refMatch ? Number(refMatch[1]) : 0);
+        if (txId && resolvedOrderId) {
+          setVerifyingHesab(true);
+          api
+            .post<{ creditedCents: number }>('/api/wallet/hesab-verify', { orderId: resolvedOrderId, transactionId: txId })
+            .then(async (res) => {
+              await refreshBootstrap();
+              showToast(
+                isFa
+                  ? `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`
+                  : `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})`,
+                'success'
+              );
+            })
+            .catch((err) => showError(err))
+            .finally(() => setVerifyingHesab(false));
+        }
+      } catch {
+        showToast(isFa ? 'در حال بررسی پرداخت حساب‌پی…' : 'Checking HesabPay payment…', 'info');
+      }
+    }
+  }, [isFa, refreshBootstrap, showError, showToast]);
 
   const createDeposit = async (method: 'binance' | 'usdt_bep20' | 'usdc_bep20') => {
     const cents = Math.round(Number(amountUsd) * 100);
     if (!Number.isFinite(cents) || cents < 100) {
-      showToast(isFa ? 'حداقل مبلغ شارژ ۱ دلار است' : 'Minimum deposit is $1.00');
+      showToast(isFa ? 'حداقل مبلغ شارژ ۱ دلار است' : 'Minimum deposit is $1.00', 'warning');
       return;
     }
     setCreating(true);
+    setHesabSession(null);
     try {
       const order = await api.post<DepositOrderData>('/api/wallet/deposit-order', { method, amountCents: cents });
       setActiveDeposit(order);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Could not create deposit order');
+      showError(err);
     } finally {
       setCreating(false);
+    }
+  };
+
+  const startHesabPay = async () => {
+    const cents = Math.round(Number(amountUsd) * 100);
+    if (!Number.isFinite(cents) || cents < 100) {
+      showToast(isFa ? 'حداقل مبلغ شارژ ۱ دلار است' : 'Minimum deposit is $1.00', 'warning');
+      return;
+    }
+    setCreating(true);
+    setActiveDeposit(null);
+    try {
+      const session = await api.post<HesabSessionData>('/api/wallet/hesab-session', {
+        amountCents: cents,
+        origin: window.location.origin,
+      });
+      setHesabSession(session);
+      setHesabTxId('');
+    } catch (err: unknown) {
+      showError(err);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const openHesabCheckout = (url: string) => {
+    const tg = getTelegramWebApp();
+    if (tg?.openLink) tg.openLink(url);
+    else window.location.href = url;
+  };
+
+  const verifyHesabManual = async (e: Event) => {
+    e.preventDefault();
+    if (!hesabSession || !hesabTxId.trim()) return;
+    setVerifyingHesab(true);
+    try {
+      const res = await api.post<{ creditedCents: number }>('/api/wallet/hesab-verify', {
+        orderId: hesabSession.orderId,
+        transactionId: hesabTxId.trim(),
+      });
+      await refreshBootstrap();
+      setHesabSession(null);
+      setHesabTxId('');
+      showToast(
+        isFa
+          ? `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`
+          : `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})`,
+        'success'
+      );
+    } catch (err: unknown) {
+      showError(err);
+    } finally {
+      setVerifyingHesab(false);
     }
   };
 
@@ -45,9 +157,9 @@ export function WalletPage() {
       const res = await api.post<{ code: string }>('/api/promos/redeem', { code: promoCode.trim() });
       setPromoCode('');
       await refreshBootstrap();
-      showToast(isFa ? `کد هدیه ${res.code} اعمال شد!` : `Gift code ${res.code} applied!`);
+      showToast(isFa ? `کد هدیه ${res.code} اعمال شد!` : `Gift code ${res.code} applied!`, 'success');
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Invalid code');
+      showError(err);
     } finally {
       setRedeeming(false);
     }
@@ -56,7 +168,7 @@ export function WalletPage() {
   const copyInvite = async () => {
     try {
       await navigator.clipboard.writeText(inviteLink);
-      showToast(isFa ? 'لینک دعوت کپی شد' : 'Invite link copied');
+      showToast(isFa ? 'لینک دعوت کپی شد' : 'Invite link copied', 'success');
     } catch {}
   };
 
@@ -65,7 +177,7 @@ export function WalletPage() {
       <div class="page-header">
         <div>
           <h1>{tr(lang, 'nav_wallet')}</h1>
-          <p>{isFa ? 'شارژ آنی کیف پول، اعمال کد هدیه و کسب امتیاز رایگان با دعوت دوستان' : 'Top up your balance, redeem gift codes, and earn free Referral Points'}</p>
+          <p>{isFa ? 'شارژ آنی کیف پول با حساب‌پی و کریپتو، اعمال کد هدیه و کسب امتیاز رایگان' : 'Top up with HesabPay or Crypto, redeem gift codes, and earn free Referral Points'}</p>
         </div>
       </div>
 
@@ -108,7 +220,11 @@ export function WalletPage() {
           </div>
 
           <div class="field">
-            <label>{isFa ? 'مبلغ دلخواه (دلار USD)' : 'Custom Amount (USD)'}</label>
+            <label>
+              {isFa
+                ? `مبلغ دلخواه (دلار USD ≈ ${previewAfn.toLocaleString()} افغانی)`
+                : `Custom Amount (USD ≈ ${previewAfn.toLocaleString()} AFG)`}
+            </label>
             <input
               class="input"
               type="number"
@@ -121,6 +237,22 @@ export function WalletPage() {
           </div>
 
           <div class="list-stack" style={{ gap: '8px' }}>
+            <button
+              type="button"
+              class="btn btn-emerald"
+              style={{ height: '44px' }}
+              disabled={creating || !methods.hesabpay}
+              onClick={startHesabPay}
+            >
+              <PlusIcon size={15} />
+              <span>
+                {isFa
+                  ? `حساب‌پی · اف‌پی و کارت بانکی (${previewAfn.toLocaleString()} افغانی)`
+                  : `HesabPay · AfPay & Cards (${previewAfn.toLocaleString()} AFN)`}
+                {methods.hesabpay ? '' : ` (${isFa ? 'تنظیم نشده' : 'Not configured'})`}
+              </span>
+            </button>
+
             <button type="button" class="btn btn-navy" disabled={creating || !methods.binance} onClick={() => createDeposit('binance')}>
               <PlusIcon size={15} />
               <span>Binance Pay {methods.binance ? '' : `(${isFa ? 'تنظیم نشده' : 'Not configured'})`}</span>
@@ -179,7 +311,62 @@ export function WalletPage() {
         </div>
       </div>
 
-      <div class="two-col">
+      {hesabSession && (
+        <section class="card" style={{ marginBottom: '16px', borderColor: 'var(--emerald)', background: 'var(--surface)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '16.5px', fontWeight: 900 }}>
+                {isFa ? `درگاه پرداخت حساب‌پی · سفارش #${hesabSession.orderId}` : `HesabPay Checkout · Order #${hesabSession.orderId}`}
+              </h2>
+              <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', marginTop: '3px' }}>
+                {isFa ? 'پرداخت امن با کیف پول حساب‌پی، اف‌پی و کارت‌های بانکی · اعتبار ۱۵ دقیقه' : 'Pay via HesabPay wallet, AfPay, or cards · Valid for 15 minutes'}
+              </div>
+            </div>
+            <button type="button" class="icon-btn" aria-label="Close" onClick={() => setHesabSession(null)}>
+              <CloseIcon size={15} />
+            </button>
+          </div>
+
+          <div class="item-row" style={{ background: 'var(--emerald-soft)', borderColor: 'transparent', marginBottom: '14px' }}>
+            <div>
+              <div style={{ fontSize: '12px', color: 'var(--ink-2)', fontWeight: 700 }}>{isFa ? 'مبلغ قابل پرداخت' : 'Total Due'}</div>
+              <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--emerald)' }}>
+                {hesabSession.amountAfn.toLocaleString()} {isFa ? 'افغانی' : 'AFN'}
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--ink-2)' }} dir="ltr">
+                = ${(hesabSession.amountCents / 100).toFixed(2)} USD
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn btn-navy"
+              style={{ height: '44px', padding: '0 22px' }}
+              onClick={() => openHesabCheckout(hesabSession.checkoutUrl)}
+            >
+              <span>{isFa ? 'ورود به درگاه حساب‌پی' : 'Open HesabPay Checkout'}</span>
+              <ArrowUpRightIcon size={15} />
+            </button>
+          </div>
+
+          <form onSubmit={verifyHesabManual} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            <input
+              class="input"
+              style={{ flex: '1 1 240px' }}
+              dir="ltr"
+              placeholder={isFa ? 'پس از پرداخت در صورت نیاز شناسه تراکنش حساب‌پی را وارد کنید…' : 'Optional: paste HesabPay Transaction ID to verify immediately…'}
+              value={hesabTxId}
+              onInput={(e) => setHesabTxId((e.target as HTMLInputElement).value)}
+            />
+            <button type="submit" class="btn btn-primary" disabled={verifyingHesab || !hesabTxId.trim()}>
+              {verifyingHesab ? (isFa ? 'در حال بررسی…' : 'Verifying…') : isFa ? 'تایید تراکنش' : 'Verify Payment'}
+            </button>
+          </form>
+        </section>
+      )}
+
+      <PaymentSheet order={activeDeposit} onClose={() => setActiveDeposit(null)} />
+
+      <div class="two-col" style={{ marginTop: '16px' }}>
         <section class="card">
           <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
             {isFa ? 'تاریخچه تراکنش‌های کیف پول' : 'Wallet Ledger'}
@@ -228,9 +415,6 @@ export function WalletPage() {
           )}
         </section>
       </div>
-
-      <PaymentSheet order={activeDeposit} onClose={() => setActiveDeposit(null)} />
     </div>
   );
 }
-

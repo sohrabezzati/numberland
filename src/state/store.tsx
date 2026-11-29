@@ -2,8 +2,16 @@ import { createContext } from 'preact';
 import { useContext, useState, useEffect, useCallback } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { BootstrapData, CurrencyCode, LangCode, ThemeMode, User } from '../types';
-import { api } from '../api/client';
-import { isRtl } from '../i18n';
+import { api, getTelegramWebApp, isTelegramMiniApp } from '../api/client';
+import { isRtl, localizeError } from '../i18n';
+
+export type ToastType = 'success' | 'error' | 'warning' | 'info';
+
+export interface ToastState {
+  message: string;
+  type: ToastType;
+  action?: { label: string; path: string };
+}
 
 export interface AppStore {
   route: string;
@@ -15,10 +23,12 @@ export interface AppStore {
   currency: CurrencyCode;
   theme: ThemeMode;
   afnPerUsd: number;
-  toast: string | null;
+  toast: ToastState | null;
   cmdOpen: boolean;
   setCmdOpen: (v: boolean) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, type?: ToastType, action?: { label: string; path: string }) => void;
+  showError: (err: unknown) => void;
+  dismissToast: () => void;
   setLang: (l: LangCode) => void;
   toggleCurrency: () => void;
   toggleTheme: () => void;
@@ -38,20 +48,34 @@ function readLs(key: string, fallback: string) {
 }
 
 export function StoreProvider({ children }: { children: ComponentChildren }) {
-  const [route, setRoute] = useState<string>(() => window.location.pathname || '/');
+  const [route, setRoute] = useState<string>(() => {
+    const p = window.location.pathname || '/';
+    return isTelegramMiniApp() && p === '/' ? '/panel' : p;
+  });
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [bootstrap, setBootstrap] = useState<BootstrapData | null>(null);
   const [lang, setLangState] = useState<LangCode>(() => (readLs('yt_lang', 'fa') as LangCode) || 'fa');
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => (readLs('yt_cur', 'AFN') === 'USD' ? 'USD' : 'AFN'));
   const [theme, setThemeState] = useState<ThemeMode>(() => (readLs('yt_theme', 'light') === 'dark' ? 'dark' : 'light'));
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const [cmdOpen, setCmdOpen] = useState(false);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2800);
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const showToast = useCallback((msg: string, type: ToastType = 'info', action?: { label: string; path: string }) => {
+    const next: ToastState = { message: msg, type, action };
+    setToast(next);
+    setTimeout(() => setToast((cur) => (cur === next ? null : cur)), action ? 5200 : 3400);
   }, []);
+
+  const showError = useCallback(
+    (err: unknown) => {
+      const fb = localizeError(err, lang);
+      showToast(fb.message, 'error', fb.action);
+    },
+    [lang, showToast]
+  );
 
   const navigate = useCallback((path: string) => {
     if (path !== window.location.pathname) {
@@ -103,12 +127,22 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
   }, []);
 
   useEffect(() => {
+    const tg = getTelegramWebApp();
+    if (tg) {
+      tg.ready?.();
+      tg.expand?.();
+    }
     (async () => {
       try {
-        const res = await api.get<{ user: User | null }>('/api/auth/me');
-        if (res.user) {
-          setUser(res.user);
-          await refreshBootstrap();
+        if (tg) {
+          const data = await refreshBootstrap();
+          if (data?.user) setUser(data.user);
+        } else {
+          const res = await api.get<{ user: User | null }>('/api/auth/me');
+          if (res.user) {
+            setUser(res.user);
+            await refreshBootstrap();
+          }
         }
       } catch {
         setUser(null);
@@ -164,6 +198,8 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
         cmdOpen,
         setCmdOpen,
         showToast,
+        showError,
+        dismissToast,
         setLang,
         toggleCurrency,
         toggleTheme,

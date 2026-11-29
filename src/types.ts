@@ -81,6 +81,41 @@ export interface SmmServiceItem {
   cancel: boolean;
 }
 
+export interface DigitalProductItem {
+  id: string;
+  name: string;
+  description: string;
+  imageUrl: string | null;
+  category: string;
+  deliveryType: string;
+  sold: number;
+  inStock: boolean;
+  requiresEmailActivation: boolean;
+  activationPrompt: string | null;
+  retailPriceUsd: number;
+  retailCents: number;
+  requiredPoints: number;
+}
+
+export interface DigitalOrder {
+  id: number;
+  providerOrderId: string;
+  productId: string;
+  productName: string;
+  productImage: string | null;
+  quantity: number;
+  status: string;
+  deliveryType: string;
+  requiresEmailActivation: boolean;
+  activationEmails: string[];
+  deliveredKeys: string[];
+  activationInstructions: string[];
+  retailCents: number;
+  paymentMethod: string;
+  pointsSpent: number;
+  createdAt: number;
+}
+
 export interface NotificationItem {
   id: number;
   titleEn: string;
@@ -106,6 +141,7 @@ export interface BootstrapData {
   wallet: Wallet;
   orders: VnOrder[];
   smmOrders: SmmOrder[];
+  digitalOrders: DigitalOrder[];
   transactions: Array<{ id: number; type: string; amountCents: number; note: string; createdAt: number }>;
   notifications: NotificationItem[];
   featuredPromo: FeaturedPromo | null;
@@ -127,11 +163,13 @@ export interface BootstrapData {
   config: {
     markupPercent: number;
     smmMarkupPercent: number;
+    digitalMarkupPercent?: number;
     afnPerUsd: number;
     pointsPerUsd: number;
     smmConfigured: boolean;
     vnConfigured: boolean;
-    methods: { binance: boolean; usdt_bep20: boolean; usdc_bep20: boolean };
+    digitalConfigured?: boolean;
+    methods: { hesabpay?: boolean; binance: boolean; usdt_bep20: boolean; usdc_bep20: boolean };
   };
 }
 

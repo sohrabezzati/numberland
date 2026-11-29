@@ -212,3 +212,36 @@ export const smmOrders = table(
     userCreatedIdx: index('idx_smm_orders_user_created').on(t.userId, t.createdAt),
   })
 );
+
+/**
+ * ProdSeller Digital Accounts orders placed by users with USD wallet or Referral Points.
+ */
+export const digitalOrders = table(
+  'digital_orders',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    providerOrderId: text('provider_order_id').unique().notNull(),
+    productId: text('product_id').notNull(),
+    productName: text('product_name').notNull(),
+    productImage: text('product_image'),
+    quantity: integer('quantity').notNull().default(1),
+    userId: integer('user_id').notNull(),
+    chatId: integer('chat_id').notNull(),
+    status: text('status').notNull().default('pending'),
+    deliveryType: text('delivery_type').notNull().default('instant'),
+    requiresEmailActivation: boolean('requires_email_activation').default(false),
+    activationEmails: text('activation_emails'),
+    deliveredKeys: text('delivered_keys'),
+    activationInstructions: text('activation_instructions'),
+    wholesaleCents: integer('wholesale_cents').default(0),
+    retailCents: integer('retail_cents').default(0),
+    commissionCents: integer('commission_cents').default(0),
+    paymentMethod: text('payment_method').notNull().default('wallet'),
+    pointsSpent: integer('points_spent').notNull().default(0),
+    refunded: boolean('refunded').default(false),
+    createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    userCreatedIdx: index('idx_digital_orders_user_created').on(t.userId, t.createdAt),
+  })
+);

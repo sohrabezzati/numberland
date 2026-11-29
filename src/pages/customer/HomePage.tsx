@@ -3,7 +3,6 @@ import { useStore } from '../../state/store';
 import { SERVICE_REGISTRY, type PlatformServiceDef } from '../../data/servicesRegistry';
 import { api } from '../../api/client';
 import { tr, formatMoneyCents } from '../../i18n';
-import { Sheet } from '../../components/Sheet';
 import {
   ServiceCategoryIcon,
   GiftIcon,
@@ -15,7 +14,7 @@ import {
 } from '../../components/Icons';
 
 export function HomePage() {
-  const { user, bootstrap, lang, currency, afnPerUsd, navigate, showToast, refreshBootstrap } = useStore();
+  const { user, bootstrap, lang, currency, afnPerUsd, navigate, showToast, showError, refreshBootstrap } = useStore();
   const isFa = lang === 'fa';
 
   const [dismissedPromoId, setDismissedPromoId] = useState<number | null>(null);
@@ -42,6 +41,14 @@ export function HomePage() {
       amount: s.paymentMethod === 'points' ? `${s.pointsSpent} ${tr(lang, 'pts')}` : formatMoneyCents(s.retailCents, currency, afnPerUsd, lang),
       createdAt: s.createdAt || 0,
     })),
+    ...(bootstrap?.digitalOrders || []).slice(0, 4).map((d) => ({
+      id: `dig-${d.providerOrderId}`,
+      title: d.productName,
+      sub: `#${d.providerOrderId.slice(0, 8)} · ×${d.quantity}`,
+      status: d.status,
+      amount: d.paymentMethod === 'points' ? `${d.pointsSpent} ${tr(lang, 'pts')}` : formatMoneyCents(d.retailCents, currency, afnPerUsd, lang),
+      createdAt: d.createdAt || 0,
+    })),
   ]
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, 5);
@@ -52,9 +59,9 @@ export function HomePage() {
     try {
       await api.post('/api/promos/redeem', { code: promo.code });
       await refreshBootstrap();
-      showToast(isFa ? `کد هدیه ${promo.code} با موفقیت اعمال شد!` : `Gift code ${promo.code} redeemed!`);
+      showToast(isFa ? `کد هدیه ${promo.code} با موفقیت اعمال شد!` : `Gift code ${promo.code} redeemed!`, 'success');
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Redeem failed');
+      showError(err);
     } finally {
       setRedeeming(false);
     }
@@ -126,14 +133,15 @@ export function HomePage() {
         </div>
       )}
 
-      <div class="services-grid" style={{ marginBottom: '22px' }}>
+      <div class="services-grid" style={{ marginBottom: soonSvc ? '14px' : '22px' }}>
         {SERVICE_REGISTRY.map((svc) => (
           <button
             key={svc.id}
             type="button"
             class={`service-card ${svc.soon ? 'is-soon' : ''}`}
+            style={soonSvc?.id === svc.id ? { borderColor: 'var(--sky-500)', boxShadow: 'var(--shadow-sm)' } : undefined}
             onClick={() => {
-              if (svc.soon) setSoonSvc(svc);
+              if (svc.soon) setSoonSvc((cur) => (cur?.id === svc.id ? null : svc));
               else navigate(svc.route);
             }}
           >
@@ -172,6 +180,45 @@ export function HomePage() {
         ))}
       </div>
 
+      {soonSvc && (
+        <section
+          class="card"
+          style={{
+            marginBottom: '22px',
+            borderColor: 'var(--sky-200)',
+            background: 'var(--sky-50)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span class={`svc-icon-box accent-${soonSvc.accent}`}>
+                <ServiceCategoryIcon id={soonSvc.id} size={22} />
+              </span>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: '16px' }}>{soonSvc.title(lang)}</strong>
+                  <span class="badge badge-soon">{tr(lang, 'soon')}</span>
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--ink-2)', marginTop: '4px' }}>
+                  {soonSvc.soonNote?.(lang)}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="icon-btn" aria-label="Close" onClick={() => setSoonSvc(null)}>
+              <CloseIcon size={15} />
+            </button>
+          </div>
+          <div class="chip-strip" style={{ marginBottom: 0 }}>
+            {soonSvc.previewItems(lang).map((item) => (
+              <span key={item} class="badge badge-muted" style={{ padding: '6px 11px', fontSize: '12px' }}>
+                <CheckIcon size={12} />
+                <span>{item}</span>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section class="card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
           <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>{tr(lang, 'recent_orders')}</h2>
@@ -201,46 +248,6 @@ export function HomePage() {
           </div>
         )}
       </section>
-
-      <Sheet
-        open={Boolean(soonSvc)}
-        title={soonSvc ? `${soonSvc.title(lang)} · ${tr(lang, 'soon')}` : ''}
-        onClose={() => setSoonSvc(null)}
-      >
-        {soonSvc && (
-          <div class="list-stack" style={{ gap: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span class={`svc-icon-box accent-${soonSvc.accent}`}>
-                <ServiceCategoryIcon id={soonSvc.id} size={22} />
-              </span>
-              <div>
-                <span class="badge badge-soon">{tr(lang, 'soon')}</span>
-                <div style={{ fontSize: '13px', color: 'var(--ink-2)', marginTop: '4px' }}>
-                  {soonSvc.soonNote?.(lang)}
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--ink-3)', marginBottom: '8px' }}>
-                {isFa ? 'اقلام پیش‌بینی‌شده در این بخش:' : 'Planned catalog items:'}
-              </div>
-              <div class="chip-strip" style={{ marginBottom: 0 }}>
-                {soonSvc.previewItems(lang).map((item) => (
-                  <span key={item} class="badge badge-muted" style={{ padding: '6px 11px', fontSize: '12px' }}>
-                    <CheckIcon size={12} />
-                    <span>{item}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <button type="button" class="btn btn-navy" style={{ width: '100%' }} onClick={() => setSoonSvc(null)}>
-              {isFa ? 'متوجه شدم' : 'Got it'}
-            </button>
-          </div>
-        )}
-      </Sheet>
     </div>
   );
 }

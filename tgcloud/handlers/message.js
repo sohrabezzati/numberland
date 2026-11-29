@@ -30,6 +30,8 @@ import {
   setProSmmApiKey,
   getSmmMarkupPercent,
   setSmmMarkupPercent,
+  setProdSellerApiKey,
+  setDigitalMarkupPercent,
   getWallet,
   creditWallet,
   debitWalletAtomic,
@@ -97,6 +99,14 @@ import {
 } from '../lib/payments.js';
 import { syncBotCommands } from '../lib/commands.js';
 import { createProSmmClient, syncSmmCatalog } from '../lib/prosmm.js';
+import { createProdSellerClient } from '../lib/prodseller.js';
+import verifyHesabPayment from '../endpoints/verifyHesabPayment.js';
+import { MINI_APP_URL } from '../lib/ui.js';
+import {
+  runDigitalMenuAction,
+  runDigitalBuyAction,
+  runDigitalOrdersListAction,
+} from '../lib/digital_actions.js';
 import {
   runSmmMenuAction,
   runSmmPlatformServicesAction,
@@ -428,6 +438,27 @@ export default async function (message) {
         ].join('\n'),
         buildMainMenuKeyboard(access.isOwner)
       );
+      return;
+    }
+
+    if (uiState && uiState.mode === 'digital_email' && uiState.productId) {
+      const email = rawText.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        await sendHtml(
+          chatId,
+          lang === 'fa'
+            ? '⚠️ لطفاً یک آدرس ایمیل معتبر ارسال کنید (مثلاً name@gmail.com).'
+            : '⚠️ Please enter a valid email address (e.g. name@gmail.com).'
+        );
+        return;
+      }
+      await runDigitalBuyAction({
+        chatId,
+        userId,
+        productId: uiState.productId,
+        paymentMethod: uiState.paymentMethod || 'wallet',
+        email,
+      });
       return;
     }
 
@@ -812,6 +843,58 @@ export default async function (message) {
     return;
   }
 
+  if (command === '/setdigitalkey') {
+    if (!access.isOwner) {
+      await sendHtml(chatId, '⛔ Owner only.');
+      return;
+    }
+    const newKey = args[0]?.trim();
+    if (!newKey) {
+      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/setdigitalkey psk_YOUR_PRODSELLER_KEY</code>');
+      return;
+    }
+    try {
+      await api.deleteMessage({ chat_id: chatId, message_id: message.message_id });
+    } catch {}
+    try {
+      const bal = await createProdSellerClient(newKey).getBalance();
+      if (!bal.ok) {
+        await sendHtml(chatId, `❌ <b>ProdSeller Key Rejected:</b> <code>${escapeHtml(bal.error)}</code>`);
+        return;
+      }
+      await setProdSellerApiKey(newKey);
+      const list = await createProdSellerClient(newKey).listProducts(true);
+      await sendHtml(
+        chatId,
+        [
+          '✅ <b>ProdSeller API Key Verified &amp; Saved!</b>',
+          `💰 <b>Balance:</b> <code>$${bal.balance.toFixed(2)}</code> (${escapeHtml(bal.membership || 'standard')})`,
+          `📦 <b>Live Products:</b> <code>${list.ok ? list.products.length : 0}</code>`,
+          '',
+          '<i>Your secret key message was deleted for security.</i>',
+        ].join('\n')
+      );
+    } catch (err) {
+      await sendHtml(chatId, `⚠️ <b>ProdSeller Error:</b> <code>${escapeHtml(err.message)}</code>`);
+    }
+    return;
+  }
+
+  if (command === '/setdigitalmarkup') {
+    if (!access.isOwner) {
+      await sendHtml(chatId, '⛔ Owner only.');
+      return;
+    }
+    const pct = Number(args[0]);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 500) {
+      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/setdigitalmarkup 25</code>');
+      return;
+    }
+    await setDigitalMarkupPercent(pct);
+    await sendHtml(chatId, `✅ Digital Accounts markup set to <b>${pct}%</b>.`);
+    return;
+  }
+
   if (command === '/setsmmkey') {
     if (!access.isOwner) {
       await sendHtml(chatId, '⛔ Owner only.');
@@ -1187,9 +1270,42 @@ export default async function (message) {
   // ==========================================
 
   if (command === '/start') {
+    const startPayload = String(args[0] || '').trim();
+
+    // Auto-verify HesabPay return deep link: /start hesab_<orderId>_<transactionId>
+    const hesabMatch = startPayload.match(/^hesab_(\d+)_([A-Za-z0-9_-]+)$/i);
+    if (hesabMatch && userId) {
+      const orderId = Number(hesabMatch[1]);
+      const transactionId = hesabMatch[2];
+      try {
+        const res = await verifyHesabPayment({ orderId, transactionId }, { initData: { user: { id: userId } } });
+        const usd = (Number(res.creditedCents || 0) / 100).toFixed(2);
+        const bal = (Number(res.balanceCents || 0) / 100).toFixed(2);
+        await sendHtml(
+          chatId,
+          lang === 'fa'
+            ? `✅ <b>واریز حساب‌پی تایید شد!</b>\n\n💰 مبلغ اضافه‌شده: <b>$${usd}</b>\n👛 موجودی جدید کیف پول: <b>$${bal}</b>\n🧾 شناسه تراکنش: <code>${escapeHtml(transactionId)}</code>`
+            : `✅ <b>HesabPay Deposit Verified!</b>\n\n💰 Credited: <b>$${usd}</b>\n👛 New Balance: <b>$${bal}</b>\n🧾 TxID: <code>${escapeHtml(transactionId)}</code>`,
+          {
+            inline_keyboard: [
+              [{ text: lang === 'fa' ? '🚀 باز کردن پنل یک‌تپ' : '🚀 Open YekTap Panel', web_app: { url: MINI_APP_URL } }],
+              [{ text: lang === 'fa' ? '🏠 منوی اصلی' : '🏠 Main Menu', callback_data: 'menu:main' }],
+            ],
+          }
+        );
+      } catch (err) {
+        await sendHtml(
+          chatId,
+          lang === 'fa'
+            ? `⚠️ <b>خطا در تایید واریز حساب‌پی:</b>\n${escapeHtml(err.message || 'تایید انجام نشد')}`
+            : `⚠️ <b>HesabPay Verification Error:</b>\n${escapeHtml(err.message || 'Verification failed')}`
+        );
+      }
+      return;
+    }
+
     // Check for referral deep link payload: /start ref_<referrerUserId>
     let refResult = null;
-    const startPayload = String(args[0] || '').trim();
     const refMatch = startPayload.match(/^ref_(\d+)$/i);
     if (refMatch && userId) {
       const referrerId = Number(refMatch[1]);
@@ -1242,6 +1358,16 @@ export default async function (message) {
 
   if (command === '/smm') {
     await runSmmMenuAction(chatId, userId, null, lang);
+    return;
+  }
+
+  if (command === '/digital') {
+    await runDigitalMenuAction({ chatId, userId });
+    return;
+  }
+
+  if (command === '/digitalorders') {
+    await runDigitalOrdersListAction({ chatId, userId });
     return;
   }
 

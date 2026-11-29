@@ -31,6 +31,7 @@ function seedSettingIfMissing(key: string, value: string) {
 
 seedSettingIfMissing('markup_percent', '20');
 seedSettingIfMissing('smm_markup_percent', '25');
+seedSettingIfMissing('digital_markup_percent', '25');
 seedSettingIfMissing('afn_per_usd', '70');
 seedSettingIfMissing('points_per_usd', '100');
 seedSettingIfMissing('referral_reward_points', '10');
@@ -46,6 +47,16 @@ if (process.env.SECONDNUMBER_API_KEY) {
   db.prepare(
     'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()'
   ).run('provider_api_key', process.env.SECONDNUMBER_API_KEY.trim());
+}
+if (process.env.PRODSELLER_API_KEY) {
+  db.prepare(
+    'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()'
+  ).run('prodseller_api_key', process.env.PRODSELLER_API_KEY.trim());
+}
+if (process.env.HESABPAY_API_KEY) {
+  db.prepare(
+    'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()'
+  ).run('hesabpay_api_key', process.env.HESABPAY_API_KEY.trim());
 }
 
 // Optional owner bootstrap from .env

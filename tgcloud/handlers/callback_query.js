@@ -29,6 +29,14 @@ import {
   runSmmOrdersListAction,
   runCheckSmmOrderAction,
 } from '../lib/smm_actions.js';
+import {
+  runDigitalMenuAction,
+  runDigitalCategoryAction,
+  runDigitalProductDetailAction,
+  runDigitalBuyAction,
+  runDigitalOrdersListAction,
+  runCheckDigitalOrderAction,
+} from '../lib/digital_actions.js';
 import { createProviderClient, applyMarkup } from '../lib/provider.js';
 import {
   buildTopUpAmountKeyboard,
@@ -201,6 +209,9 @@ export default async function (cb) {
             { text: t(lang, 'btn_orders'), callback_data: 'menu:orders' },
             { text: t(lang, 'btn_smm_orders'), callback_data: 'smm:orders' },
           ],
+          [
+            { text: isFa ? '💻 اکانت‌های دیجیتال من' : '💻 My Digital Accounts', callback_data: 'dig:orders' },
+          ],
           [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
         ],
       }
@@ -212,6 +223,47 @@ export default async function (cb) {
     if (userId) await clearUserState(userId);
     await safeAnswerCallback(cb.id);
     await runSmmMenuAction(chatId, userId, messageId, lang);
+    return;
+  }
+
+  if (data === 'dig:menu') {
+    if (userId) await clearUserState(userId);
+    await safeAnswerCallback(cb.id);
+    await runDigitalMenuAction({ chatId, userId, messageId });
+    return;
+  }
+
+  if (data.startsWith('dig:cat:')) {
+    const [, , category, pageStr] = data.split(':');
+    await safeAnswerCallback(cb.id);
+    await runDigitalCategoryAction({ chatId, userId, category, page: Number(pageStr) || 0, messageId });
+    return;
+  }
+
+  if (data.startsWith('dig:item:')) {
+    const [, , productId, category, pageStr] = data.split(':');
+    await safeAnswerCallback(cb.id);
+    await runDigitalProductDetailAction({ chatId, userId, productId, category: category || 'all', page: Number(pageStr) || 0, messageId });
+    return;
+  }
+
+  if (data.startsWith('dig:buy:')) {
+    const [, , productId, paymentMethod] = data.split(':');
+    await safeAnswerCallback(cb.id);
+    await runDigitalBuyAction({ chatId, userId, productId, paymentMethod: paymentMethod || 'wallet', messageId });
+    return;
+  }
+
+  if (data === 'dig:orders') {
+    await safeAnswerCallback(cb.id);
+    await runDigitalOrdersListAction({ chatId, userId, messageId });
+    return;
+  }
+
+  if (data.startsWith('dig:chk:')) {
+    const providerOrderId = data.slice('dig:chk:'.length);
+    await safeAnswerCallback(cb.id);
+    await runCheckDigitalOrderAction({ chatId, userId, providerOrderId, messageId });
     return;
   }
 

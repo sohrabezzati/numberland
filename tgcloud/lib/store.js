@@ -10,6 +10,7 @@ import {
   depositRequests,
   orders,
   smmOrders,
+  digitalOrders,
 } from '../schema.js';
 import { DEFAULT_BASE_URL, DEFAULT_MARKUP_PERCENT } from './provider.js';
 import { normalizeLang } from './i18n.js';
@@ -1094,4 +1095,150 @@ export async function getRecentSmmOrders(userId, limit = 15) {
     .orderBy(desc(smmOrders.id))
     .limit(limit)
     .all();
+}
+
+export async function getProdSellerApiKey() {
+  return (await getSetting('prodseller_api_key')) || '';
+}
+
+export async function setProdSellerApiKey(apiKey) {
+  await setSetting('prodseller_api_key', String(apiKey || '').trim());
+}
+
+export async function getHesabPayApiKey() {
+  return (await getSetting('hesabpay_api_key')) || '';
+}
+
+export async function setHesabPayApiKey(apiKey) {
+  await setSetting('hesabpay_api_key', String(apiKey || '').trim());
+}
+
+export async function getDigitalMarkupPercent() {
+  const raw = await getSetting('digital_markup_percent');
+  if (raw === null || raw === undefined || raw === '') return 25;
+  const num = Number(raw);
+  return Number.isFinite(num) && num >= 0 ? num : 25;
+}
+
+export async function setDigitalMarkupPercent(pct) {
+  const num = Number(pct);
+  if (!Number.isFinite(num) || num < 0 || num > 500) {
+    throw new Error('Markup must be between 0 and 500.');
+  }
+  await setSetting('digital_markup_percent', String(num));
+}
+
+function parseJsonList(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.map(String);
+  try {
+    const parsed = JSON.parse(String(val));
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function mapDigitalOrder(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    providerOrderId: row.providerOrderId,
+    productId: row.productId,
+    productName: row.productName,
+    productImage: row.productImage || null,
+    quantity: row.quantity,
+    userId: row.userId,
+    chatId: row.chatId,
+    status: row.status,
+    deliveryType: row.deliveryType || 'instant',
+    requiresEmailActivation: Boolean(row.requiresEmailActivation),
+    activationEmails: parseJsonList(row.activationEmails),
+    deliveredKeys: parseJsonList(row.deliveredKeys),
+    activationInstructions: parseJsonList(row.activationInstructions),
+    retailCents: row.retailCents || 0,
+    paymentMethod: row.paymentMethod || 'wallet',
+    pointsSpent: row.pointsSpent || 0,
+    createdAt: row.createdAt ? Math.floor(new Date(row.createdAt).getTime() / 1000) : 0,
+  };
+}
+
+export async function recordDigitalOrder({
+  providerOrderId,
+  productId,
+  productName,
+  productImage = null,
+  quantity = 1,
+  userId,
+  chatId,
+  status = 'pending',
+  deliveryType = 'instant',
+  requiresEmailActivation = false,
+  activationEmails = [],
+  deliveredKeys = [],
+  activationInstructions = [],
+  wholesaleCents = 0,
+  retailCents = 0,
+  commissionCents = 0,
+  paymentMethod = 'wallet',
+  pointsSpent = 0,
+}) {
+  await db
+    .insert(digitalOrders)
+    .values({
+      providerOrderId: String(providerOrderId),
+      productId: String(productId),
+      productName: String(productName),
+      productImage: productImage ? String(productImage) : null,
+      quantity: Math.max(1, Math.round(Number(quantity) || 1)),
+      userId: Number(userId),
+      chatId: Number(chatId),
+      status: String(status),
+      deliveryType: String(deliveryType || 'instant'),
+      requiresEmailActivation: Boolean(requiresEmailActivation),
+      activationEmails: activationEmails?.length ? JSON.stringify(activationEmails) : null,
+      deliveredKeys: deliveredKeys?.length ? JSON.stringify(deliveredKeys) : null,
+      activationInstructions: activationInstructions?.length ? JSON.stringify(activationInstructions) : null,
+      wholesaleCents: Math.round(Number(wholesaleCents || 0)),
+      retailCents: Math.round(Number(retailCents || 0)),
+      commissionCents: Math.round(Number(commissionCents || 0)),
+      paymentMethod: paymentMethod === 'points' ? 'points' : 'wallet',
+      pointsSpent: Math.max(0, Math.round(Number(pointsSpent || 0))),
+      refunded: false,
+    })
+    .onConflictDoNothing({ target: digitalOrders.providerOrderId })
+    .run();
+}
+
+export async function getDigitalOrderByProviderId(providerOrderId) {
+  const row = await db
+    .select()
+    .from(digitalOrders)
+    .where(eq(digitalOrders.providerOrderId, String(providerOrderId)))
+    .get();
+  return mapDigitalOrder(row);
+}
+
+export async function updateDigitalOrder(providerOrderId, { status, deliveredKeys, activationInstructions }) {
+  const fields = {};
+  if (status) fields.status = String(status);
+  if (deliveredKeys?.length) fields.deliveredKeys = JSON.stringify(deliveredKeys);
+  if (activationInstructions?.length) fields.activationInstructions = JSON.stringify(activationInstructions);
+  if (Object.keys(fields).length === 0) return;
+  await db
+    .update(digitalOrders)
+    .set(fields)
+    .where(eq(digitalOrders.providerOrderId, String(providerOrderId)))
+    .run();
+}
+
+export async function getRecentDigitalOrders(userId, limit = 15) {
+  const rows = await db
+    .select()
+    .from(digitalOrders)
+    .where(eq(digitalOrders.userId, Number(userId)))
+    .orderBy(desc(digitalOrders.id))
+    .limit(limit)
+    .all();
+  return rows.map(mapDigitalOrder);
 }

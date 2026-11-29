@@ -8,6 +8,7 @@ import { authRoutes } from './routes/auth.js';
 import { customerRoutes } from './routes/customer.js';
 import { numbersRoutes } from './routes/numbers.js';
 import { smmRoutes } from './routes/smm.js';
+import { digitalRoutes } from './routes/digital.js';
 import { walletRoutes } from './routes/wallet.js';
 import { adminRoutes } from './routes/admin.js';
 import { getAllConfig } from './lib/store.js';
@@ -23,6 +24,7 @@ app.route('/api/auth', authRoutes);
 app.route('/api', customerRoutes);
 app.route('/api/numbers', numbersRoutes);
 app.route('/api/smm', smmRoutes);
+app.route('/api/digital', digitalRoutes);
 app.route('/api/wallet', walletRoutes);
 app.route('/api/admin', adminRoutes);
 

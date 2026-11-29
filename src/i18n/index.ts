@@ -50,6 +50,8 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     social_sub: 'به حضورت جان بده؛ سفارش، پیگیری و جبران در یک‌جا.',
     vn_title: 'شماره مجازی',
     vn_sub: 'یک شماره، برای نیاز تو؛ دریافت OTP سریع، قیمت و موجودی زنده.',
+    digital_title: 'حساب‌های دیجیتال',
+    digital_sub: 'اکانت‌های هوش مصنوعی، VPN، طراحی، استریم و ابزارهای حرفه‌ای با تحویل آنی.',
     tab_order: 'سفارش',
     tab_orders: 'سفارش‌ها',
     tab_manual: 'خرید دستی',
@@ -109,6 +111,8 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     social_sub: 'Grow your presence; order, track & refill in one place.',
     vn_title: 'Virtual Numbers',
     vn_sub: 'One number, for your need; instant OTP delivery, live pricing & stock.',
+    digital_title: 'Digital Accounts',
+    digital_sub: 'AI subscriptions, VPNs, design tools, streaming & productivity with instant delivery.',
     tab_order: 'Order',
     tab_orders: 'Orders',
     tab_manual: 'Manual Buy',
@@ -215,5 +219,121 @@ export function formatMoneyUsd(usd: number, currency: CurrencyCode, afnPerUsd: n
 
 export function formatMoneyCents(cents: number, currency: CurrencyCode, afnPerUsd: number, lang: LangCode): string {
   return formatMoneyUsd(Number(cents || 0) / 100, currency, afnPerUsd, lang);
+}
+
+export interface LocalizedFeedback {
+  message: string;
+  action?: { label: string; path: string };
+}
+
+export function localizeError(err: unknown, lang: LangCode): LocalizedFeedback {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  const code = (err as { code?: string } | null)?.code || '';
+  const low = raw.toLowerCase();
+
+  const pick = (fa: string, en: string, ar?: string, ru?: string, trStr?: string) =>
+    lang === 'fa' ? fa : lang === 'ar' ? ar || en : lang === 'ru' ? ru || en : lang === 'tr' ? trStr || en : en;
+
+  if (code === 'INSUFFICIENT_BALANCE' || low.includes('insufficient wallet balance')) {
+    return {
+      message: pick(
+        'موجودی کیف پول شما کافی نیست.',
+        'Your wallet balance is insufficient.',
+        'رصيد محفظتك غير كافٍ.',
+        'Недостаточно средств на балансе.',
+        'Cüzdan bakiyeniz yetersiz.'
+      ),
+      action: { label: pick('افزایش موجودی', 'Top Up', 'شحن المحفظة', 'Пополнить', 'Bakiye Yükle'), path: '/panel/wallet' },
+    };
+  }
+
+  if (code === 'INSUFFICIENT_POINTS' || low.includes('insufficient referral points') || low.includes('insufficient points')) {
+    return {
+      message: pick(
+        'امتیاز دعوت شما برای این سفارش کافی نیست.',
+        'You do not have enough referral points.',
+        'نقاط الدعوة لديك غير كافية.',
+        'Недостаточно реферальных баллов.',
+        'Davet puanınız yetersiz.'
+      ),
+      action: { label: pick('کسب امتیاز', 'Earn Points', 'اكسب نقاط', 'Получить баллы', 'Puan Kazan'), path: '/panel/wallet' },
+    };
+  }
+
+  if (code === 'OUT_OF_STOCK' || low.includes('out of stock') || low.includes('no numbers currently available')) {
+    return {
+      message: pick(
+        'این محصول در حال حاضر موجود نیست.',
+        'This item is currently out of stock.',
+        'هذا المنتج غير متوفر حالياً.',
+        'Товар временно отсутствует.',
+        'Bu ürün şu anda stokta yok.'
+      ),
+    };
+  }
+
+  if (code === 'INVALID_EMAIL' || low.includes('valid email')) {
+    return {
+      message: pick(
+        'لطفاً یک آدرس ایمیل معتبر وارد کنید.',
+        'Please enter a valid email address.',
+        'يرجى إدخال بريد إلكتروني صالح.',
+        'Введите корректный email.',
+        'Lütfen geçerli bir e-posta girin.'
+      ),
+    };
+  }
+
+  if (code === 'NOT_CONFIGURED' || low.includes('not configured')) {
+    return {
+      message: pick(
+        'این درگاه هنوز توسط مدیر تنظیم نشده است.',
+        'This gateway is not configured yet.',
+        'هذه البوابة غير مهيأة بعد.',
+        'Шлюз ещё не настроен.',
+        'Bu ağ geçidi henüz yapılandırılmadı.'
+      ),
+    };
+  }
+
+  if (low.includes('invalid credentials')) {
+    return {
+      message: pick(
+        'ایمیل/شماره یا رمز عبور اشتباه است.',
+        'Invalid email/phone or password.',
+        'بيانات الدخول غير صحيحة.',
+        'Неверные учетные данные.',
+        'Geçersiz giriş bilgileri.'
+      ),
+    };
+  }
+
+  if (low.includes('already redeemed') || low.includes('invalid or inactive promo') || low.includes('promo code')) {
+    return {
+      message: pick(
+        'کد هدیه نامعتبر است یا قبلاً استفاده شده.',
+        'This gift code is invalid or already used.',
+        'رمز الهدية غير صالح أو مستخدم مسبقاً.',
+        'Промокод недействителен или уже использован.',
+        'Hediye kodu geçersiz veya zaten kullanılmış.'
+      ),
+    };
+  }
+
+  if (low.includes('network error') || low.includes('failed to fetch')) {
+    return {
+      message: pick(
+        'خطای اتصال به سرور. لطفاً دوباره تلاش کنید.',
+        'Connection error. Please try again.',
+        'خطأ في الاتصال. حاول مرة أخرى.',
+        'Ошибка сети. Попробуйте снова.',
+        'Bağlantı hatası. Tekrar deneyin.'
+      ),
+    };
+  }
+
+  return {
+    message: raw || pick('خطایی رخ داد. دوباره تلاش کنید.', 'Something went wrong. Please try again.'),
+  };
 }
 

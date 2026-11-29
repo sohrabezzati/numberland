@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'preact/hooks';
 import { useStore } from '../../state/store';
-import { api } from '../../api/client';
+import { api, isTelegramMiniApp } from '../../api/client';
 import { LANGUAGES, tr } from '../../i18n';
 import type { LangCode, User } from '../../types';
 import { LockIcon, LogOutIcon, ShieldIcon } from '../../components/Icons';
@@ -16,6 +16,7 @@ interface SessionRow {
 export function ProfilePage() {
   const { user, lang, currency, theme, setLang, toggleCurrency, toggleTheme, logout, setUserDirect, showToast, navigate } = useStore();
   const isFa = lang === 'fa';
+  const inTg = isTelegramMiniApp();
 
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
@@ -110,7 +111,8 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <div class="two-col" style={{ marginBottom: '16px' }}>
+      {!inTg && (
+        <div class="two-col" style={{ marginBottom: '16px' }}>
         <section class="card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
             <div>
@@ -165,6 +167,7 @@ export function ProfilePage() {
           </form>
         </section>
       </div>
+      )}
 
       <div class="two-col">
         <section class="card">

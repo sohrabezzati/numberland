@@ -3,7 +3,6 @@ import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import type { SmmServiceItem } from '../../types';
 import { tr, formatMoneyUsd, formatMoneyCents } from '../../i18n';
-import { Sheet } from '../../components/Sheet';
 import { PlatformIcon, RefreshIcon, SearchIcon } from '../../components/Icons';
 
 interface CatalogRes {
@@ -18,7 +17,7 @@ interface CatalogRes {
 }
 
 export function SocialMediaPage() {
-  const { bootstrap, lang, currency, afnPerUsd, showToast, refreshBootstrap } = useStore();
+  const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap } = useStore();
   const isFa = lang === 'fa';
 
   const [tab, setTab] = useState<'order' | 'orders'>('order');
@@ -71,6 +70,7 @@ export function SocialMediaPage() {
     setSelected(svc);
     setLink('');
     setQty(Math.max(svc.minQty, Math.min(svc.maxQty, Math.max(100, svc.minQty))));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const calcPriceUsd = (svc: SmmServiceItem, q: number) => Math.max(0.01, (svc.retailRatePer1000 * q) / 1000);
@@ -96,9 +96,9 @@ export function SocialMediaPage() {
       await refreshBootstrap();
       setSelected(null);
       setTab('orders');
-      showToast(isFa ? `سفارش #${res.providerOrderId} ثبت شد` : `Order #${res.providerOrderId} placed!`);
+      showToast(isFa ? `سفارش #${res.providerOrderId} ثبت شد` : `Order #${res.providerOrderId} placed!`, 'success');
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Order failed');
+      showError(err);
     } finally {
       setBuying(false);
     }
@@ -125,6 +125,110 @@ export function SocialMediaPage() {
   };
 
   const smmOrders = bootstrap?.smmOrders || [];
+
+  if (selected) {
+    return (
+      <div>
+        <div class="page-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <button type="button" class="btn btn-soft btn-sm" onClick={() => setSelected(null)}>
+              {isFa ? '→ بازگشت به سرویس‌ها' : '← Back to Services'}
+            </button>
+            <div>
+              <h1>#{selected.serviceId} · {isFa ? selected.nameFa : selected.nameEn}</h1>
+              <p>{isFa ? selected.categoryFa : selected.categoryEn}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col" style={{ alignItems: 'start' }}>
+          <section class="card">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+              <span class="badge badge-muted">#{selected.serviceId}</span>
+              <span class="badge badge-sky">{isFa ? selected.categoryFa : selected.categoryEn}</span>
+              {selected.refill && <span class="badge badge-live">{isFa ? 'دارای جبران ریزش' : 'Refill Included'}</span>}
+            </div>
+            <h2 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 900, lineHeight: 1.5 }}>
+              {isFa ? selected.nameFa : selected.nameEn}
+            </h2>
+            <div style={{ fontSize: '13px', color: 'var(--ink-2)', lineHeight: 1.8 }}>
+              <div>{isFa ? 'نرخ هر ۱٬۰۰۰ عدد:' : 'Rate per 1,000:'} <strong>{formatMoneyUsd(selected.retailRatePer1000, currency, afnPerUsd, lang)}</strong></div>
+              <div>{isFa ? 'حداقل سفارش:' : 'Min quantity:'} <strong>{selected.minQty.toLocaleString()}</strong></div>
+              <div>{isFa ? 'حداکثر سفارش:' : 'Max quantity:'} <strong>{selected.maxQty.toLocaleString()}</strong></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 style={{ margin: '0 0 14px', fontSize: '16px', fontWeight: 800 }}>
+              {isFa ? 'ثبت سفارش' : 'Place Order'}
+            </h2>
+            <div class="list-stack" style={{ gap: '14px' }}>
+              <div class="field" style={{ marginBottom: 0 }}>
+                <label>{isFa ? 'لینک پست، کانال یا نام کاربری' : 'Target Link or Username'}</label>
+                <input
+                  class="input"
+                  dir="ltr"
+                  placeholder="https://t.me/... or @username"
+                  value={link}
+                  onInput={(e) => setLink((e.target as HTMLInputElement).value)}
+                />
+              </div>
+
+              <div class="field" style={{ marginBottom: 0 }}>
+                <label>
+                  {isFa
+                    ? `تعداد (${selected.minQty.toLocaleString()} تا ${selected.maxQty.toLocaleString()})`
+                    : `Quantity (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`}
+                </label>
+                <input
+                  class="input"
+                  type="number"
+                  dir="ltr"
+                  min={selected.minQty}
+                  max={selected.maxQty}
+                  value={qty}
+                  onInput={(e) => setQty(Number((e.target as HTMLInputElement).value) || selected.minQty)}
+                />
+                <div class="chip-strip" style={{ marginTop: '8px', marginBottom: 0 }}>
+                  {[100, 500, 1000, 5000]
+                    .filter((n) => n >= selected.minQty && n <= selected.maxQty)
+                    .map((n) => (
+                      <button key={n} type="button" class={`chip-btn ${qty === n ? 'active' : ''}`} onClick={() => setQty(n)}>
+                        {n.toLocaleString()}
+                      </button>
+                    ))}
+                </div>
+              </div>
+
+              <div class="item-row" style={{ background: 'var(--sky-50)', borderColor: 'var(--sky-200)' }}>
+                <div>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'مبلغ کل' : 'Total Price'}</div>
+                  <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--sky-600)' }}>
+                    {formatMoneyUsd(calcPriceUsd(selected, qty), currency, afnPerUsd, lang)}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'end' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'معادل امتیاز' : 'Or Points'}</div>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--emerald)' }}>
+                    {calcPoints(selected, qty).toLocaleString()} {tr(lang, 'pts')}
+                  </div>
+                </div>
+              </div>
+
+              <div class="list-stack" style={{ gap: '8px' }}>
+                <button type="button" class="btn btn-navy" style={{ width: '100%', height: '44px' }} disabled={buying} onClick={() => placeOrder('wallet')}>
+                  {tr(lang, 'pay_wallet')}
+                </button>
+                <button type="button" class="btn btn-emerald" style={{ width: '100%', height: '44px' }} disabled={buying} onClick={() => placeOrder('points')}>
+                  {tr(lang, 'pay_points')}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -318,77 +422,6 @@ export function SocialMediaPage() {
           )}
         </div>
       )}
-
-      <Sheet
-        open={Boolean(selected)}
-        title={selected ? `#${selected.serviceId} · ${isFa ? selected.nameFa : selected.nameEn}` : ''}
-        onClose={() => setSelected(null)}
-      >
-        {selected && (
-          <div class="list-stack" style={{ gap: '12px' }}>
-            <div class="field" style={{ marginBottom: 0 }}>
-              <label>{isFa ? 'لینک پست، کانال یا نام کاربری' : 'Target Link or Username'}</label>
-              <input
-                class="input"
-                dir="ltr"
-                placeholder="https://t.me/... or @username"
-                value={link}
-                onInput={(e) => setLink((e.target as HTMLInputElement).value)}
-              />
-            </div>
-
-            <div class="field" style={{ marginBottom: 0 }}>
-              <label>
-                {isFa
-                  ? `تعداد (${selected.minQty.toLocaleString()} تا ${selected.maxQty.toLocaleString()})`
-                  : `Quantity (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`}
-              </label>
-              <input
-                class="input"
-                type="number"
-                dir="ltr"
-                min={selected.minQty}
-                max={selected.maxQty}
-                value={qty}
-                onInput={(e) => setQty(Number((e.target as HTMLInputElement).value) || selected.minQty)}
-              />
-              <div class="chip-strip" style={{ marginTop: '6px', marginBottom: 0 }}>
-                {[100, 500, 1000, 5000]
-                  .filter((n) => n >= selected.minQty && n <= selected.maxQty)
-                  .map((n) => (
-                    <button key={n} type="button" class={`chip-btn ${qty === n ? 'active' : ''}`} onClick={() => setQty(n)}>
-                      {n.toLocaleString()}
-                    </button>
-                  ))}
-              </div>
-            </div>
-
-            <div class="item-row" style={{ background: 'var(--sky-50)', borderColor: 'var(--sky-200)' }}>
-              <div>
-                <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'مبلغ کل' : 'Total Price'}</div>
-                <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--sky-600)' }}>
-                  {formatMoneyUsd(calcPriceUsd(selected, qty), currency, afnPerUsd, lang)}
-                </div>
-              </div>
-              <div style={{ textAlign: 'end' }}>
-                <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'معادل امتیاز' : 'Or Points'}</div>
-                <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--emerald)' }}>
-                  {calcPoints(selected, qty).toLocaleString()} {tr(lang, 'pts')}
-                </div>
-              </div>
-            </div>
-
-            <div class="two-col" style={{ gap: '10px' }}>
-              <button type="button" class="btn btn-navy" disabled={buying} onClick={() => placeOrder('wallet')}>
-                {tr(lang, 'pay_wallet')}
-              </button>
-              <button type="button" class="btn btn-emerald" disabled={buying} onClick={() => placeOrder('points')}>
-                {tr(lang, 'pay_points')}
-              </button>
-            </div>
-          </div>
-        )}
-      </Sheet>
     </div>
   );
 }

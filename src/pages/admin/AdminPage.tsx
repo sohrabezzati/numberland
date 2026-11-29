@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import { tr, formatMoneyCents } from '../../i18n';
-import { Sheet } from '../../components/Sheet';
 import { RefreshIcon, PlusIcon } from '../../components/Icons';
 
 type AdminTab = 'overview' | 'deposits' | 'orders' | 'users' | 'promos' | 'settings';
@@ -12,6 +11,7 @@ interface OverviewData {
     userCount: number;
     vnOrders: number;
     smmOrders: number;
+    digitalOrders?: number;
     totalOrders: number;
     pendingDeposits: number;
     totalRevenueCents: number;
@@ -20,8 +20,10 @@ interface OverviewData {
   };
   gatewayBalance: number | null;
   proSmmBalance: number | null;
+  prodSellerBalance: number | null;
+  prodSellerMembership: string | null;
   smmCatalogCount: number;
-  markups: { vn: number; smm: number };
+  markups: { vn: number; smm: number; digital?: number };
   afnPerUsd: number;
 }
 
@@ -73,7 +75,7 @@ export function AdminPage() {
   const [deposits, setDeposits] = useState<DepositRow[]>([]);
   const [depFilter, setDepFilter] = useState<'pending_all' | 'all'>('pending_all');
 
-  const [orders, setOrders] = useState<{ numbers: Record<string, unknown>[]; smm: Record<string, unknown>[] }>({ numbers: [], smm: [] });
+  const [orders, setOrders] = useState<{ numbers: Record<string, unknown>[]; smm: Record<string, unknown>[]; digital?: Record<string, unknown>[] }>({ numbers: [], smm: [], digital: [] });
 
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [userQ, setUserQ] = useState('');
@@ -307,6 +309,16 @@ export function AdminPage() {
                 Markup: +{overview.markups.vn}% · 1 USD = {overview.afnPerUsd} AFG
               </div>
             </div>
+
+            <div class="card">
+              <h3 style={{ margin: '0 0 8px', fontSize: '15.5px', fontWeight: 800 }}>ProdSeller (Digital Accounts)</h3>
+              <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--violet)' }}>
+                {overview.prodSellerBalance !== null ? `$${Number(overview.prodSellerBalance).toFixed(2)}` : isFa ? 'تنظیم نشده' : 'Not connected'}
+              </div>
+              <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', marginTop: '6px' }}>
+                Markup: +{overview.markups.digital ?? 25}%{overview.prodSellerMembership ? ` · Tier: ${overview.prodSellerMembership}` : ''}
+              </div>
+            </div>
           </div>
         </>
       )}
@@ -402,6 +414,27 @@ export function AdminPage() {
               )}
             </div>
           </div>
+
+          <div class="card">
+            <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
+              {isFa ? 'حساب‌های دیجیتال' : 'Digital Accounts'} ({(orders.digital || []).length})
+            </h3>
+            <div class="list-stack">
+              {(orders.digital || []).length === 0 ? (
+                <div class="empty-box">—</div>
+              ) : (
+                (orders.digital || []).map((d) => (
+                  <div key={String(d.id)} class="item-row" style={{ padding: '10px 12px' }}>
+                    <div>
+                      <strong>{String(d.productName)}</strong> · ×{String(d.quantity)}
+                      <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{String(d.userName)}</div>
+                    </div>
+                    <span class="badge badge-live">{String(d.status)}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -415,6 +448,39 @@ export function AdminPage() {
               onInput={(e) => setUserQ((e.target as HTMLInputElement).value)}
             />
           </div>
+
+          {adjustUser && (
+            <form
+              onSubmit={submitAdjust}
+              style={{
+                padding: '14px 16px',
+                borderRadius: '14px',
+                background: 'var(--sky-50)',
+                border: '1px solid var(--sky-200)',
+                marginBottom: '14px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <strong>Adjust #{adjustUser.id} · {adjustUser.name}</strong>
+                <button type="button" class="btn btn-soft btn-sm" onClick={() => setAdjustUser(null)}>
+                  {isFa ? 'بستن' : 'Close'}
+                </button>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px', alignItems: 'end' }}>
+                <select class="select" value={adjKind} onChange={(e) => setAdjKind((e.target as HTMLSelectElement).value as typeof adjKind)}>
+                  <option value="credit_usd">Credit USD (+)</option>
+                  <option value="debit_usd">Debit USD (-)</option>
+                  <option value="credit_points">Credit Points (+)</option>
+                  <option value="debit_points">Debit Points (-)</option>
+                </select>
+                <input class="input" type="number" step="0.01" dir="ltr" required value={adjAmount} onInput={(e) => setAdjAmount((e.target as HTMLInputElement).value)} />
+                <input class="input" placeholder="Note" value={adjNote} onInput={(e) => setAdjNote((e.target as HTMLInputElement).value)} />
+                <button type="submit" class="btn btn-navy">
+                  Apply
+                </button>
+              </div>
+            </form>
+          )}
 
           <div class="table-wrap">
             <table class="data-table">
@@ -566,6 +632,10 @@ export function AdminPage() {
                   <input class="input" type="number" dir="ltr" value={String(settings.smmMarkupPercent ?? 25)} onInput={(e) => setSettings({ ...settings, smmMarkupPercent: (e.target as HTMLInputElement).value })} />
                 </div>
               </div>
+              <div class="field">
+                <label>Digital Accounts Markup %</label>
+                <input class="input" type="number" dir="ltr" value={String(settings.digitalMarkupPercent ?? 25)} onInput={(e) => setSettings({ ...settings, digitalMarkupPercent: (e.target as HTMLInputElement).value })} />
+              </div>
               <div class="two-col" style={{ gap: '10px' }}>
                 <div class="field">
                   <label>AFG per 1 USD</label>
@@ -591,6 +661,14 @@ export function AdminPage() {
               <div class="field">
                 <label>ProSMM API Key {settings.hasProsmmApiKey ? '(Configured — leave blank to keep)' : ''}</label>
                 <input class="input" type="password" dir="ltr" placeholder="••••••••" onInput={(e) => setSettings({ ...settings, prosmmApiKey: (e.target as HTMLInputElement).value })} />
+              </div>
+              <div class="field">
+                <label>ProdSeller API Key {settings.hasProdsellerApiKey ? '(Configured — leave blank to keep)' : ''}</label>
+                <input class="input" type="password" dir="ltr" placeholder="psk_..." onInput={(e) => setSettings({ ...settings, prodsellerApiKey: (e.target as HTMLInputElement).value })} />
+              </div>
+              <div class="field">
+                <label>HesabPay API Key {settings.hasHesabpayApiKey ? '(Configured — leave blank to keep)' : ''}</label>
+                <input class="input" type="password" dir="ltr" placeholder="Base64 API-KEY…" onInput={(e) => setSettings({ ...settings, hesabpayApiKey: (e.target as HTMLInputElement).value })} />
               </div>
               <div class="field">
                 <label>SecondNumber API Key {settings.hasProviderApiKey ? '(Configured — leave blank to keep)' : ''}</label>
@@ -630,37 +708,6 @@ export function AdminPage() {
           </section>
         </div>
       )}
-
-      <Sheet
-        open={Boolean(adjustUser)}
-        title={adjustUser ? `Adjust #${adjustUser.id} · ${adjustUser.name}` : ''}
-        onClose={() => setAdjustUser(null)}
-      >
-        {adjustUser && (
-          <form onSubmit={submitAdjust}>
-            <div class="field">
-              <label>Operation</label>
-              <select class="select" value={adjKind} onChange={(e) => setAdjKind((e.target as HTMLSelectElement).value as typeof adjKind)}>
-                <option value="credit_usd">Credit USD (+)</option>
-                <option value="debit_usd">Debit USD (-)</option>
-                <option value="credit_points">Credit Points (+)</option>
-                <option value="debit_points">Debit Points (-)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Amount ({adjKind.includes('usd') ? 'USD' : 'Points'})</label>
-              <input class="input" type="number" step="0.01" dir="ltr" required value={adjAmount} onInput={(e) => setAdjAmount((e.target as HTMLInputElement).value)} />
-            </div>
-            <div class="field">
-              <label>Note</label>
-              <input class="input" placeholder="Manual top-up / bonus" value={adjNote} onInput={(e) => setAdjNote((e.target as HTMLInputElement).value)} />
-            </div>
-            <button type="submit" class="btn btn-navy" style={{ width: '100%' }}>
-              Apply Adjustment
-            </button>
-          </form>
-        )}
-      </Sheet>
     </div>
   );
 }

@@ -127,6 +127,9 @@ export function buildMainMenuKeyboard(
       { text: t(lang, 'btn_smm'), callback_data: 'menu:smm' },
     ],
     [
+      { text: lang === 'fa' ? '💻 حساب‌های دیجیتال' : '💻 Digital Accounts', callback_data: 'dig:menu' },
+    ],
+    [
       { text: walletLabel, callback_data: 'menu:wallet' },
       { text: t(lang, 'btn_topup'), callback_data: 'menu:topup' },
     ],

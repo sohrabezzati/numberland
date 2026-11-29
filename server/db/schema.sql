@@ -159,6 +159,30 @@ CREATE TABLE IF NOT EXISTS smm_orders (
 );
 CREATE INDEX IF NOT EXISTS idx_smm_orders_user_created ON smm_orders(user_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS digital_orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider_order_id TEXT UNIQUE NOT NULL,
+  product_id TEXT NOT NULL,
+  product_name TEXT NOT NULL,
+  product_image TEXT,
+  quantity INTEGER NOT NULL DEFAULT 1,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending',
+  delivery_type TEXT NOT NULL DEFAULT 'instant',
+  requires_email_activation INTEGER NOT NULL DEFAULT 0,
+  activation_emails TEXT,
+  delivered_keys TEXT,
+  activation_instructions TEXT,
+  wholesale_cents INTEGER NOT NULL DEFAULT 0,
+  retail_cents INTEGER NOT NULL DEFAULT 0,
+  commission_cents INTEGER NOT NULL DEFAULT 0,
+  payment_method TEXT NOT NULL DEFAULT 'wallet',
+  points_spent INTEGER NOT NULL DEFAULT 0,
+  refunded INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_digital_orders_user_created ON digital_orders(user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS promo_codes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE NOT NULL,

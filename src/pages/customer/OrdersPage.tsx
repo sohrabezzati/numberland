@@ -12,6 +12,7 @@ export function OrdersPage() {
 
   const vnOrders = bootstrap?.orders || [];
   const smmOrders = bootstrap?.smmOrders || [];
+  const digitalOrders = bootstrap?.digitalOrders || [];
 
   const activeVnIds = vnOrders
     .filter((o) => o.status === 'WAIT_CODE' || o.status === 'WAIT_RESEND')
@@ -31,9 +32,9 @@ export function OrdersPage() {
   const matchesFilter = (status: string) => {
     if (filter === 'all') return true;
     const st = status.toUpperCase();
-    if (filter === 'active') return ['WAIT_CODE', 'WAIT_RESEND', 'PENDING', 'IN PROGRESS', 'PROCESSING'].includes(st);
-    if (filter === 'done') return ['OK', 'COMPLETE', 'COMPLETED'].includes(st);
-    return st.includes('CANCEL') || st.includes('PARTIAL');
+    if (filter === 'active') return ['WAIT_CODE', 'WAIT_RESEND', 'PENDING', 'PAID', 'IN PROGRESS', 'PROCESSING'].includes(st);
+    if (filter === 'done') return ['OK', 'COMPLETE', 'COMPLETED', 'DELIVERED'].includes(st);
+    return st.includes('CANCEL') || st.includes('PARTIAL') || st.includes('FAIL');
   };
 
   const copyText = async (txt: string, label: string) => {
@@ -107,8 +108,22 @@ export function OrdersPage() {
     }
   };
 
+  const checkDigital = async (providerOrderId: string) => {
+    setBusyId(providerOrderId);
+    try {
+      const res = await api.post<{ status: string }>('/api/digital/status', { providerOrderId });
+      await refreshBootstrap();
+      showToast(`${isFa ? 'وضعیت' : 'Status'}: ${res.status}`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Check failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const filteredVn = vnOrders.filter((o) => matchesFilter(o.status));
   const filteredSmm = smmOrders.filter((o) => matchesFilter(o.status));
+  const filteredDigital = digitalOrders.filter((o) => matchesFilter(o.status));
 
   return (
     <div>
@@ -137,10 +152,57 @@ export function OrdersPage() {
         </div>
       </div>
 
-      {filteredVn.length === 0 && filteredSmm.length === 0 ? (
+      {filteredVn.length === 0 && filteredSmm.length === 0 && filteredDigital.length === 0 ? (
         <div class="card empty-box">{tr(lang, 'no_orders_yet')}</div>
       ) : (
         <div class="list-stack" style={{ gap: '14px' }}>
+          {filteredDigital.length > 0 && (
+            <section class="card">
+              <h2 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>
+                {tr(lang, 'digital_title')} ({filteredDigital.length})
+              </h2>
+              <div class="list-stack">
+                {filteredDigital.map((d) => (
+                  <div key={d.providerOrderId} class="item-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <strong>{d.productName}</strong>
+                          <span class={`badge ${d.status === 'delivered' ? 'badge-live' : d.status === 'failed' ? 'badge-danger' : 'badge-sky'}`}>
+                            {d.status}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--ink-3)', marginTop: '3px' }} dir="ltr">
+                          #{d.providerOrderId.slice(0, 10)} · ×{d.quantity} ·{' '}
+                          {d.paymentMethod === 'points'
+                            ? `${d.pointsSpent} ${tr(lang, 'pts')}`
+                            : formatMoneyCents(d.retailCents, currency, afnPerUsd, lang)}
+                        </div>
+                      </div>
+                      {d.status !== 'delivered' && (
+                        <button type="button" class="btn btn-soft btn-sm" disabled={busyId === d.providerOrderId} onClick={() => checkDigital(d.providerOrderId)}>
+                          <RefreshIcon size={13} />
+                          <span>{isFa ? 'بررسی تحویل' : 'Check Delivery'}</span>
+                        </button>
+                      )}
+                    </div>
+                    {d.deliveredKeys.length > 0 && (
+                      <div class="list-stack" style={{ gap: '6px' }}>
+                        {d.deliveredKeys.map((k, idx) => (
+                          <div key={idx} class="key-vault" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                            <span dir="ltr">{k}</span>
+                            <button type="button" class="btn btn-soft btn-sm" aria-label="Copy credential" onClick={() => copyText(k, isFa ? 'کپی شد' : 'Copied')}>
+                              <CopyIcon size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           {filteredVn.length > 0 && (
             <section class="card">
               <h2 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>

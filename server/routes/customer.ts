@@ -34,6 +34,10 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
     .prepare('SELECT * FROM smm_orders WHERE user_id = ? ORDER BY id DESC LIMIT 30')
     .all(user.id) as Record<string, unknown>[];
 
+  const digitalRows = db
+    .prepare('SELECT * FROM digital_orders WHERE user_id = ? ORDER BY id DESC LIMIT 30')
+    .all(user.id) as Record<string, unknown>[];
+
   const txRows = db
     .prepare('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 20')
     .all(user.id) as Record<string, unknown>[];
@@ -89,6 +93,35 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
     createdAt: Number(o.created_at || 0),
   }));
 
+  const parseArr = (v: unknown): string[] => {
+    if (!v) return [];
+    try {
+      const a = JSON.parse(String(v));
+      return Array.isArray(a) ? a.map(String) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const digitalOrders = digitalRows.map((o) => ({
+    id: Number(o.id),
+    providerOrderId: String(o.provider_order_id),
+    productId: String(o.product_id),
+    productName: String(o.product_name),
+    productImage: o.product_image ? String(o.product_image) : null,
+    quantity: Number(o.quantity || 1),
+    status: String(o.status),
+    deliveryType: String(o.delivery_type || 'instant'),
+    requiresEmailActivation: Boolean(o.requires_email_activation),
+    activationEmails: parseArr(o.activation_emails),
+    deliveredKeys: parseArr(o.delivered_keys),
+    activationInstructions: parseArr(o.activation_instructions),
+    retailCents: Number(o.retail_cents || 0),
+    paymentMethod: String(o.payment_method || 'wallet'),
+    pointsSpent: Number(o.points_spent || 0),
+    createdAt: Number(o.created_at || 0),
+  }));
+
   const transactions = txRows.map((t) => ({
     id: Number(t.id),
     type: String(t.type),
@@ -112,6 +145,7 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
     wallet,
     orders,
     smmOrders,
+    digitalOrders,
     transactions,
     notifications: getUserNotifications(user.id),
     featuredPromo: getFeaturedPromoForUser(user.id),
@@ -136,11 +170,14 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
     config: {
       markupPercent: cfg.markupPercent,
       smmMarkupPercent: cfg.smmMarkupPercent,
+      digitalMarkupPercent: cfg.digitalMarkupPercent,
       afnPerUsd: cfg.afnPerUsd,
       pointsPerUsd: cfg.pointsPerUsd,
       smmConfigured: Boolean(cfg.prosmmApiKey),
       vnConfigured: Boolean(cfg.providerApiKey),
+      digitalConfigured: Boolean(cfg.prodsellerApiKey),
       methods: {
+        hesabpay: Boolean(cfg.hesabpayApiKey),
         binance: Boolean(cfg.binanceUid),
         usdt_bep20: Boolean(cfg.usdtBep20),
         usdc_bep20: Boolean(cfg.usdcBep20),

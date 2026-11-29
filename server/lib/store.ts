@@ -3,6 +3,7 @@ import { DEFAULT_BASE_URL, DEFAULT_MARKUP_PERCENT } from './secondnumber.js';
 
 export const DEFAULT_AFN_PER_USD = 70;
 export const DEFAULT_SMM_MARKUP_PERCENT = 25;
+export const DEFAULT_DIGITAL_MARKUP_PERCENT = 25;
 export const DEFAULT_POINTS_PER_USD = 100;
 export const DEFAULT_REFERRAL_REWARD_POINTS = 10;
 export const DEFAULT_REFERRAL_WELCOME_POINTS = 5;
@@ -35,6 +36,7 @@ export function getAllConfig() {
   return {
     markupPercent: getNumSetting('markup_percent', DEFAULT_MARKUP_PERCENT, 0),
     smmMarkupPercent: getNumSetting('smm_markup_percent', DEFAULT_SMM_MARKUP_PERCENT, 0),
+    digitalMarkupPercent: getNumSetting('digital_markup_percent', DEFAULT_DIGITAL_MARKUP_PERCENT, 0),
     afnPerUsd: getNumSetting('afn_per_usd', DEFAULT_AFN_PER_USD, 1),
     pointsPerUsd: Math.round(getNumSetting('points_per_usd', DEFAULT_POINTS_PER_USD, 1)),
     referralRewardPoints: Math.round(getNumSetting('referral_reward_points', DEFAULT_REFERRAL_REWARD_POINTS, 0)),
@@ -43,6 +45,9 @@ export function getAllConfig() {
     providerApiKey: getSetting('provider_api_key') || '',
     providerBaseUrl: getSetting('provider_base_url') || DEFAULT_BASE_URL,
     prosmmApiKey: getSetting('prosmm_api_key') || '',
+    prodsellerApiKey: getSetting('prodseller_api_key') || '',
+    hesabpayApiKey: getSetting('hesabpay_api_key') || '',
+    hesabpayBaseUrl: getSetting('hesabpay_base_url') || 'https://api.hesab.com',
     binanceUid: getSetting('pay_binance_uid') || '',
     usdtBep20: getSetting('pay_usdt_bep20') || '',
     usdcBep20: getSetting('pay_usdc_bep20') || getSetting('pay_usdt_bep20') || '',
@@ -419,6 +424,16 @@ export function getPlatformStats() {
     )
     .get() as Record<string, number>;
 
+  const digAgg = db
+    .prepare(
+      `SELECT COUNT(*) AS total_dig,
+              COALESCE(SUM(CASE WHEN refunded = 0 THEN retail_cents ELSE 0 END), 0) AS revenue,
+              COALESCE(SUM(CASE WHEN refunded = 0 THEN wholesale_cents ELSE 0 END), 0) AS wholesale,
+              COALESCE(SUM(CASE WHEN refunded = 0 THEN commission_cents ELSE 0 END), 0) AS commission
+       FROM digital_orders`
+    )
+    .get() as Record<string, number>;
+
   const depAgg = db
     .prepare("SELECT COUNT(*) AS pending_deposits FROM deposit_requests WHERE status IN ('pending', 'review')")
     .get() as { pending_deposits: number };
@@ -432,12 +447,13 @@ export function getPlatformStats() {
     totalPointsBalance: Number(walletAgg?.total_points_balance || 0),
     totalReferrals: Number(refAgg?.total_referrals || 0),
     pendingDeposits: Number(depAgg?.pending_deposits || 0),
-    totalOrders: Number(orderAgg?.total_orders || 0) + Number(smmAgg?.total_smm || 0),
+    totalOrders: Number(orderAgg?.total_orders || 0) + Number(smmAgg?.total_smm || 0) + Number(digAgg?.total_dig || 0),
     vnOrders: Number(orderAgg?.total_orders || 0),
     smmOrders: Number(smmAgg?.total_smm || 0),
-    totalRevenueCents: Number(orderAgg?.revenue || 0) + Number(smmAgg?.revenue || 0),
-    totalWholesaleCents: Number(orderAgg?.wholesale || 0) + Number(smmAgg?.wholesale || 0),
-    totalCommissionCents: Number(orderAgg?.commission || 0) + Number(smmAgg?.commission || 0),
+    digitalOrders: Number(digAgg?.total_dig || 0),
+    totalRevenueCents: Number(orderAgg?.revenue || 0) + Number(smmAgg?.revenue || 0) + Number(digAgg?.revenue || 0),
+    totalWholesaleCents: Number(orderAgg?.wholesale || 0) + Number(smmAgg?.wholesale || 0) + Number(digAgg?.wholesale || 0),
+    totalCommissionCents: Number(orderAgg?.commission || 0) + Number(smmAgg?.commission || 0) + Number(digAgg?.commission || 0),
   };
 }
 

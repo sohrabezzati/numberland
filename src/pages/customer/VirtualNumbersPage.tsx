@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import { tr, formatMoneyUsd } from '../../i18n';
-import { Sheet } from '../../components/Sheet';
 import { RefreshIcon } from '../../components/Icons';
 
 interface LiveCountryOffer {
@@ -15,7 +14,7 @@ interface LiveCountryOffer {
 }
 
 export function VirtualNumbersPage() {
-  const { bootstrap, lang, currency, afnPerUsd, showToast, refreshBootstrap, navigate } = useStore();
+  const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap, navigate } = useStore();
   const isFa = lang === 'fa';
 
   const [mode, setMode] = useState<'manual' | 'smart'>('manual');
@@ -84,10 +83,10 @@ export function VirtualNumbersPage() {
       });
       await refreshBootstrap();
       setSelectedOffer(null);
-      showToast(isFa ? `شماره +${res.phoneNumber} فعال شد!` : `Number +${res.phoneNumber} activated!`);
+      showToast(isFa ? `شماره +${res.phoneNumber} فعال شد!` : `Number +${res.phoneNumber} activated!`, 'success');
       navigate('/panel/orders');
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Purchase failed');
+      showError(err);
     } finally {
       setBuying(false);
     }
@@ -125,8 +124,14 @@ export function VirtualNumbersPage() {
             <div style={{ fontSize: '17px', fontWeight: 900 }}>{activeService.name}</div>
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button type="button" class="btn btn-soft btn-sm" onClick={() => setServicePickerOpen(true)}>
-              {isFa ? `همه سرویس‌ها (${services.length})` : `All Apps (${services.length})`}
+            <button type="button" class="btn btn-soft btn-sm" onClick={() => setServicePickerOpen((v) => !v)}>
+              {servicePickerOpen
+                ? isFa
+                  ? 'بستن لیست'
+                  : 'Hide Apps'
+                : isFa
+                  ? `همه سرویس‌ها (${services.length})`
+                  : `All Apps (${services.length})`}
             </button>
             <button type="button" class="btn btn-soft btn-sm" onClick={() => loadPrices(serviceCode)}>
               <RefreshIcon size={14} />
@@ -135,7 +140,7 @@ export function VirtualNumbersPage() {
           </div>
         </div>
 
-        <div class="chip-strip" style={{ marginBottom: 0 }}>
+        <div class="chip-strip" style={{ marginBottom: servicePickerOpen ? '12px' : 0 }}>
           {popularServices.slice(0, 12).map((s) => (
             <button
               key={s.code}
@@ -147,7 +152,68 @@ export function VirtualNumbersPage() {
             </button>
           ))}
         </div>
+
+        {servicePickerOpen && (
+          <div style={{ paddingTop: '12px', borderTop: '1px solid var(--hairline)' }}>
+            <input
+              class="input"
+              style={{ marginBottom: '10px' }}
+              placeholder={isFa ? 'جستجو در +۶۰۰ سرویس…' : 'Search 600+ apps…'}
+              value={serviceSearch}
+              onInput={(e) => setServiceSearch((e.target as HTMLInputElement).value)}
+            />
+            <div style={{ maxHeight: '220px', overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '6px' }}>
+              {filteredServices.map((s) => (
+                <button
+                  key={s.code}
+                  type="button"
+                  class="item-row"
+                  style={{ padding: '8px 10px' }}
+                  onClick={() => {
+                    setServiceCode(s.code);
+                    setServicePickerOpen(false);
+                  }}
+                >
+                  <span style={{ fontWeight: 700, fontSize: '12.5px' }}>{s.name}</span>
+                  <span class="badge badge-muted">{s.code}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
+
+      {selectedOffer && (
+        <section class="card" style={{ marginBottom: '16px', borderColor: 'var(--sky-200)', background: 'var(--sky-50)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+            <div>
+              <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>
+                {isFa ? 'تکمیل خرید شماره مجازی' : 'Confirm Virtual Number'}
+              </div>
+              <div style={{ fontSize: '17px', fontWeight: 900 }}>
+                {activeService.name} · {selectedOffer.name}
+              </div>
+              <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--sky-600)', marginTop: '3px' }}>
+                {formatMoneyUsd(selectedOffer.retailPrice ?? 0, currency, afnPerUsd, lang)} ·{' '}
+                <span style={{ color: 'var(--emerald)' }}>
+                  {selectedOffer.requiredPoints} {tr(lang, 'pts')}
+                </span>
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <button type="button" class="btn btn-navy" disabled={buying} onClick={() => buyNumber(selectedOffer, 'wallet')}>
+                {tr(lang, 'pay_wallet')}
+              </button>
+              <button type="button" class="btn btn-emerald" disabled={buying} onClick={() => buyNumber(selectedOffer, 'points')}>
+                {tr(lang, 'pay_points')}
+              </button>
+              <button type="button" class="btn btn-soft" onClick={() => setSelectedOffer(null)}>
+                {isFa ? 'انصراف' : 'Cancel'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {gatewayErr ? (
         <div class="card empty-box" style={{ color: 'var(--danger)' }}>
@@ -222,71 +288,6 @@ export function VirtualNumbersPage() {
           )}
         </div>
       )}
-
-      <Sheet
-        open={servicePickerOpen}
-        title={isFa ? 'انتخاب سرویس' : 'Choose App / Service'}
-        onClose={() => setServicePickerOpen(false)}
-      >
-        <input
-          class="input"
-          style={{ marginBottom: '12px' }}
-          placeholder={isFa ? 'جستجو در +۶۰۰ سرویس…' : 'Search 600+ apps…'}
-          value={serviceSearch}
-          onInput={(e) => setServiceSearch((e.target as HTMLInputElement).value)}
-        />
-        <div class="list-stack" style={{ gap: '6px' }}>
-          {filteredServices.map((s) => (
-            <button
-              key={s.code}
-              type="button"
-              class="item-row"
-              style={{ width: '100%', padding: '10px 12px' }}
-              onClick={() => {
-                setServiceCode(s.code);
-                setServicePickerOpen(false);
-              }}
-            >
-              <span style={{ fontWeight: 700, fontSize: '13.5px' }}>{s.name}</span>
-              <span class="badge badge-muted">{s.code}</span>
-            </button>
-          ))}
-        </div>
-      </Sheet>
-
-      <Sheet
-        open={Boolean(selectedOffer)}
-        title={selectedOffer ? `${activeService.name} · ${selectedOffer.name}` : ''}
-        onClose={() => setSelectedOffer(null)}
-      >
-        {selectedOffer && (
-          <div class="list-stack" style={{ gap: '14px' }}>
-            <div class="item-row" style={{ background: 'var(--sky-50)', borderColor: 'var(--sky-200)' }}>
-              <div>
-                <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'قیمت شماره' : 'Price'}</div>
-                <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--sky-600)' }}>
-                  {formatMoneyUsd(selectedOffer.retailPrice ?? 0, currency, afnPerUsd, lang)}
-                </div>
-              </div>
-              <div style={{ textAlign: 'end' }}>
-                <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'با امتیاز دعوت' : 'With Points'}</div>
-                <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--emerald)' }}>
-                  {selectedOffer.requiredPoints} {tr(lang, 'pts')}
-                </div>
-              </div>
-            </div>
-
-            <div class="two-col" style={{ gap: '10px' }}>
-              <button type="button" class="btn btn-navy" disabled={buying} onClick={() => buyNumber(selectedOffer, 'wallet')}>
-                {tr(lang, 'pay_wallet')}
-              </button>
-              <button type="button" class="btn btn-emerald" disabled={buying} onClick={() => buyNumber(selectedOffer, 'points')}>
-                {tr(lang, 'pay_points')}
-              </button>
-            </div>
-          </div>
-        )}
-      </Sheet>
     </div>
   );
 }

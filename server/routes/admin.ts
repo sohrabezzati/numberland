@@ -14,6 +14,7 @@ import {
 } from '../lib/store.js';
 import { createSecondNumberClient } from '../lib/secondnumber.js';
 import { createProSmmClient, syncSmmCatalog } from '../lib/prosmm.js';
+import { createProdSellerClient } from '../lib/prodseller.js';
 
 type Env = { Variables: { user: AuthUser } };
 export const adminRoutes = new Hono<Env>();
@@ -24,7 +25,7 @@ adminRoutes.get('/overview', async (c) => {
   const stats = getPlatformStats();
   const cfg = getAllConfig();
 
-  const [vnBal, smmBal] = await Promise.all([
+  const [vnBal, smmBal, psInfo] = await Promise.all([
     cfg.providerApiKey
       ? createSecondNumberClient(cfg.providerApiKey, cfg.providerBaseUrl)
           .getBalance()
@@ -37,6 +38,12 @@ adminRoutes.get('/overview', async (c) => {
           .then((r) => (r.ok && Number.isFinite(Number(r.balance)) ? Number(r.balance) : null))
           .catch(() => null)
       : Promise.resolve(null),
+    cfg.prodsellerApiKey
+      ? createProdSellerClient(cfg.prodsellerApiKey)
+          .getBalance()
+          .then((r) => (r.ok ? { balance: r.balance, membership: r.membership } : null))
+          .catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   const smmCatalogCount = (db.prepare('SELECT COUNT(*) AS c FROM smm_services WHERE active = 1').get() as { c: number })?.c || 0;
@@ -45,8 +52,10 @@ adminRoutes.get('/overview', async (c) => {
     stats,
     gatewayBalance: vnBal,
     proSmmBalance: smmBal,
+    prodSellerBalance: psInfo ? psInfo.balance : null,
+    prodSellerMembership: psInfo ? psInfo.membership : null,
     smmCatalogCount,
-    markups: { vn: cfg.markupPercent, smm: cfg.smmMarkupPercent },
+    markups: { vn: cfg.markupPercent, smm: cfg.smmMarkupPercent, digital: cfg.digitalMarkupPercent },
     afnPerUsd: cfg.afnPerUsd,
   });
 });
@@ -145,6 +154,14 @@ adminRoutes.get('/orders', (c) => {
     )
     .all() as Record<string, unknown>[];
 
+  const digitalRows = db
+    .prepare(
+      `SELECT d.*, u.name AS user_name, u.email AS user_email
+       FROM digital_orders d JOIN users u ON u.id = d.user_id
+       ORDER BY d.id DESC LIMIT 40`
+    )
+    .all() as Record<string, unknown>[];
+
   return c.json({
     numbers: vnRows.map((o) => ({
       id: Number(o.id),
@@ -178,6 +195,20 @@ adminRoutes.get('/orders', (c) => {
       paymentMethod: String(s.payment_method),
       pointsSpent: Number(s.points_spent || 0),
       createdAt: Number(s.created_at || 0),
+    })),
+    digital: digitalRows.map((d) => ({
+      id: Number(d.id),
+      providerOrderId: String(d.provider_order_id),
+      productName: String(d.product_name),
+      quantity: Number(d.quantity || 1),
+      userName: String(d.user_name),
+      userEmail: String(d.user_email || ''),
+      status: String(d.status),
+      retailCents: Number(d.retail_cents || 0),
+      commissionCents: Number(d.commission_cents || 0),
+      paymentMethod: String(d.payment_method),
+      pointsSpent: Number(d.points_spent || 0),
+      createdAt: Number(d.created_at || 0),
     })),
   });
 });
@@ -349,6 +380,7 @@ adminRoutes.get('/settings', (c) => {
   return c.json({
     markupPercent: cfg.markupPercent,
     smmMarkupPercent: cfg.smmMarkupPercent,
+    digitalMarkupPercent: cfg.digitalMarkupPercent,
     afnPerUsd: cfg.afnPerUsd,
     pointsPerUsd: cfg.pointsPerUsd,
     referralRewardPoints: cfg.referralRewardPoints,
@@ -358,6 +390,8 @@ adminRoutes.get('/settings', (c) => {
     usdcBep20: cfg.usdcBep20,
     hasProviderApiKey: Boolean(cfg.providerApiKey),
     hasProsmmApiKey: Boolean(cfg.prosmmApiKey),
+    hasProdsellerApiKey: Boolean(cfg.prodsellerApiKey),
+    hasHesabpayApiKey: Boolean(cfg.hesabpayApiKey),
     hasBinanceApi: Boolean(cfg.binanceApiKey && cfg.binanceApiSecret),
   });
 });
@@ -367,6 +401,7 @@ adminRoutes.post('/settings', async (c) => {
   const map: Array<[string, string, (v: unknown) => string | null]> = [
     ['markupPercent', 'markup_percent', (v) => (Number(v) >= 0 && Number(v) <= 500 ? String(Number(v)) : null)],
     ['smmMarkupPercent', 'smm_markup_percent', (v) => (Number(v) >= 0 && Number(v) <= 500 ? String(Number(v)) : null)],
+    ['digitalMarkupPercent', 'digital_markup_percent', (v) => (Number(v) >= 0 && Number(v) <= 500 ? String(Number(v)) : null)],
     ['afnPerUsd', 'afn_per_usd', (v) => (Number(v) > 0 && Number(v) <= 10000 ? String(Number(v)) : null)],
     ['pointsPerUsd', 'points_per_usd', (v) => (Number(v) >= 1 ? String(Math.round(Number(v))) : null)],
     ['referralRewardPoints', 'referral_reward_points', (v) => (Number(v) >= 0 ? String(Math.round(Number(v))) : null)],
@@ -376,6 +411,8 @@ adminRoutes.post('/settings', async (c) => {
     ['usdcBep20', 'pay_usdc_bep20', (v) => String(v ?? '').trim()],
     ['providerApiKey', 'provider_api_key', (v) => (String(v || '').trim() ? String(v).trim() : null)],
     ['prosmmApiKey', 'prosmm_api_key', (v) => (String(v || '').trim() ? String(v).trim() : null)],
+    ['prodsellerApiKey', 'prodseller_api_key', (v) => (String(v || '').trim() ? String(v).trim() : null)],
+    ['hesabpayApiKey', 'hesabpay_api_key', (v) => (String(v || '').trim() ? String(v).trim() : null)],
     ['binanceApiKey', 'binance_api_key', (v) => (String(v || '').trim() ? String(v).trim() : null)],
     ['binanceApiSecret', 'binance_api_secret', (v) => (String(v || '').trim() ? String(v).trim() : null)],
   ];
