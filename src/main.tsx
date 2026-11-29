@@ -1,0 +1,9 @@
+import { render } from 'preact';
+import './styles/tokens.css';
+import './styles/layout.css';
+import './styles/landing.css';
+import './styles/panels.css';
+import { App } from './App';
+
+render(<App />, document.getElementById('app')!);
+

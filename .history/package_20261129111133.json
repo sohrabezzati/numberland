@@ -1,0 +1,27 @@
+{
+  "name": "numberland",
+  "private": true,
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@tgcloud/cli": "^0.2.0",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "scripts": {
+    "dev:server": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "tsx server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "deploy": "vite build && tgcloud push",
+    "status": "tgcloud status",
+    "run": "tgcloud run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
+    "preact": "^11.2.0"
+  }
+}

@@ -1,2 +1,6 @@
 .tgcloud/
 node_modules/
+
+# Self-hosted runtime data & env
+data/
+.env
