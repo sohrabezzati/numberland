@@ -53,14 +53,14 @@ export async function runSmmMenuAction(chatId, userId, editMessageId = null, lan
   const curLabel = currency === 'AFN' ? (isFa ? 'افغانی (AFG)' : 'AFG') : 'USD ($)';
   const text = isFa
     ? [
-        '<b>🚀 افزایش ممبر و فالوور (رشد سوشال)</b>',
-        'ممبر، بازدید، ری‌اکشن، فالوور و لایک برای تلگرام، اینستاگرام، تیک‌تاک، یوتیوب و بیشتر — با پرداخت از <b>کیف پول</b> یا <b>امتیاز دعوت دوستان</b>.',
+        '<b>🌐 شبکه‌های اجتماعی</b>',
+        'به حضورت جان بده؛ سفارش، پیگیری و جبران در یک‌جا — با پرداخت از <b>کیف پول</b> یا <b>امتیاز دعوت دوستان</b>.',
         '',
         `<blockquote>ارز نمایش قیمت: <b>${escapeHtml(curLabel)}</b> (1$ = ${afnRate} افغانی)\nپلتفرم مورد نظر را انتخاب کنید یا جستجو بزنید:</blockquote>`,
       ].join('\n')
     : [
-        '<b>🚀 Social Boost</b>',
-        'Members, followers, views &amp; engagement for Telegram, Instagram, TikTok, YouTube &amp; more — pay with your <b>Wallet</b> or <b>Referral Points</b>.',
+        '<b>🌐 Social Media</b>',
+        'Grow your presence; order, track &amp; refill in one place — pay with your <b>Wallet</b> or <b>Referral Points</b>.',
         '',
         `<blockquote>Price currency: <b>${escapeHtml(curLabel)}</b> ($1 = ${afnRate} AFG)\nChoose a platform below or search any service:</blockquote>`,
       ].join('\n');

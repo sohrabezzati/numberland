@@ -52,19 +52,25 @@
       hero_desc: 'One number, for your need; instant OTP delivery, live pricing & real-time stock.',
       tab_manual: 'Manual Buy',
       tab_smart: 'Smart Buy',
-      tab_smm: 'Social Boost',
+      tab_smm: 'Social Media',
       tab_numbers: 'My Numbers',
-      hub_badge: 'All-in-One Digital Services',
-      hub_title: 'Choose a Service',
+      hub_badge: 'All YekTap digital services in one place',
+      hub_title: 'Welcome to YekTap',
+      hub_greeting: 'Hello, {name}',
       hub_desc: 'Instant delivery, live USD & AFG pricing, and pay with Wallet or Referral Points.',
-      hub_topup_btn: '+ Top Up',
-      hub_services_title: 'Services',
+      hub_topup_btn: 'Top Up Balance',
+      hub_services_title: 'YekTap Services',
+      hub_recent_orders: 'Recent Orders',
+      hub_view_all: 'View All',
+      hub_no_recent: 'No orders yet — your orders will appear here after purchase.',
+      soon_badge: 'Soon',
+      soon_active_cta: 'Browse Active Services',
       nav_services: 'Services',
       nav_orders: 'Orders',
       nav_wallet: 'Wallet',
-      smm_heading: 'Social Boost',
-      smm_sub: 'Followers, members, views & engagement for Telegram, Instagram, TikTok & YouTube — pay with Wallet or Referral Points.',
-      smm_tab_catalog: 'Services',
+      smm_heading: 'Social Media',
+      smm_sub: 'Grow your presence; order, track & refill in one place — pay with Wallet or Referral Points.',
+      smm_tab_catalog: 'Order',
       smm_tab_orders: 'Social Orders',
       smm_pick_platform: 'Platform',
       smm_all_categories: 'All Categories',
@@ -211,20 +217,26 @@
       hero_desc: 'یک شماره، برای نیاز تو؛ دریافت OTP سریع، قیمت و موجودی زنده.',
       tab_manual: 'خرید دستی',
       tab_smart: 'خرید هوشمند',
-      tab_smm: 'رشد سوشال',
+      tab_smm: 'شبکه‌های اجتماعی',
       tab_numbers: 'شماره‌های من',
-      hub_badge: 'خدمات دیجیتال در یک تپ',
-      hub_title: 'سرویس مورد نظر را انتخاب کنید',
+      hub_badge: 'همه خدمات یک‌تپ در یک‌جا',
+      hub_title: 'خوش آمدید',
+      hub_greeting: 'سلام، {name}',
       hub_desc: 'تحویل آنی، قیمت زنده به دلار و افغانی، و پرداخت با کیف پول یا امتیاز دعوت.',
-      hub_topup_btn: '+ شارژ حساب',
-      hub_services_title: 'سرویس‌ها',
-      nav_services: 'سرویس‌ها',
+      hub_topup_btn: 'افزایش موجودی',
+      hub_services_title: 'خدمات یک‌تپ',
+      hub_recent_orders: 'سفارش‌های اخیر',
+      hub_view_all: 'مشاهده همه',
+      hub_no_recent: 'هنوز سفارشی نداری — سفارش‌هایت پس از خرید اینجا نشان داده می‌شوند.',
+      soon_badge: 'به‌زودی',
+      soon_active_cta: 'مشاهده خدمات فعال',
+      nav_services: 'خدمات',
       nav_orders: 'سفارش‌ها',
       nav_wallet: 'کیف پول',
-      smm_heading: 'افزایش ممبر و فالوور',
-      smm_sub: 'ممبر، بازدید، فالوور و لایک تلگرام، اینستاگرام، تیک‌تاک و یوتیوب — پرداخت با کیف پول یا امتیاز دعوت.',
-      smm_tab_catalog: 'سرویس‌ها',
-      smm_tab_orders: 'سفارش‌های سوشال',
+      smm_heading: 'شبکه‌های اجتماعی',
+      smm_sub: 'به حضورت جان بده؛ سفارش، پیگیری و جبران در یک‌جا — پرداخت با کیف پول یا امتیاز دعوت.',
+      smm_tab_catalog: 'سفارش',
+      smm_tab_orders: 'سفارش‌ها',
       smm_pick_platform: 'پلتفرم',
       smm_all_categories: 'همه دسته‌بندی‌ها',
       smm_search_ph: 'جستجوی سرویس (فارسی یا انگلیسی)…',
@@ -370,18 +382,22 @@
       hero_desc: 'رقم واحد لاحتياجك؛ استلام OTP فوري، أسعار ومخزون مباشر.',
       tab_manual: 'شراء يدوي',
       tab_smart: 'شراء ذكي',
-      tab_smm: 'تعزيز السوشيال',
+      tab_smm: 'الشبكات الاجتماعية',
       tab_numbers: 'أرقامي',
-      hub_badge: 'خدمات رقمية بلمسة واحدة',
-      hub_title: 'اختر خدمة',
+      hub_badge: 'جميع خدمات YekTap في مكان واحد',
+      hub_title: 'أهلاً بك في YekTap',
+      hub_greeting: 'مرحباً، {name}',
       hub_desc: 'تسليم فوري، أسعار مباشرة بالدولار والأفغاني، والدفع بالمحفظة أو نقاط الدعوة.',
-      hub_topup_btn: '+ شحن الرصيد',
-      hub_services_title: 'الخدمات',
+      hub_topup_btn: 'شحن الرصيد',
+      hub_services_title: 'خدمات YekTap',
+      hub_recent_orders: 'الطلبات الأخيرة',
+      hub_view_all: 'عرض الكل',
+      soon_badge: 'قريباً',
       nav_services: 'الخدمات',
       nav_orders: 'الطلبات',
       nav_wallet: 'المحفظة',
-      smm_heading: 'تعزيز السوشيال',
-      smm_tab_orders: 'طلبات السوشيال',
+      smm_heading: 'الشبكات الاجتماعية',
+      smm_tab_orders: 'طلبات الشبكات',
       label_service: 'الخدمة',
       label_country: 'الدولة',
       popular_services: 'الخدمات الشائعة',
@@ -470,18 +486,22 @@
       hero_desc: 'Быстрый приём OTP, актуальные цены и наличие в реальном времени.',
       tab_manual: 'Ручной выбор',
       tab_smart: 'Умный выбор',
-      tab_smm: 'Продвижение',
+      tab_smm: 'Соцсети',
       tab_numbers: 'Мои номера',
-      hub_badge: 'Цифровые сервисы в одно касание',
-      hub_title: 'Выберите сервис',
+      hub_badge: 'Все сервисы YekTap в одном месте',
+      hub_title: 'Добро пожаловать',
+      hub_greeting: 'Привет, {name}',
       hub_desc: 'Мгновенная доставка, цены в USD и AFG, оплата кошельком или баллами.',
-      hub_topup_btn: '+ Пополнить',
-      hub_services_title: 'Сервисы',
+      hub_topup_btn: 'Пополнить',
+      hub_services_title: 'Сервисы YekTap',
+      hub_recent_orders: 'Последние заказы',
+      hub_view_all: 'Смотреть все',
+      soon_badge: 'Скоро',
       nav_services: 'Сервисы',
       nav_orders: 'Заказы',
       nav_wallet: 'Кошелёк',
-      smm_heading: 'Продвижение соцсетей',
-      smm_tab_orders: 'Заказы продвижения',
+      smm_heading: 'Социальные сети',
+      smm_tab_orders: 'Заказы соцсетей',
       label_service: 'Сервис',
       label_country: 'Страна',
       popular_services: 'Популярные сервисы',
@@ -570,17 +590,21 @@
       hero_desc: 'Hızlı OTP teslimatı, canlı fiyatlar ve anlık stok.',
       tab_manual: 'Manuel Alım',
       tab_smart: 'Akıllı Alım',
-      tab_smm: 'Sosyal Boost',
+      tab_smm: 'Sosyal Medya',
       tab_numbers: 'Numaralarım',
-      hub_badge: 'Tek Dokunuşla Dijital Hizmetler',
-      hub_title: 'Bir Hizmet Seçin',
+      hub_badge: 'Tüm YekTap hizmetleri tek yerde',
+      hub_title: 'Hoş geldiniz',
+      hub_greeting: 'Merhaba, {name}',
       hub_desc: 'Anında teslimat, canlı USD ve AFG fiyatları, cüzdan veya davet puanıyla ödeme.',
-      hub_topup_btn: '+ Bakiye Yükle',
-      hub_services_title: 'Hizmetler',
+      hub_topup_btn: 'Bakiye Yükle',
+      hub_services_title: 'YekTap Hizmetleri',
+      hub_recent_orders: 'Son Siparişler',
+      hub_view_all: 'Tümünü Gör',
+      soon_badge: 'Yakında',
       nav_services: 'Hizmetler',
       nav_orders: 'Siparişler',
       nav_wallet: 'Cüzdan',
-      smm_heading: 'Sosyal Medya Boost',
+      smm_heading: 'Sosyal Medya',
       smm_tab_orders: 'Sosyal Siparişler',
       label_service: 'Servis',
       label_country: 'Ülke',
@@ -2470,8 +2494,29 @@
 
   const SERVICE_REGISTRY = [
     {
+      id: 'smm',
+      accent: 'accent-violet',
+      soon: false,
+      iconSvg:
+        '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></svg>',
+      title: () => tr('smm_heading'),
+      desc: () => tr('smm_sub'),
+      pills: () => {
+        const isFa = state.lang === 'fa';
+        const active = state.smmOrders.filter((o) => !/complete|cancel/i.test(o.status || '')).length;
+        const out = [
+          { text: isFa ? '۳٬۰۰۰+ سرویس · فارسی و انگلیسی' : '3,000+ Services · EN & FA', live: false },
+          { text: isFa ? 'کیف پول یا امتیاز دعوت' : 'Wallet or Points', live: true },
+        ];
+        if (active > 0) out.push({ text: isFa ? `${active} سفارش` : `${active} active`, live: true });
+        return out;
+      },
+      open: () => setView('smm'),
+    },
+    {
       id: 'numbers',
       accent: 'accent-sky',
+      soon: false,
       iconSvg:
         '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM8 11a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 8 11zm4 0a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 12 11zm4 0a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 16 11z"/></svg>',
       title: () => tr('hero_title'),
@@ -2491,27 +2536,150 @@
       open: () => setView('numbers'),
     },
     {
-      id: 'smm',
-      accent: 'accent-violet',
+      id: 'premium',
+      accent: 'accent-amber',
+      soon: true,
       iconSvg:
-        '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></svg>',
-      title: () => tr('smm_heading'),
-      desc: () => tr('smm_sub'),
-      pills: () => {
-        const isFa = state.lang === 'fa';
-        const active = state.smmOrders.filter((o) => !/complete|cancel/i.test(o.status || '')).length;
-        const out = [
-          { text: isFa ? '۳٬۰۰۰+ سرویس · فارسی و انگلیسی' : '3,000+ Services · EN & FA', live: false },
-          { text: isFa ? 'کیف پول یا امتیاز دعوت' : 'Wallet or Points', live: true },
-        ];
-        if (active > 0) out.push({ text: isFa ? `${active} سفارش` : `${active} active`, live: true });
-        return out;
-      },
-      open: () => setView('smm'),
+        '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+      title: () => (state.lang === 'fa' ? 'اشتراک پریمیوم' : 'Premium Subscriptions'),
+      desc: () =>
+        state.lang === 'fa'
+          ? 'تلگرام پریمیوم، استارز تلگرام، اسنپ‌چت پلاس و کوین تیک‌تاک.'
+          : 'Telegram Premium, Telegram Stars, Snapchat+ & TikTok Coins.',
+      soonNote: () =>
+        state.lang === 'fa'
+          ? 'پکیج‌های اشتراک پریمیوم به‌زودی با تحویل سریع و پرداخت از کیف پول و امتیاز دعوت فعال می‌شوند.'
+          : 'Premium subscription packages are launching soon with instant Wallet & Referral Points checkout.',
+      previewItems: () =>
+        state.lang === 'fa'
+          ? ['تلگرام پریمیوم', 'ستاره تلگرام', 'اسنپ‌چت پلاس', 'کوین تیک‌تاک']
+          : ['Telegram Premium', 'Telegram Stars', 'Snapchat+', 'TikTok Coins'],
+      pills: () => [
+        { text: state.lang === 'fa' ? 'تلگرام · اسنپ‌چت · تیک‌تاک' : 'Telegram · Snapchat · TikTok', live: false },
+      ],
+    },
+    {
+      id: 'digital_accounts',
+      accent: 'accent-emerald',
+      soon: true,
+      iconSvg:
+        '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+      title: () => (state.lang === 'fa' ? 'حساب‌های دیجیتال' : 'Digital Accounts'),
+      desc: () =>
+        state.lang === 'fa'
+          ? 'VPN، چت‌جی‌پی‌تی پلاس، نتفلیکس، اسپاتیفای، کانوا پرو و اپل آیدی.'
+          : 'ChatGPT Plus, VPNs, Netflix, Spotify, Canva Pro & Apple ID.',
+      soonNote: () =>
+        state.lang === 'fa'
+          ? 'حساب‌های اورجینال استریم، هوش مصنوعی، VPN و ابزارهای گرافیکی به‌زودی در یک‌تپ فعال می‌شوند.'
+          : 'Original AI, VPN, streaming, music & design accounts are launching soon on YekTap.',
+      previewItems: () =>
+        state.lang === 'fa'
+          ? ['چت‌جی‌پی‌تی پلاس', 'اسپاتیفای پریمیوم', 'نتفلیکس', 'اکسپرس وی‌پی‌ان', 'نورد وی‌پی‌ان', 'کانوا پرو', 'اپل موزیک', 'اپل آیدی', 'یوتیوب پریمیوم']
+          : ['ChatGPT Plus', 'Spotify Premium', 'Netflix', 'ExpressVPN', 'NordVPN', 'Canva Pro', 'Apple Music', 'Apple ID', 'YouTube Premium'],
+      pills: () => [
+        { text: state.lang === 'fa' ? 'VPN · هوش مصنوعی · استریم' : 'VPN · AI · Streaming', live: false },
+      ],
+    },
+    {
+      id: 'sim_credit',
+      accent: 'accent-rose',
+      soon: true,
+      iconSvg:
+        '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+      title: () => (state.lang === 'fa' ? 'افزودن کردیت سیم‌کارت' : 'SIM Credit Top-Up'),
+      desc: () =>
+        state.lang === 'fa'
+          ? 'شارژ مستقیم و آنی کریدیت سیم‌کارت‌های افغانستان.'
+          : 'Instant direct mobile credit top-up for Afghan SIM cards.',
+      soonNote: () =>
+        state.lang === 'fa'
+          ? 'این سرویس بعد از اتصال API رسمی شرکت‌های مخابراتی فعال می‌شود.'
+          : 'This service will activate as soon as official telecom carrier APIs are connected.',
+      previewItems: () =>
+        state.lang === 'fa'
+          ? ['روشن (Roshan)', 'اتصالات (Etisalat)', 'افغان‌بیسیم (AWCC)', 'اتوما (ATOMA)', 'سلام (Salaam)']
+          : ['Roshan', 'Etisalat', 'AWCC', 'ATOMA', 'Salaam'],
+      pills: () => [
+        { text: state.lang === 'fa' ? 'شبکه‌های مخابراتی افغانستان' : 'Afghanistan Carriers', live: false },
+      ],
     },
   ];
 
+  function openSoonSheet(svc) {
+    haptic('light');
+    document.getElementById('soon-sheet-title').textContent = svc.title();
+    const items = svc.previewItems ? svc.previewItems() : [];
+    const body = document.getElementById('soon-sheet-body');
+    body.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span class="soon-banner">${escHtml(tr('soon_badge'))}</span>
+      </div>
+      <p class="card-desc" style="margin:0 0 10px;">${escHtml(svc.soonNote ? svc.soonNote() : svc.desc())}</p>
+      ${
+        items.length
+          ? `<div class="soon-preview-chips">${items.map((x) => `<span class="soon-preview-chip">${escHtml(x)}</span>`).join('')}</div>`
+          : ''
+      }
+      <button id="soon-active-cta" class="primary-cta" type="button">${escHtml(tr('soon_active_cta'))}</button>
+    `;
+    document.getElementById('soon-active-cta').addEventListener('click', () => {
+      closeSoonSheet();
+      setView('smm');
+    });
+    document.getElementById('soon-sheet').classList.remove('hidden');
+  }
+
+  function closeSoonSheet() {
+    document.getElementById('soon-sheet').classList.add('hidden');
+  }
+
+  function renderHubRecentOrders() {
+    const wrap = document.getElementById('hub-recent-orders-list');
+    if (!wrap) return;
+    const isFa = state.lang === 'fa';
+    const combined = [
+      ...state.orders.slice(0, 3).map((o) => ({
+        kind: 'numbers',
+        title: `${o.countryFlag || ''} ${o.serviceName || o.serviceCode}`,
+        sub: '+' + String(o.phoneNumber || '').replace(/^\+/, ''),
+        status: o.status,
+      })),
+      ...state.smmOrders.slice(0, 3).map((o) => ({
+        kind: 'smm',
+        title: isFa && o.serviceNameFa ? o.serviceNameFa : o.serviceNameEn,
+        sub: `#${o.providerOrderId} · ${Number(o.quantity).toLocaleString()}`,
+        status: o.status,
+      })),
+    ].slice(0, 3);
+
+    if (!combined.length) {
+      wrap.innerHTML = `<div class="empty-state" style="padding:18px 8px;">${escHtml(tr('hub_no_recent'))}</div>`;
+      return;
+    }
+
+    wrap.innerHTML = '';
+    combined.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'hub-recent-row';
+      row.innerHTML = `
+        <div style="min-width:0;">
+          <div style="font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(item.title)}</div>
+          <div class="micro-label ltr-num" style="margin-top:2px;">${escHtml(item.sub)}</div>
+        </div>
+        <span class="status-pill ${/ok|complete/i.test(item.status) ? 'ok' : /cancel/i.test(item.status) ? 'cancel' : 'wait'}">${escHtml(item.status)}</span>
+      `;
+      row.addEventListener('click', () => setView('orders'));
+      wrap.appendChild(row);
+    });
+  }
+
   function renderServicesHub() {
+    const greetEl = document.getElementById('hub-greeting-title');
+    if (greetEl) {
+      const firstName = tg?.initDataUnsafe?.user?.first_name || '';
+      greetEl.textContent = firstName ? tr('hub_greeting', { name: firstName }) : tr('hub_title');
+    }
     const grid = document.getElementById('services-hub-grid');
     if (!grid) return;
     const hint = document.getElementById('hub-currency-hint');
@@ -2522,19 +2690,22 @@
     SERVICE_REGISTRY.forEach((svc) => {
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'service-hub-card';
+      card.className = 'service-hub-card' + (svc.soon ? ' is-soon' : '');
       const pillsHtml = svc
         .pills()
         .map((p) => `<span class="service-hub-pill${p.live ? ' live' : ''}">${escHtml(p.text)}</span>`)
         .join('');
+      const rightBadge = svc.soon
+        ? `<span class="soon-banner">${escHtml(tr('soon_badge'))}</span>`
+        : `<span class="service-hub-arrow" aria-hidden="true">
+             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+               <polyline points="9 18 15 12 9 6" />
+             </svg>
+           </span>`;
       card.innerHTML = `
         <div class="service-hub-top">
           <div class="service-hub-icon ${svc.accent}">${svc.iconSvg}</div>
-          <span class="service-hub-arrow" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </span>
+          ${rightBadge}
         </div>
         <div>
           <h3 class="service-hub-title">${escHtml(svc.title())}</h3>
@@ -2542,9 +2713,10 @@
         </div>
         <div class="service-hub-meta">${pillsHtml}</div>
       `;
-      card.addEventListener('click', svc.open);
+      card.addEventListener('click', () => (svc.soon ? openSoonSheet(svc) : svc.open()));
       grid.appendChild(card);
     });
+    renderHubRecentOrders();
     updateOrderBadges();
   }
 
@@ -3103,6 +3275,18 @@
   const hubTopupPill = document.getElementById('hub-topup-pill');
   if (hubTopupPill) {
     hubTopupPill.addEventListener('click', () => setView('wallet'));
+  }
+  const hubViewAllOrders = document.getElementById('hub-view-all-orders');
+  if (hubViewAllOrders) {
+    hubViewAllOrders.addEventListener('click', () => setView('orders'));
+  }
+  const closeSoonBtn = document.getElementById('close-soon-sheet');
+  if (closeSoonBtn) closeSoonBtn.addEventListener('click', closeSoonSheet);
+  const soonSheet = document.getElementById('soon-sheet');
+  if (soonSheet) {
+    soonSheet.addEventListener('click', (e) => {
+      if (e.target.id === 'soon-sheet') closeSoonSheet();
+    });
   }
   const refreshAdminBtn = document.getElementById('refresh-admin-btn');
   if (refreshAdminBtn) {

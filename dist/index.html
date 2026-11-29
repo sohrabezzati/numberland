@@ -88,17 +88,23 @@
 
     <!-- Main Container -->
     <main class="content">
-      <!-- 1. SERVICES HUB (Scalable Home Screen for All Services) -->
+      <!-- 1. SERVICES HUB (Rosha-inspired Home Dashboard) -->
       <section id="hub-view">
         <div class="hub-hero">
           <div class="hub-hero-copy">
             <span class="hero-live-pill">
               <span class="live-dot"></span>
-              <span data-i18n="hub_badge">All-in-One Digital Services</span>
+              <span data-i18n="hub_badge">All YekTap digital services in one place</span>
             </span>
-            <h1 class="hero-title" data-i18n="hub_title">Choose a Service</h1>
+            <h1 class="hero-title" id="hub-greeting-title" data-i18n="hub_title">Welcome to YekTap</h1>
             <p class="hero-desc" data-i18n="hub_desc">Instant delivery, live USD &amp; AFG pricing, and pay with Wallet or Referral Points.</p>
             <div class="hub-hero-actions">
+              <button id="hub-topup-pill" class="hero-secondary-btn" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span data-i18n="hub_topup_btn">Top Up Balance</span>
+              </button>
               <button id="hub-referral-pill" class="hero-points-btn" type="button">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -108,20 +114,24 @@
                 </svg>
                 <span id="hub-points-label">Invite &amp; Earn · 0 pts</span>
               </button>
-              <button id="hub-topup-pill" class="hero-secondary-btn" type="button">
-                <span data-i18n="hub_topup_btn">+ Top Up</span>
-              </button>
             </div>
           </div>
         </div>
 
         <div class="hub-section-head">
-          <h2 class="panel-heading" data-i18n="hub_services_title">Services</h2>
+          <h2 class="panel-heading" data-i18n="hub_services_title">YekTap Services</h2>
           <span class="micro-label" id="hub-currency-hint">USD · AFG</span>
         </div>
 
-        <!-- Declaratively rendered from SERVICE_REGISTRY (scales to unlimited future services) -->
+        <!-- All 5 Services (Active + Coming Soon) -->
         <div id="services-hub-grid" class="services-grid"></div>
+
+        <!-- Recent Orders Preview (Rosha-style Home Section) -->
+        <div class="hub-section-head" style="margin-top: 22px;">
+          <h2 class="panel-heading" data-i18n="hub_recent_orders">Recent Orders</h2>
+          <button id="hub-view-all-orders" class="text-action" type="button" data-i18n="hub_view_all">View All</button>
+        </div>
+        <div id="hub-recent-orders-list" class="panel-card hub-recent-card"></div>
       </section>
 
       <!-- 2. VIRTUAL NUMBERS WORKSPACE -->
@@ -679,6 +689,23 @@
         </button>
       </div>
       <div id="pay-sheet-body" class="sheet-scroll"></div>
+    </div>
+  </div>
+
+  <!-- Coming Soon Service Preview Bottom Sheet -->
+  <div id="soon-sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Coming soon">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="soon-sheet-title">Coming Soon</h2>
+        <button id="close-soon-sheet" class="icon-close" type="button" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="soon-sheet-body" class="confirm-body"></div>
     </div>
   </div>
 

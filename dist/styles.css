@@ -2340,3 +2340,83 @@ html[dir="rtl"] .smm-cat-select {
     scroll-behavior: auto !important;
   }
 }
+
+/* Rosha-Inspired Service Cards (Soon Banner, Accent Icons & Recent Orders) */
+.service-hub-card.is-soon {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--surface) 88%, var(--surface-2));
+}
+
+.soon-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.service-hub-icon.accent-amber {
+  background: rgba(217, 119, 6, 0.13);
+  color: #d97706;
+  border: 1px solid rgba(217, 119, 6, 0.24);
+}
+
+.service-hub-icon.accent-emerald {
+  background: rgba(5, 150, 105, 0.13);
+  color: #059669;
+  border: 1px solid rgba(5, 150, 105, 0.24);
+}
+
+.service-hub-icon.accent-rose {
+  background: rgba(225, 29, 72, 0.11);
+  color: #e11d48;
+  border: 1px solid rgba(225, 29, 72, 0.22);
+}
+
+html[data-theme="dark"] .service-hub-icon.accent-amber { color: #fbbf24; }
+html[data-theme="dark"] .service-hub-icon.accent-emerald { color: #34d399; }
+html[data-theme="dark"] .service-hub-icon.accent-rose { color: #fb7185; }
+
+.hero-secondary-btn {
+  gap: 5px;
+}
+
+.hub-recent-card {
+  padding: 12px 14px;
+}
+
+.hub-recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--hairline);
+  cursor: pointer;
+}
+
+.hub-recent-row:last-child {
+  border-bottom: none;
+}
+
+.soon-preview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+
+.soon-preview-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}

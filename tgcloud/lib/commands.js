@@ -4,7 +4,7 @@ import { getOwnerId } from './store.js';
 const USER_COMMANDS_EN = [
   { command: 'start', description: 'Open YekTap menu & Mini App' },
   { command: 'buy', description: 'Buy a virtual number' },
-  { command: 'smm', description: 'Social Boost (Telegram, IG, TikTok, YT)' },
+  { command: 'smm', description: 'Social Media (Telegram, IG, TikTok, YT)' },
   { command: 'smmorders', description: 'My Social Orders & status' },
   { command: 'orders', description: 'My numbers & SMS codes' },
   { command: 'wallet', description: 'Wallet balance & history' },
@@ -19,8 +19,8 @@ const USER_COMMANDS_EN = [
 const USER_COMMANDS_FA = [
   { command: 'start', description: 'منوی اصلی و ورود به یک‌تپ' },
   { command: 'buy', description: 'خرید شماره مجازی' },
-  { command: 'smm', description: 'افزایش ممبر و فالوور (تلگرام، اینستا، تیک‌تاک)' },
-  { command: 'smmorders', description: 'سفارش‌های سوشال من' },
+  { command: 'smm', description: 'شبکه‌های اجتماعی (تلگرام، اینستا، تیک‌تاک)' },
+  { command: 'smmorders', description: 'سفارش‌های اجتماعی من' },
   { command: 'orders', description: 'شماره‌های من و دریافت کد' },
   { command: 'wallet', description: 'کیف پول و تراکنش‌ها' },
   { command: 'topup', description: 'شارژ کیف پول' },
