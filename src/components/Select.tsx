@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import type { ComponentChildren } from 'preact';
-import { CheckIcon, ChevronDownIcon } from './Icons';
+import { CheckIcon, ChevronDownIcon, CloseIcon, SearchIcon } from './Icons';
 import { haptic } from '../telegram';
+import { useScrollLock } from '../hooks/useScrollLock';
+import { useStore } from '../state/store';
+import { L } from '../i18n';
 
 export interface SelectOption {
   value: string;
@@ -31,11 +34,17 @@ interface SelectProps {
   class?: string;
   /** Minimum menu width in px (defaults to the trigger width). */
   menuWidth?: number;
+  /** Heading of the phone bottom sheet (defaults to ariaLabel / placeholder). */
+  title?: string;
 }
 
 let uid = 0;
 const GAP = 6;
 const MAX_H = 320;
+/** Phones (and the Telegram Mini App) get a bottom sheet instead of a floating menu. */
+const SHEET_QUERY = '(max-width: 640px)';
+/** Lists longer than this get a search box in the sheet. */
+const SEARCH_MIN = 9;
 
 /**
  * Accessible custom select (button + listbox) replacing the native <select>, whose OS menu can't be styled.
@@ -53,8 +62,15 @@ export function Select({
   trigger,
   class: className = '',
   menuWidth,
+  title,
 }: SelectProps) {
+  const { lang } = useStore();
   const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [query, setQuery] = useState('');
+  const boxRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useScrollLock(open && sheet);
   const [active, setActive] = useState(-1);
   const [pos, setPos] = useState<{ top: number; left: number; width: number; maxH: number; up: boolean } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -62,6 +78,10 @@ export function Select({
   const typed = useRef({ text: '', at: 0 });
   const baseId = useRef(`sel-${++uid}`).current;
 
+  const sheetTitle = title || ariaLabel || placeholder || '';
+  const q = query.trim().toLowerCase();
+  const visible = (i: number) =>
+    !options[i].disabled && (!q || options[i].label.toLowerCase().includes(q) || options[i].value.toLowerCase().includes(q));
   const selectedIdx = options.findIndex((o) => o.value === value);
   const selected = selectedIdx >= 0 ? options[selectedIdx] : undefined;
 
@@ -81,8 +101,10 @@ export function Select({
 
   const openMenu = (at?: number) => {
     if (disabled) return;
+    setSheet(window.matchMedia(SHEET_QUERY).matches);
+    setQuery('');
     place();
-    setActive(at ?? (selectedIdx >= 0 ? selectedIdx : firstEnabled(options, 0, 1)));
+    setActive(at ?? (selectedIdx >= 0 ? selectedIdx : firstEnabled(options, 0, 1, -1, visible)));
     setOpen(true);
     haptic('light');
   };
@@ -114,10 +136,11 @@ export function Select({
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
+      if (sheet) return; // the sheet's backdrop handles outside taps
       if (!btnRef.current?.contains(t) && !listRef.current?.contains(t)) close(false);
     };
     const onMove = (e: Event) => {
-      if (listRef.current?.contains(e.target as Node)) return;
+      if (sheet || listRef.current?.contains(e.target as Node)) return;
       place();
     };
     window.addEventListener('pointerdown', onDown);
@@ -128,7 +151,7 @@ export function Select({
       window.removeEventListener('scroll', onMove, true);
       window.removeEventListener('resize', onMove);
     };
-  }, [open]);
+  }, [open, sheet]);
 
   const typeahead = (key: string) => {
     const now = Date.now();
@@ -154,14 +177,14 @@ export function Select({
 
   const onListKey = (e: KeyboardEvent) => {
     const n = options.length;
-    if (e.key === 'ArrowDown') setActive((i) => firstEnabled(options, Math.min(i + 1, n - 1), 1, i));
-    else if (e.key === 'ArrowUp') setActive((i) => firstEnabled(options, Math.max(i - 1, 0), -1, i));
-    else if (e.key === 'Home') setActive(firstEnabled(options, 0, 1));
-    else if (e.key === 'End') setActive(firstEnabled(options, n - 1, -1));
+    if (e.key === 'ArrowDown') setActive((i) => firstEnabled(options, Math.min(i + 1, n - 1), 1, i, visible));
+    else if (e.key === 'ArrowUp') setActive((i) => firstEnabled(options, Math.max(i - 1, 0), -1, i, visible));
+    else if (e.key === 'Home') setActive(firstEnabled(options, 0, 1, -1, visible));
+    else if (e.key === 'End') setActive(firstEnabled(options, n - 1, -1, -1, visible));
     else if (e.key === 'Enter' || e.key === ' ') commit(active);
     else if (e.key === 'Escape') close();
     else if (e.key === 'Tab') return close(false);
-    else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+    else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !(sheet && options.length >= SEARCH_MIN)) {
       const i = typeahead(e.key);
       if (i >= 0) setActive(i);
     } else return;
@@ -193,9 +216,70 @@ export function Select({
         </span>
       </button>
 
-      {open &&
-        pos &&
+      {open && sheet &&
         createPortal(
+          <div
+            class="ui-select-backdrop"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) close();
+            }}
+          >
+            <div ref={boxRef} class="ui-select-sheet" role="dialog" aria-modal="true" aria-label={sheetTitle}>
+              <span class="ui-select-grabber" aria-hidden="true" />
+              <div class="ui-select-sheet-head">
+                <h2>{sheetTitle}</h2>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  onClick={() => close()}
+                  aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })}
+                >
+                  <CloseIcon size={16} />
+                </button>
+              </div>
+              {options.length >= SEARCH_MIN && (
+                <label class="ui-select-search">
+                  <SearchIcon size={16} />
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    value={query}
+                    placeholder={L(lang, { fa: 'جستجو…', en: 'Search…', ar: 'بحث…', ru: 'Поиск…', tr: 'Ara…' })}
+                    onInput={(e) => {
+                      setQuery((e.target as HTMLInputElement).value);
+                      setActive(-1);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        listRef.current?.focus();
+                        setActive(firstEnabled(options, 0, 1, -1, visible));
+                      } else if (e.key === 'Escape') close();
+                    }}
+                  />
+                </label>
+              )}
+              {renderList('ui-select-sheet-list')}
+            </div>
+          </div>,
+          document.body,
+        )}
+      {open &&
+        !sheet &&
+        pos &&
+        createPortal(renderList(`ui-select-menu ${pos.up ? 'is-up' : ''}`, {
+          top: `${pos.top}px`,
+          left: `${pos.left}px`,
+          minWidth: `${pos.width}px`,
+          maxHeight: `${pos.maxH}px`,
+          transform: pos.up ? 'translateY(-100%)' : undefined,
+        }), document.body)}
+    </>
+  );
+
+  function renderList(cls: string, style?: Record<string, string | undefined>) {
+    const shown = options.map((o, i) => [o, i] as const).filter(([o, i]) => o.disabled || visible(i));
+    return (
           <ul
             ref={listRef}
             id={`${baseId}-list`}
@@ -204,18 +288,17 @@ export function Select({
             aria-label={ariaLabel}
             aria-labelledby={ariaLabel ? undefined : id}
             aria-activedescendant={active >= 0 ? `${baseId}-o${active}` : undefined}
-            class={`ui-select-menu ${pos.up ? 'is-up' : ''}`}
+            class={cls}
             dir={document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'}
-            style={{
-              top: `${pos.top}px`,
-              left: `${pos.left}px`,
-              minWidth: `${pos.width}px`,
-              maxHeight: `${pos.maxH}px`,
-              transform: pos.up ? 'translateY(-100%)' : undefined,
-            }}
+            style={style}
             onKeyDown={onListKey}
           >
-            {options.map((o, i) => (
+            {shown.length === 0 && (
+              <li class="ui-select-empty" role="presentation">
+                {L(lang, { fa: 'چیزی پیدا نشد', en: 'No matches', ar: 'لا نتائج', ru: 'Ничего не найдено', tr: 'Sonuç yok' })}
+              </li>
+            )}
+            {shown.map(([o, i]) => (
               <li
                 key={o.value}
                 id={`${baseId}-o${i}`}
@@ -236,15 +319,19 @@ export function Select({
                 </span>
               </li>
             ))}
-          </ul>,
-          document.body,
-        )}
-    </>
-  );
+          </ul>
+    );
+  }
 }
 
-/** First enabled index from `from` stepping by `step`; falls back to `fallback`. */
-function firstEnabled(options: SelectOption[], from: number, step: 1 | -1, fallback = -1): number {
-  for (let i = from; i >= 0 && i < options.length; i += step) if (!options[i].disabled) return i;
+/** First enabled (and visible) index from `from` stepping by `step`; falls back to `fallback`. */
+function firstEnabled(
+  options: SelectOption[],
+  from: number,
+  step: 1 | -1,
+  fallback = -1,
+  ok: (i: number) => boolean = (i) => !options[i].disabled,
+): number {
+  for (let i = from; i >= 0 && i < options.length; i += step) if (ok(i)) return i;
   return fallback;
 }

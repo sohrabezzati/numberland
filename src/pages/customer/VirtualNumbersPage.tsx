@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
-import { tr, L, formatMoneyUsd, formatMoneyCents, localizeError } from '../../i18n';
+import { tr, L, formatMoneyUsd, formatMoneyCents, localizeError, countryName, appName } from '../../i18n';
 import { haptic } from '../../telegram';
 import { CloseIcon, RefreshIcon, SearchIcon, ChevronDownIcon, BoltIcon } from '../../components/Icons';
 import { SkeletonRows, VnActiveCard, isVnLive } from './customerUi';
+import { Sheet } from '../../components/Sheet';
 
 interface LiveCountryOffer {
   id: string;
@@ -82,14 +83,20 @@ export function VirtualNumbersPage() {
     }
   }, [selectedOffer]);
 
+  // Country names in the UI language; the provider's English name stays searchable.
+  const localOffers = useMemo(
+    () => offers.map((o) => ({ ...o, nameEn: o.name, name: countryName(o.flag, o.name, lang) })),
+    [offers, lang],
+  );
+
   const filteredOffers = useMemo(() => {
     const q = countrySearch.trim().toLowerCase();
-    if (!q) return offers;
-    return offers.filter((o) => o.name.toLowerCase().includes(q) || o.id === q);
-  }, [offers, countrySearch]);
+    if (!q) return localOffers;
+    return localOffers.filter((o) => o.name.toLowerCase().includes(q) || o.nameEn.toLowerCase().includes(q) || o.id === q);
+  }, [localOffers, countrySearch]);
 
   const smartPicks = useMemo(() => {
-    const valid = offers.filter((o) => o.phones > 0 && o.retailPrice !== null);
+    const valid = localOffers.filter((o) => o.phones > 0 && o.retailPrice !== null);
     if (valid.length === 0) return [];
     const recommended = valid[0];
     const cheapest = [...valid].sort((a, b) => (a.retailPrice ?? 999) - (b.retailPrice ?? 999))[0];
@@ -114,7 +121,7 @@ export function VirtualNumbersPage() {
         item: mostStock,
       },
     ];
-  }, [offers, lang]);
+  }, [localOffers, lang]);
 
   const buyNumber = async (offer: LiveCountryOffer, paymentMethod: 'wallet' | 'points') => {
     haptic('medium');
@@ -150,7 +157,9 @@ export function VirtualNumbersPage() {
   const filteredServices = useMemo(() => {
     const q = serviceSearch.trim().toLowerCase();
     if (!q) return services.slice(0, 60);
-    return services.filter((s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q)).slice(0, 60);
+    return services
+      .filter((s) => s.name.toLowerCase().includes(q) || appName(s.name, lang).toLowerCase().includes(q) || s.code.toLowerCase().includes(q))
+      .slice(0, 60);
   }, [services, serviceSearch]);
 
   const pickService = (code: string) => {
@@ -199,28 +208,25 @@ export function VirtualNumbersPage() {
         <div class="cx-picker-head">
           <div class="cx-picker-current">
             <span class="cx-app-avatar" aria-hidden="true">
-              {activeService.emoji || activeService.name.slice(0, 1)}
+              {activeService.emoji || appName(activeService.name, lang).slice(0, 1)}
             </span>
             <div>
               <div class="cx-eyebrow">{L(lang, { fa: 'شماره برای کدام اپ؟', en: 'Number for which app?', ar: 'رقم لأي تطبيق؟', ru: 'Номер для какого приложения?', tr: 'Hangi uygulama için?' })}</div>
-              <div class="cx-picker-name">{activeService.name}</div>
+              <div class="cx-picker-name">{appName(activeService.name, lang)}</div>
             </div>
           </div>
           <div class="cx-actions">
             <button
               type="button"
               class="btn btn-soft btn-sm"
-              aria-expanded={servicePickerOpen}
-              onClick={() => setServicePickerOpen((v) => !v)}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setServiceSearch('');
+                setServicePickerOpen(true);
+              }}
             >
-              <span>
-                {servicePickerOpen
-                  ? L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Скрыть', tr: 'Kapat' })
-                  : L(lang, { fa: 'تغییر اپ', en: 'Change app', ar: 'تغيير التطبيق', ru: 'Сменить', tr: 'Uygulamayı değiştir' })}
-              </span>
-              <span class={`cx-chev ${servicePickerOpen ? 'is-open' : ''}`}>
-                <ChevronDownIcon size={14} />
-              </span>
+              <span>{L(lang, { fa: 'همه اپ‌ها', en: 'All apps', ar: 'كل التطبيقات', ru: 'Все приложения', tr: 'Tüm uygulamalar' })}</span>
+              <ChevronDownIcon size={14} />
             </button>
             <button
               type="button"
@@ -247,14 +253,27 @@ export function VirtualNumbersPage() {
                 onClick={() => pickService(s.code)}
               >
                 {s.emoji && <span aria-hidden="true">{s.emoji}</span>}
-                <span>{s.name}</span>
+                <span>{appName(s.name, lang)}</span>
               </button>
             ))}
           </div>
         )}
 
-        {servicePickerOpen && (
-          <div class="cx-picker-panel">
+      </section>
+
+      <Sheet
+        open={servicePickerOpen}
+        onClose={() => setServicePickerOpen(false)}
+        title={L(lang, { fa: 'انتخاب اپ', en: 'Choose an app', ar: 'اختر التطبيق', ru: 'Выберите приложение', tr: 'Uygulama seç' })}
+        subtitle={L(lang, {
+          fa: `${services.length.toLocaleString('en-US')} اپ؛ با نام انگلیسی هم می‌توانی جستجو کنی.`,
+          en: `${services.length.toLocaleString('en-US')} apps to choose from.`,
+          ar: `${services.length.toLocaleString('en-US')} تطبيقًا؛ يمكنك البحث بالاسم الإنجليزي أيضًا.`,
+          ru: `Приложений: ${services.length.toLocaleString('en-US')}.`,
+          tr: `${services.length.toLocaleString('en-US')} uygulama arasından seç.`,
+        })}
+      >
+        <div class="cx-app-sheet">
             <label class="cx-search">
               <SearchIcon size={16} />
               <input
@@ -289,16 +308,15 @@ export function VirtualNumbersPage() {
                   >
                     <span class="cx-app-tile-name">
                       {s.emoji && <span aria-hidden="true">{s.emoji} </span>}
-                      {s.name}
+                      {appName(s.name, lang)}
                     </span>
                     <span class="cx-code-tag num" dir="ltr">{s.code}</span>
                   </button>
                 ))}
               </div>
             )}
-          </div>
-        )}
-      </section>
+        </div>
+      </Sheet>
 
       {/* Mode tabs */}
       <div class="cx-tabs is-two" role="tablist" aria-label={tr(lang, 'vn_title')}>
@@ -327,7 +345,7 @@ export function VirtualNumbersPage() {
               <div class="cx-eyebrow">{L(lang, { fa: 'تأیید خرید', en: 'Confirm purchase', ar: 'تأكيد الشراء', ru: 'Подтверждение покупки', tr: 'Satın almayı onayla' })}</div>
               <div class="cx-confirm-title">
                 {selectedOffer.flag && <span aria-hidden="true">{selectedOffer.flag} </span>}
-                {activeService.name} · {selectedOffer.name}
+                {appName(activeService.name, lang)} · {selectedOffer.name}
               </div>
             </div>
             <button

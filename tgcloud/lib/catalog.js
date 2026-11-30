@@ -99,9 +99,24 @@ export function findServiceName(code) {
   return item ? item.name : String(code).toUpperCase();
 }
 
-export function findCountryName(id) {
+const regionNames = new Map();
+/** Country name in the user's language from its flag emoji (🇺🇸 → US); falls back to the catalog's English name. */
+export function localCountryName(c, lang = 'en') {
+  const cps = [...String((c && c.flag) || '')].map((ch) => ch.codePointAt(0) || 0);
+  if (lang === 'en' || cps.length !== 2 || cps.some((n) => n < 0x1f1e6 || n > 0x1f1ff)) return c ? c.name : '';
+  const iso = String.fromCharCode(...cps.map((n) => n - 0x1f1e6 + 65));
+  try {
+    if (!regionNames.has(lang)) regionNames.set(lang, new Intl.DisplayNames([lang], { type: 'region' }));
+    const name = regionNames.get(lang).of(iso);
+    return name && name !== iso ? name : c.name;
+  } catch {
+    return c.name; // runtime without Intl.DisplayNames: keep the English name
+  }
+}
+
+export function findCountryName(id, lang = 'en') {
   const item = findCountry(id);
-  return item ? `${item.flag} ${item.name}` : `Country #${String(id || '')}`;
+  return item ? `${item.flag} ${localCountryName(item, lang)}` : `Country #${String(id || '')}`;
 }
 
 export function searchServices(query, limit = 50) {

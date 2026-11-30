@@ -136,7 +136,7 @@ export function PaymentSheet({
   const copyLabel = L(lang, { fa: 'کپی', en: 'Copy', ar: 'نسخ', ru: 'Копировать', tr: 'Kopyala' });
 
   const addressLabel = isBinance
-    ? L(lang, { fa: 'شناسه Binance Pay گیرنده (UID)', en: 'Recipient Binance Pay ID (UID)', ar: 'معرّف Binance Pay للمستلم (UID)', ru: 'Binance Pay ID получателя (UID)', tr: 'Alıcı Binance Pay kimliği (UID)' })
+    ? L(lang, { fa: 'شناسهٔ بایننس‌پی گیرنده (UID)', en: 'Recipient Binance Pay ID (UID)', ar: 'معرّف باينانس باي للمستلم (UID)', ru: 'Binance Pay ID получателя (UID)', tr: 'Alıcı Binance Pay kimliği (UID)' })
     : L(lang, { fa: `آدرس کیف پول (${order.network})`, en: `Wallet address (${order.network})`, ar: `عنوان المحفظة (${order.network})`, ru: `Адрес кошелька (${order.network})`, tr: `Cüzdan adresi (${order.network})` });
 
   return (
@@ -219,12 +219,12 @@ export function PaymentSheet({
         <ol class="steps">
           <li>
             {isBinance
-              ? L(lang, { fa: 'شناسه Binance Pay زیر را کپی کنید.', en: 'Copy the Binance Pay ID below.', ar: 'انسخ معرّف Binance Pay أدناه.', ru: 'Скопируйте Binance Pay ID ниже.', tr: 'Aşağıdaki Binance Pay kimliğini kopyalayın.' })
-              : L(lang, { fa: 'آدرس کیف پول زیر را کپی کنید یا QR را اسکن کنید.', en: 'Copy the wallet address below or scan the QR code.', ar: 'انسخ عنوان المحفظة أدناه أو امسح رمز QR.', ru: 'Скопируйте адрес кошелька ниже или отсканируйте QR-код.', tr: 'Aşağıdaki cüzdan adresini kopyalayın veya QR kodu okutun.' })}
+              ? L(lang, { fa: 'شناسهٔ بایننس‌پی زیر را کپی کنید.', en: 'Copy the Binance Pay ID below.', ar: 'انسخ معرّف باينانس باي أدناه.', ru: 'Скопируйте Binance Pay ID ниже.', tr: 'Aşağıdaki Binance Pay kimliğini kopyalayın.' })
+              : L(lang, { fa: 'آدرس کیف پول زیر را کپی کنید یا کیوآر کد را اسکن کنید.', en: 'Copy the wallet address below or scan the QR code.', ar: 'انسخ عنوان المحفظة أدناه أو امسح رمز الاستجابة السريعة.', ru: 'Скопируйте адрес кошелька ниже или отсканируйте QR-код.', tr: 'Aşağıdaki cüzdan adresini kopyalayın veya QR kodu okutun.' })}
           </li>
           <li>
             {isBinance
-              ? L(lang, { fa: `در اپ بایننس دقیقاً ${amountStr} ${order.currency} بفرستید.`, en: `In the Binance app, send exactly ${amountStr} ${order.currency}.`, ar: `من تطبيق Binance، أرسل ${amountStr} ${order.currency} بالضبط.`, ru: `В приложении Binance отправьте ровно ${amountStr} ${order.currency}.`, tr: `Binance uygulamasından tam olarak ${amountStr} ${order.currency} gönderin.` })
+              ? L(lang, { fa: `در اپ بایننس دقیقاً ${amountStr} ${order.currency} بفرستید.`, en: `In the Binance app, send exactly ${amountStr} ${order.currency}.`, ar: `من تطبيق باينانس، أرسل ${amountStr} ${order.currency} بالضبط.`, ru: `В приложении Binance отправьте ровно ${amountStr} ${order.currency}.`, tr: `Binance uygulamasından tam olarak ${amountStr} ${order.currency} gönderin.` })
               : L(lang, { fa: `دقیقاً ${amountStr} ${order.currency} را فقط روی شبکه ${order.network} بفرستید.`, en: `Send exactly ${amountStr} ${order.currency}, on the ${order.network} network only.`, ar: `أرسل ${amountStr} ${order.currency} بالضبط عبر شبكة ${order.network} فقط.`, ru: `Отправьте ровно ${amountStr} ${order.currency} только в сети ${order.network}.`, tr: `Yalnızca ${order.network} ağı üzerinden tam olarak ${amountStr} ${order.currency} gönderin.` })}
           </li>
           <li>
@@ -238,7 +238,7 @@ export function PaymentSheet({
           <img
             class="pay-qr"
             src={order.qrUrl}
-            alt={L(lang, { fa: 'کد QR پرداخت', en: 'Payment QR code', ar: 'رمز QR للدفع', ru: 'QR-код для оплаты', tr: 'Ödeme QR kodu' })}
+            alt={L(lang, { fa: 'کیوآر کد پرداخت', en: 'Payment QR code', ar: 'رمز الاستجابة السريعة للدفع', ru: 'QR-код для оплаты', tr: 'Ödeme QR kodu' })}
             width={180}
             height={180}
           />
@@ -279,7 +279,7 @@ export function PaymentSheet({
           <div class="field">
             <label for="pay-txid">
               {isBinance
-                ? L(lang, { fa: 'شناسه سفارش بایننس (Order ID)', en: 'Binance Pay Order ID', ar: 'معرّف طلب Binance Pay', ru: 'ID заказа Binance Pay', tr: 'Binance Pay sipariş kimliği' })
+                ? L(lang, { fa: 'شناسه سفارش بایننس (Order ID)', en: 'Binance Pay Order ID', ar: 'معرّف طلب باينانس باي (Order ID)', ru: 'ID заказа Binance Pay', tr: 'Binance Pay sipariş kimliği' })
                 : L(lang, { fa: `هش تراکنش ${order.network} (TxID)`, en: `${order.network} transaction hash (TxID)`, ar: `هاش معاملة ${order.network} (TxID)`, ru: `Хеш транзакции ${order.network} (TxID)`, tr: `${order.network} işlem hash’i (TxID)` })}
             </label>
             <input

@@ -100,10 +100,10 @@ html[dir='rtl'] .skeleton {
 
 @media (max-width: 900px) {
   .panel-content {
-    padding-block-end: calc(92px + var(--inset-bottom));
+    padding-block-end: calc(104px + var(--inset-bottom));
   }
   .mobile-bottom-nav {
-    padding-block-end: calc(6px + var(--inset-bottom));
+    inset-block-end: calc(10px + var(--inset-bottom));
   }
   .mobile-nav-btn {
     min-block-size: 52px;

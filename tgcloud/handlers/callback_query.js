@@ -743,7 +743,7 @@ export default async function (cb) {
     await editHtml(
       chatId,
       messageId,
-      t(lang, 'search_service_prompt', { country: escapeHtml(findCountryName(countryId)) }),
+      t(lang, 'search_service_prompt', { country: escapeHtml(findCountryName(countryId, lang)) }),
       {
         inline_keyboard: [[{ text: t(lang, 'btn_back_countries'), callback_data: `pickctry:${countryId}` }]],
       }

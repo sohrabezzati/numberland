@@ -145,7 +145,7 @@ export function formatPaymentOrderMessage({ deposit, address, lang = 'en' }) {
     deposit.targetService && deposit.targetCountry
       ? t(lang, 'pay_service_line', {
           service: escapeHtml(findServiceName(deposit.targetService)),
-          country: escapeHtml(findCountryName(deposit.targetCountry)),
+          country: escapeHtml(findCountryName(deposit.targetCountry, lang)),
         })
       : null;
 
@@ -477,7 +477,7 @@ export async function runServiceCheckoutAction({
     '<blockquote>' +
       [
         `${t(lang, 'pay_lbl_service')}: <b>${escapeHtml(findServiceName(serviceCode))}</b>`,
-        `${t(lang, 'pay_lbl_country')}: <b>${escapeHtml(findCountryName(countryId))}</b>`,
+        `${t(lang, 'pay_lbl_country')}: <b>${escapeHtml(findCountryName(countryId, lang))}</b>`,
         ...(phones !== null && phones !== undefined
           ? [`${t(lang, 'pay_lbl_stock')}: <code>${phones}</code>`]
           : []),
@@ -486,7 +486,7 @@ export async function runServiceCheckoutAction({
       ].join('\n') +
       '</blockquote>',
     '',
-    `<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(countryId)) })}</blockquote>`,
+    `<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(countryId, lang)) })}</blockquote>`,
     '',
     wallet.balanceCents >= retailCents || ptsBal >= requiredPoints
       ? t(lang, 'pay_choose_method')

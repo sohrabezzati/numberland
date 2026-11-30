@@ -9,11 +9,11 @@
  */
 
 export const SUPPORTED_LANGUAGES = [
-  { code: 'en', label: 'English', native: 'English', flag: '🇬🇧', rtl: false },
-  { code: 'fa', label: 'Persian', native: 'فارسی', flag: '🇮🇷', rtl: true },
-  { code: 'ar', label: 'Arabic', native: 'العربية', flag: '🇸🇦', rtl: true },
-  { code: 'ru', label: 'Russian', native: 'Русский', flag: '🇷🇺', rtl: false },
-  { code: 'tr', label: 'Turkish', native: 'Türkçe', flag: '🇹🇷', rtl: false },
+  { code: 'en', label: 'English', native: 'English', flag: '🌐', rtl: false },
+  { code: 'fa', label: 'Persian', native: 'فارسی', flag: '🌐', rtl: true },
+  { code: 'ar', label: 'Arabic', native: 'العربية', flag: '🌐', rtl: true },
+  { code: 'ru', label: 'Russian', native: 'Русский', flag: '🌐', rtl: false },
+  { code: 'tr', label: 'Turkish', native: 'Türkçe', flag: '🌐', rtl: false },
 ];
 
 import smmLocale from './locales/smm.js';
@@ -68,7 +68,7 @@ const MESSAGES = {
     btn_back_topup: '‹ Back',
 
     welcome_title: '<b>YekTap</b>',
-    welcome_tagline: 'Virtual numbers, social media growth &amp; digital accounts — in one tap.',
+    welcome_tagline: 'Every digital service you need, in one tap.',
     welcome_hi: 'Hi, <b>{name}</b> 👋',
     welcome_hi_plain: 'Welcome 👋',
     status_online: 'Status: <b>Online</b>',
@@ -302,7 +302,7 @@ const MESSAGES = {
     btn_all_services_n: 'همه سرویس‌ها ({n})',
     btn_refresh_prices: '🔄 به‌روزرسانی',
     btn_stars_topup: '⭐ استارز تلگرام',
-    btn_crypto_topup: '💎 بایننس پی / ارز دیجیتال',
+    btn_crypto_topup: '💎 بایننس‌پی / ارز دیجیتال',
     btn_check_sms: '📩 دریافت کد',
     btn_next_sms: '🔁 پیامک بعدی',
     btn_complete: '✅ تمام شد',
@@ -312,8 +312,8 @@ const MESSAGES = {
     btn_next: 'بعدی ›',
     btn_back_topup: '‹ بازگشت',
 
-    welcome_title: '<b>یک‌تپ (YekTap)</b>',
-    welcome_tagline: 'شماره مجازی، خدمات شبکه‌های اجتماعی و حساب‌های دیجیتال — با یک تپ.',
+    welcome_title: '<b>یک‌تپ</b>',
+    welcome_tagline: 'هر خدمت دیجیتالی که لازم داری، با یک تپ.',
     welcome_hi: 'سلام <b>{name}</b> 👋',
     welcome_hi_plain: 'خوش آمدید 👋',
     status_online: 'وضعیت: <b>آنلاین</b>',
@@ -329,7 +329,7 @@ const MESSAGES = {
     ref_invites: 'دوستان دعوت‌شده: <code>{n}</code>',
     ref_reward_each: 'پاداش هر دعوت: <code>+{pts} امتیاز</code>',
     ref_points_bal: 'امتیاز شما: <code>{pts}</code>',
-    ref_rate_line: 'نرخ تبدیل: <code>{rate} امتیاز = $1.00</code>',
+    ref_rate_line: 'نرخ تبدیل: <code>{rate} امتیاز = ۱ دلار</code>',
     ref_link_label: 'لینک دعوت شما (برای کپی، روی آن بزنید):',
     ref_notify_referrer: '🎉 <b>یک دوست تازه عضو شد!</b>\n\n<blockquote>پاداش شما: <code>+{pts} امتیاز</code>\nموجودی امتیاز: <code>{bal}</code></blockquote>',
     ref_welcome_bonus: '🎁 هدیه خوش‌آمدگویی: <code>+{pts} امتیاز</code> به حساب شما اضافه شد.',
@@ -346,8 +346,8 @@ const MESSAGES = {
     available_services: 'سرویس‌های موجود: <b>{n}</b>',
     tap_service_hint: 'برای ادامه، یک سرویس را انتخاب کنید:',
     no_services_found: 'سرویسی پیدا نشد. کشور یا عبارت دیگری را امتحان کنید.',
-    search_country_prompt: '<b>🔎 جست‌وجوی کشور</b>\n\nنام کشور را به انگلیسی بفرستید (مثلاً <code>United Kingdom</code>، <code>USA</code> یا <code>Germany</code>):',
-    search_service_prompt: '<b>🔎 جست‌وجوی سرویس</b>\nکشور: <b>{country}</b>\n\nنام سرویس را بفرستید (مثلاً <code>Telegram</code>، <code>WhatsApp</code> یا <code>Google</code>):',
+    search_country_prompt: '<b>🔎 جست‌وجوی کشور</b>\n\nنام انگلیسی کشور را بفرستید (مثلاً <code>United Kingdom</code>، <code>USA</code> یا <code>Germany</code>):',
+    search_service_prompt: '<b>🔎 جست‌وجوی سرویس</b>\nکشور: <b>{country}</b>\n\nنام انگلیسی سرویس را بفرستید (مثلاً <code>Telegram</code>، <code>WhatsApp</code> یا <code>Google</code>):',
 
     wallet_title: '<b>👛 کیف پول</b>',
     wallet_avail: 'موجودی: <code>{bal}</code>',
@@ -358,14 +358,14 @@ const MESSAGES = {
 
     topup_title: '<b>➕ افزایش موجودی کیف پول</b>',
     topup_choose: 'روش پرداخت را انتخاب کنید:',
-    topup_stars_desc: '⭐ <b>استارز تلگرام</b> — آنی (<code>{rate} Stars = $1.00</code>)',
-    topup_crypto_desc: '💎 <b>بایننس پی / USDT / USDC</b> — تایید خودکار',
+    topup_stars_desc: '⭐ <b>استارز تلگرام</b> — آنی (<code>{rate} استارز = ۱ دلار</code>)',
+    topup_crypto_desc: '💎 <b>بایننس‌پی / تتر / یواس‌دی‌سی</b> — تأیید خودکار',
     stars_title: '<b>⭐ افزایش موجودی با استارز تلگرام</b>',
-    stars_rate: 'نرخ: <code>{rate} Stars = $1.00</code>\nمبلغ موردنظر را انتخاب کنید:',
-    crypto_title: '<b>💎 بایننس پی / ارز دیجیتال</b>',
+    stars_rate: 'نرخ: <code>{rate} استارز = ۱ دلار</code>\nمبلغ موردنظر را انتخاب کنید:',
+    crypto_title: '<b>💎 بایننس‌پی / ارز دیجیتال</b>',
     crypto_details_hdr: '<b>مشخصات واریز</b>',
     crypto_not_set: '<i>مشخصات پرداخت هنوز تنظیم نشده است.</i>',
-    crypto_steps: 'مبلغ موردنظر (به دلار) را واریز کنید، سپس مبلغ و TXID / شماره سفارش را همین‌جا بفرستید.',
+    crypto_steps: 'مبلغ موردنظر (به دلار) را واریز کنید، سپس مبلغ و شناسه تراکنش یا شماره سفارش را همین‌جا بفرستید.',
 
     insufficient_title: '<b>⚠️ موجودی کافی نیست</b>',
     price_label: 'قیمت: <code>{price}</code>',
@@ -379,10 +379,10 @@ const MESSAGES = {
     act_id_label: 'شناسه سفارش: <code>{id}</code>',
     svc_label: 'سرویس: <b>{svc}</b>',
     waiting_sms_hint: '⏳ <b>در انتظار پیامک</b>\n<i>شماره را در برنامه وارد کنید، کد را درخواست دهید و سپس <b>دریافت کد</b> را بزنید.</i>',
-    vpn_tip: '<b>نکته برای دریافت سریع کد:</b>\nپیش از درخواست کد، فیلترشکن (VPN) خود را به کشور <b>{country}</b> وصل کنید. اگر پیامکی نیامد، هر زمان می‌توانید سفارش را لغو کنید تا مبلغ فوراً برگردد.',
+    vpn_tip: '<b>نکته برای دریافت سریع کد:</b>\nپیش از درخواست کد، وی‌پی‌ان خود را به کشور <b>{country}</b> وصل کنید. اگر پیامکی نیامد، هر زمان می‌توانید سفارش را لغو کنید تا مبلغ فوراً برگردد.',
 
-    otp_received: '<b>📩 کد تایید دریافت شد</b>',
-    otp_code_label: 'کد تایید: <code>{code}</code>',
+    otp_received: '<b>📩 کد تأیید دریافت شد</b>',
+    otp_code_label: 'کد تأیید: <code>{code}</code>',
     waiting_sms: '<b>⏳ در انتظار پیامک…</b>',
     waiting_next_sms: '<b>⏳ در انتظار پیامک بعدی…</b>',
     act_cancelled: '<b>✖️ سفارش لغو شد</b>',
@@ -413,14 +413,14 @@ const MESSAGES = {
       '<b>📱 شماره مجازی</b>\n' +
       '• /start — منوی اصلی و مینی‌اپ\n' +
       '• /buy — مرور کشورها و قیمت‌های لحظه‌ای\n' +
-      '• <code>/buy &lt;service&gt; &lt;country&gt; [maxPrice]</code> — خرید سریع\n' +
-      '• <code>/search &lt;query&gt;</code> — جست‌وجوی کشور یا سرویس\n' +
-      '• <code>/prices &lt;service&gt; &lt;country&gt;</code> — قیمت و موجودی لحظه‌ای\n' +
+      '• <code>/buy &lt;سرویس&gt; &lt;کشور&gt; [سقف_قیمت]</code> — خرید سریع\n' +
+      '• <code>/search &lt;عبارت&gt;</code> — جست‌وجوی کشور یا سرویس\n' +
+      '• <code>/prices &lt;سرویس&gt; &lt;کشور&gt;</code> — قیمت و موجودی لحظه‌ای\n' +
       '• /orders — شماره‌های اخیر شما\n' +
-      '• <code>/status &lt;id&gt;</code> — بررسی دریافت کد پیامک\n' +
-      '• <code>/next &lt;id&gt;</code> — درخواست پیامک بعدی\n' +
-      '• <code>/finish &lt;id&gt;</code> — تکمیل سفارش\n' +
-      '• <code>/cancel &lt;id&gt;</code> — لغو و بازگشت وجه به کیف پول\n\n' +
+      '• <code>/status &lt;شناسه&gt;</code> — بررسی دریافت کد پیامک\n' +
+      '• <code>/next &lt;شناسه&gt;</code> — درخواست پیامک بعدی\n' +
+      '• <code>/finish &lt;شناسه&gt;</code> — تکمیل سفارش\n' +
+      '• <code>/cancel &lt;شناسه&gt;</code> — لغو و بازگشت وجه به کیف پول\n\n' +
       '<b>🌐 شبکه‌های اجتماعی</b>\n' +
       '• /smm — تلگرام، اینستاگرام، تیک‌تاک، یوتیوب و…\n' +
       '• /smmorders — سفارش‌های شبکه‌های اجتماعی شما\n\n' +
@@ -434,7 +434,7 @@ const MESSAGES = {
       '• <code>/addbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
       '• <code>/deductbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
       '• <code>/setpay binance|bep20|usdt_bep20|usdc_bep20 &lt;address&gt;</code>\n' +
-      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — تایید خودکار بایننس پی\n' +
+      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — تأیید خودکار بایننس‌پی\n' +
       '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — بازگشت پرداخت استارز\n' +
       '• /payconfig — آدرس‌های پرداخت تنظیم‌شده\n' +
       '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — نرخ استارز\n' +
@@ -446,15 +446,15 @@ const MESSAGES = {
       '• /servicepoints — فهرست قیمت‌های امتیازی سفارشی\n' +
       '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>\n' +
       '• <code>/setkey &lt;api_key&gt;</code> — اتصال درگاه پیامک\n' +
-      '• <code>/setsmmkey &lt;api_key&gt;</code> — اتصال ProSMM API v2\n' +
+      '• <code>/setsmmkey &lt;api_key&gt;</code> — اتصال درگاه شبکه‌های اجتماعی\n' +
       '• <code>/setsmmmarkup &lt;percent&gt;</code> — سود شبکه‌های اجتماعی (پیش‌فرض ۲۵٪+)\n' +
-      '• /syncsmm — همگام‌سازی کاتالوگ ProSMM (انگلیسی و فارسی)\n' +
+      '• /syncsmm — همگام‌سازی فهرست خدمات شبکه‌های اجتماعی (انگلیسی و فارسی)\n' +
       '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — نرخ افغانی (پیش‌فرض ۷۰)\n' +
       '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──
     act_gateway_missing: '⚙️ <b>درگاه متصل نیست</b>\nبرای اتصال، دستور <code>/setkey YOUR_API_KEY</code> را بفرستید.',
-    act_share_text: 'شماره مجازی و خدمات دیجیتال آنی در یک‌تپ (YekTap)',
+    act_share_text: 'شماره مجازی و خدمات دیجیتال آنی در یک‌تپ',
     act_link_unavailable: '<i>فعلاً در دسترس نیست.</i>',
     act_stats_title: '<b>📊 آمار فروش و سود یک‌تپ</b>',
     act_stats_body:
@@ -467,7 +467,7 @@ const MESSAGES = {
       'سفارش‌ها: <code>{orders}</code> ({active} فعال · {pointsOrders} با امتیاز)\n' +
       'درآمد ناخالص: <code>{revenue}</code>\n' +
       'هزینه درگاه: <code>{cost}</code>\n' +
-      'سود خالص (+{markup}%): <code>{profit}</code>',
+      'سود خالص (+{markup}٪): <code>{profit}</code>',
     act_btn_users: '👥 کاربران و کیف پول‌ها ({n})',
     act_users_header: '<b>👥 کاربران و کیف پول‌ها</b> · {total} کاربر · صفحه {page}/{pages}',
     act_users_empty: '<i>هنوز کاربری ثبت نشده است.</i>',
@@ -476,9 +476,9 @@ const MESSAGES = {
     act_users_link: 'کاربر',
     act_users_balances: '   دلار: <code>{usd}</code> · امتیاز: <code>{pts}</code>',
     act_users_activity: '   واریز: <code>{dep}</code> · خرید: <code>{spent}</code> · سفارش: <code>{orders}</code> · دعوت: <code>{invites}</code>',
-    act_smm_balance: 'درگاه ProSMM: <code>${bal}</code>',
-    act_smm_not_set: 'درگاه ProSMM: <i>تنظیم نشده (/setsmmkey)</i>',
-    act_balance_ok: '<b>🏦 موجودی درگاه‌ها</b>\n\n<blockquote>درگاه پیامک: <code>${bal}</code>\n{smm}</blockquote>\n<i>به‌روزرسانی: {time} UTC</i>',
+    act_smm_balance: 'درگاه شبکه‌های اجتماعی: <code>${bal}</code>',
+    act_smm_not_set: 'درگاه شبکه‌های اجتماعی: <i>تنظیم نشده (/setsmmkey)</i>',
+    act_balance_ok: '<b>🏦 موجودی درگاه‌ها</b>\n\n<blockquote>درگاه پیامک: <code>${bal}</code>\n{smm}</blockquote>\n<i>به‌روزرسانی: {time} به وقت جهانی</i>',
     act_balance_failed: '⚠️ <b>دریافت موجودی درگاه ممکن نشد</b>\n<code>{err}</code>\n{smm}',
     act_balance_net_err: '⚠️ <b>خطای شبکه هنگام دریافت موجودی</b>\n<code>{err}</code>',
     act_pick_country_title: '<b>🌍 انتخاب کشور</b>',
@@ -547,7 +547,7 @@ const MESSAGES = {
     btn_all_services_n: 'جميع الخدمات ({n})',
     btn_refresh_prices: '🔄 تحديث',
     btn_stars_topup: '⭐ نجوم تيليجرام',
-    btn_crypto_topup: '💎 Binance Pay / عملات رقمية',
+    btn_crypto_topup: '💎 باينانس باي / عملات رقمية',
     btn_check_sms: '📩 تحقّق من الرسالة',
     btn_next_sms: '🔁 رسالة أخرى',
     btn_complete: '✅ تم',
@@ -558,7 +558,7 @@ const MESSAGES = {
     btn_back_topup: '‹ رجوع',
 
     welcome_title: '<b>YekTap</b>',
-    welcome_tagline: 'أرقام افتراضية وخدمات التواصل الاجتماعي وحسابات رقمية — بلمسة واحدة.',
+    welcome_tagline: 'كل خدمة رقمية تحتاجها، بلمسة واحدة.',
     welcome_hi: 'مرحبًا <b>{name}</b> 👋',
     welcome_hi_plain: 'أهلًا بك 👋',
     status_online: 'الحالة: <b>متصل</b>',
@@ -574,7 +574,7 @@ const MESSAGES = {
     ref_invites: 'الأصدقاء المدعوون: <code>{n}</code>',
     ref_reward_each: 'مكافأة كل دعوة: <code>+{pts} نقطة</code>',
     ref_points_bal: 'نقاطك: <code>{pts}</code>',
-    ref_rate_line: 'سعر التحويل: <code>{rate} نقطة = $1.00</code>',
+    ref_rate_line: 'سعر التحويل: <code>{rate} نقطة = ١ دولار</code>',
     ref_link_label: 'رابط دعوتك (اضغط للنسخ):',
     ref_notify_referrer: '🎉 <b>انضم صديق جديد!</b>\n\n<blockquote>ربحت: <code>+{pts} نقطة</code>\nرصيد النقاط: <code>{bal}</code></blockquote>',
     ref_welcome_bonus: '🎁 مكافأة ترحيبية: أُضيفت <code>+{pts} نقطة</code> إلى حسابك.',
@@ -592,7 +592,7 @@ const MESSAGES = {
     tap_service_hint: 'اختر خدمة للمتابعة:',
     no_services_found: 'لم يتم العثور على خدمات. جرّب دولة أو كلمة بحث أخرى.',
     search_country_prompt: '<b>🔎 البحث عن دولة</b>\n\nأرسل اسم الدولة بالإنجليزية (مثل <code>United Kingdom</code> أو <code>USA</code> أو <code>Germany</code>):',
-    search_service_prompt: '<b>🔎 البحث عن خدمة</b>\nالدولة: <b>{country}</b>\n\nأرسل اسم الخدمة (مثل <code>Telegram</code> أو <code>WhatsApp</code> أو <code>Google</code>):',
+    search_service_prompt: '<b>🔎 البحث عن خدمة</b>\nالدولة: <b>{country}</b>\n\nأرسل اسم الخدمة بالإنجليزية (مثل <code>Telegram</code> أو <code>WhatsApp</code> أو <code>Google</code>):',
 
     wallet_title: '<b>👛 المحفظة</b>',
     wallet_avail: 'الرصيد: <code>{bal}</code>',
@@ -603,14 +603,14 @@ const MESSAGES = {
 
     topup_title: '<b>➕ شحن المحفظة</b>',
     topup_choose: 'اختر طريقة الدفع:',
-    topup_stars_desc: '⭐ <b>نجوم تيليجرام</b> — فوري (<code>{rate} Stars = $1.00</code>)',
-    topup_crypto_desc: '💎 <b>Binance Pay / USDT / USDC</b> — تحقق تلقائي',
+    topup_stars_desc: '⭐ <b>نجوم تيليجرام</b> — فوري (<code>{rate} نجمة = ١ دولار</code>)',
+    topup_crypto_desc: '💎 <b>باينانس باي / تيثر / يو إس دي سي</b> — تحقق تلقائي',
     stars_title: '<b>⭐ الشحن بنجوم تيليجرام</b>',
-    stars_rate: 'السعر: <code>{rate} Stars = $1.00</code>\nاختر المبلغ:',
-    crypto_title: '<b>💎 Binance Pay / عملات رقمية</b>',
+    stars_rate: 'السعر: <code>{rate} نجمة = ١ دولار</code>\nاختر المبلغ:',
+    crypto_title: '<b>💎 باينانس باي / عملات رقمية</b>',
     crypto_details_hdr: '<b>بيانات الدفع</b>',
     crypto_not_set: '<i>لم يتم إعداد بيانات الدفع بعد.</i>',
-    crypto_steps: 'أرسل المبلغ المطلوب (بالدولار)، ثم أرسل هنا المبلغ ورقم المعاملة TXID / رقم الطلب.',
+    crypto_steps: 'أرسل المبلغ المطلوب (بالدولار)، ثم أرسل هنا المبلغ مع معرّف المعاملة أو رقم الطلب.',
 
     insufficient_title: '<b>⚠️ الرصيد غير كافٍ</b>',
     price_label: 'السعر: <code>{price}</code>',
@@ -624,7 +624,7 @@ const MESSAGES = {
     act_id_label: 'رقم الطلب: <code>{id}</code>',
     svc_label: 'الخدمة: <b>{svc}</b>',
     waiting_sms_hint: '⏳ <b>بانتظار الرسالة</b>\n<i>أدخل الرقم في التطبيق واطلب الرمز، ثم اضغط <b>تحقّق من الرسالة</b>.</i>',
-    vpn_tip: '<b>نصيحة لاستلام الرمز بسرعة:</b>\nاربط الـ VPN بدولة <b>{country}</b> قبل طلب الرمز. لم تصلك الرسالة؟ ألغِ الطلب في أي وقت لاسترداد فوري.',
+    vpn_tip: '<b>نصيحة لاستلام الرمز بسرعة:</b>\nاتصل عبر «في بي إن» بخادم في <b>{country}</b> قبل طلب الرمز. لم تصلك الرسالة؟ ألغِ الطلب في أي وقت لاسترداد فوري.',
 
     otp_received: '<b>📩 تم استلام رمز التحقق</b>',
     otp_code_label: 'الرمز: <code>{code}</code>',
@@ -658,14 +658,14 @@ const MESSAGES = {
       '<b>📱 الأرقام الافتراضية</b>\n' +
       '• /start — القائمة الرئيسية والتطبيق المصغّر\n' +
       '• /buy — تصفّح الدول والأسعار المباشرة\n' +
-      '• <code>/buy &lt;service&gt; &lt;country&gt; [maxPrice]</code> — طلب سريع\n' +
-      '• <code>/search &lt;query&gt;</code> — البحث عن دولة أو خدمة\n' +
-      '• <code>/prices &lt;service&gt; &lt;country&gt;</code> — السعر والمخزون المباشر\n' +
+      '• <code>/buy &lt;الخدمة&gt; &lt;الدولة&gt; [أعلى_سعر]</code> — طلب سريع\n' +
+      '• <code>/search &lt;كلمة_البحث&gt;</code> — البحث عن دولة أو خدمة\n' +
+      '• <code>/prices &lt;الخدمة&gt; &lt;الدولة&gt;</code> — السعر والمخزون المباشر\n' +
       '• /orders — أرقامك الأخيرة\n' +
-      '• <code>/status &lt;id&gt;</code> — التحقق من وصول رمز SMS\n' +
-      '• <code>/next &lt;id&gt;</code> — طلب رسالة أخرى\n' +
-      '• <code>/finish &lt;id&gt;</code> — إنهاء التفعيل\n' +
-      '• <code>/cancel &lt;id&gt;</code> — إلغاء واسترداد إلى المحفظة\n\n' +
+      '• <code>/status &lt;المعرّف&gt;</code> — التحقق من وصول رمز التحقق\n' +
+      '• <code>/next &lt;المعرّف&gt;</code> — طلب رسالة أخرى\n' +
+      '• <code>/finish &lt;المعرّف&gt;</code> — إنهاء التفعيل\n' +
+      '• <code>/cancel &lt;المعرّف&gt;</code> — إلغاء واسترداد إلى المحفظة\n\n' +
       '<b>🌐 التواصل الاجتماعي</b>\n' +
       '• /smm — تيليجرام وإنستغرام وتيك توك ويوتيوب وغيرها\n' +
       '• /smmorders — طلباتك في التواصل الاجتماعي\n\n' +
@@ -679,7 +679,7 @@ const MESSAGES = {
       '• <code>/addbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
       '• <code>/deductbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
       '• <code>/setpay binance|bep20|usdt_bep20|usdc_bep20 &lt;address&gt;</code>\n' +
-      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — تحقق تلقائي من Binance Pay\n' +
+      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — تحقق تلقائي من باينانس باي\n' +
       '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — استرداد دفعة نجوم\n' +
       '• /payconfig — عناوين الدفع المُعدّة\n' +
       '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — سعر النجوم\n' +
@@ -691,10 +691,10 @@ const MESSAGES = {
       '• /servicepoints — أسعار النقاط المخصصة\n' +
       '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>\n' +
       '• <code>/setkey &lt;api_key&gt;</code> — ربط بوابة الرسائل\n' +
-      '• <code>/setsmmkey &lt;api_key&gt;</code> — ربط ProSMM API v2\n' +
-      '• <code>/setsmmmarkup &lt;percent&gt;</code> — هامش التواصل الاجتماعي (الافتراضي +25%)\n' +
-      '• /syncsmm — مزامنة كتالوج ProSMM (إنجليزي وفارسي)\n' +
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — سعر الأفغاني (الافتراضي 70)\n' +
+      '• <code>/setsmmkey &lt;api_key&gt;</code> — ربط بوابة الشبكات الاجتماعية\n' +
+      '• <code>/setsmmmarkup &lt;percent&gt;</code> — هامش التواصل الاجتماعي (الافتراضي +٢٥٪)\n' +
+      '• /syncsmm — مزامنة قائمة خدمات الشبكات الاجتماعية (الإنجليزية والفارسية)\n' +
+      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — سعر الأفغاني (الافتراضي ٧٠)\n' +
       '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──
@@ -712,7 +712,7 @@ const MESSAGES = {
       'الطلبات: <code>{orders}</code> ({active} نشط · {pointsOrders} بالنقاط)\n' +
       'إجمالي الإيرادات: <code>{revenue}</code>\n' +
       'تكلفة البوابة: <code>{cost}</code>\n' +
-      'صافي الربح (+{markup}%): <code>{profit}</code>',
+      'صافي الربح (+{markup}٪): <code>{profit}</code>',
     act_btn_users: '👥 المستخدمون والمحافظ ({n})',
     act_users_header: '<b>👥 المستخدمون والمحافظ</b> · {total} مستخدم · صفحة {page}/{pages}',
     act_users_empty: '<i>لا يوجد مستخدمون بعد.</i>',
@@ -721,9 +721,9 @@ const MESSAGES = {
     act_users_link: 'مستخدم',
     act_users_balances: '   دولار: <code>{usd}</code> · النقاط: <code>{pts}</code>',
     act_users_activity: '   إيداع: <code>{dep}</code> · مصروف: <code>{spent}</code> · طلبات: <code>{orders}</code> · دعوات: <code>{invites}</code>',
-    act_smm_balance: 'بوابة ProSMM: <code>${bal}</code>',
-    act_smm_not_set: 'بوابة ProSMM: <i>غير مُعدّة (/setsmmkey)</i>',
-    act_balance_ok: '<b>🏦 أرصدة البوابات</b>\n\n<blockquote>بوابة الرسائل: <code>${bal}</code>\n{smm}</blockquote>\n<i>آخر تحديث: {time} UTC</i>',
+    act_smm_balance: 'بوابة الشبكات الاجتماعية: <code>${bal}</code>',
+    act_smm_not_set: 'بوابة الشبكات الاجتماعية: <i>غير مُعدّة (/setsmmkey)</i>',
+    act_balance_ok: '<b>🏦 أرصدة البوابات</b>\n\n<blockquote>بوابة الرسائل: <code>${bal}</code>\n{smm}</blockquote>\n<i>آخر تحديث: {time} بالتوقيت العالمي</i>',
     act_balance_failed: '⚠️ <b>تعذّر جلب رصيد البوابة</b>\n<code>{err}</code>\n{smm}',
     act_balance_net_err: '⚠️ <b>خطأ في الشبكة أثناء جلب الأرصدة</b>\n<code>{err}</code>',
     act_pick_country_title: '<b>🌍 اختر الدولة</b>',
@@ -759,7 +759,7 @@ const MESSAGES = {
     act_auto_refund_points: '♻️ تم الاسترداد: <code>+{pts} نقطة</code>',
     act_check_error: '⚠️ <b>تعذّر التحقق من حالة التفعيل</b>\n<code>{err}</code>',
     act_order_not_found: '⛔ <b>الطلب غير موجود</b>\nيمكنك عرض وإدارة أرقامك فقط.',
-    act_code_already_received: '⛔ <b>تم استلام رمز SMS مسبقًا</b>\nلم يعد بالإمكان إلغاء هذا التفعيل واسترداد المبلغ.',
+    act_code_already_received: '⛔ <b>تم استلام رمز التحقق مسبقًا</b>\nلم يعد بالإمكان إلغاء هذا التفعيل واسترداد المبلغ.',
     act_set_failed: '⚠️ <b>تعذّر تحديث التفعيل</b>\nرقم الطلب: <code>{id}</code>\nالسبب: <code>{reason}</code>',
     act_set_net_err: '⚠️ <b>خطأ في الشبكة أثناء تحديث الحالة</b>\n<code>{err}</code>',
     act_purchase_in_progress: '⏳ هناك عملية شراء أخرى قيد التنفيذ. يُرجى الانتظار قليلًا.',
@@ -792,9 +792,9 @@ const MESSAGES = {
     btn_all_services_n: 'Все сервисы ({n})',
     btn_refresh_prices: '🔄 Обновить',
     btn_stars_topup: '⭐ Звёзды Telegram',
-    btn_crypto_topup: '💎 Binance Pay / Крипта',
-    btn_check_sms: '📩 Проверить SMS',
-    btn_next_sms: '🔁 Ещё SMS',
+    btn_crypto_topup: '💎 Binance Pay / Криптовалюта',
+    btn_check_sms: '📩 Проверить СМС',
+    btn_next_sms: '🔁 Ещё СМС',
     btn_complete: '✅ Готово',
     btn_cancel: '✖️ Отменить и вернуть',
     btn_buy_another: '🛒 Купить ещё',
@@ -803,7 +803,7 @@ const MESSAGES = {
     btn_back_topup: '‹ Назад',
 
     welcome_title: '<b>YekTap</b>',
-    welcome_tagline: 'Виртуальные номера, продвижение в соцсетях и цифровые аккаунты — в одно касание.',
+    welcome_tagline: 'Все нужные цифровые сервисы — в одно касание.',
     welcome_hi: 'Привет, <b>{name}</b> 👋',
     welcome_hi_plain: 'Добро пожаловать 👋',
     status_online: 'Статус: <b>Онлайн</b>',
@@ -837,7 +837,7 @@ const MESSAGES = {
     tap_service_hint: 'Выберите сервис, чтобы продолжить:',
     no_services_found: 'Сервисы не найдены. Попробуйте другую страну или запрос.',
     search_country_prompt: '<b>🔎 Поиск страны</b>\n\nОтправьте название страны на английском (например, <code>United Kingdom</code>, <code>USA</code>, <code>Germany</code>):',
-    search_service_prompt: '<b>🔎 Поиск сервиса</b>\nСтрана: <b>{country}</b>\n\nОтправьте название сервиса (например, <code>Telegram</code>, <code>WhatsApp</code>, <code>Google</code>):',
+    search_service_prompt: '<b>🔎 Поиск сервиса</b>\nСтрана: <b>{country}</b>\n\nОтправьте название сервиса на английском (например, <code>Telegram</code>, <code>WhatsApp</code>, <code>Google</code>):',
 
     wallet_title: '<b>👛 Кошелёк</b>',
     wallet_avail: 'Баланс: <code>{bal}</code>',
@@ -848,14 +848,14 @@ const MESSAGES = {
 
     topup_title: '<b>➕ Пополнение кошелька</b>',
     topup_choose: 'Выберите способ оплаты:',
-    topup_stars_desc: '⭐ <b>Звёзды Telegram</b> — мгновенно (<code>{rate} Stars = $1.00</code>)',
+    topup_stars_desc: '⭐ <b>Звёзды Telegram</b> — мгновенно (<code>{rate} звёзд = $1.00</code>)',
     topup_crypto_desc: '💎 <b>Binance Pay / USDT / USDC</b> — автоматическая проверка',
     stars_title: '<b>⭐ Пополнение Звёздами Telegram</b>',
-    stars_rate: 'Курс: <code>{rate} Stars = $1.00</code>\nВыберите сумму:',
-    crypto_title: '<b>💎 Binance Pay / Крипта</b>',
+    stars_rate: 'Курс: <code>{rate} звёзд = $1.00</code>\nВыберите сумму:',
+    crypto_title: '<b>💎 Binance Pay / Криптовалюта</b>',
     crypto_details_hdr: '<b>Реквизиты для оплаты</b>',
     crypto_not_set: '<i>Реквизиты для оплаты пока не настроены.</i>',
-    crypto_steps: 'Переведите нужную сумму (в USD), затем отправьте сюда сумму и TXID / номер заказа.',
+    crypto_steps: 'Переведите нужную сумму (в долларах), затем отправьте сюда сумму и хеш транзакции (TxID) или номер заказа.',
 
     insufficient_title: '<b>⚠️ Недостаточно средств</b>',
     price_label: 'Цена: <code>{price}</code>',
@@ -866,31 +866,31 @@ const MESSAGES = {
     activated_title: '<b>✅ Номер активирован</b>',
     phone_label: 'Номер: <code>+{phone}</code>',
     paid_label: 'Оплачено: <code>{paid}</code> · Баланс: <code>{left}</code>',
-    act_id_label: 'ID заказа: <code>{id}</code>',
+    act_id_label: 'Номер заказа: <code>{id}</code>',
     svc_label: 'Сервис: <b>{svc}</b>',
-    waiting_sms_hint: '⏳ <b>Ожидаем SMS</b>\n<i>Введите номер в приложении, запросите код и нажмите <b>Проверить SMS</b>.</i>',
-    vpn_tip: '<b>Совет для быстрой доставки:</b>\nПодключите VPN к стране <b>{country}</b> перед запросом кода. SMS не пришло? Отмените заказ в любой момент — деньги вернутся сразу.',
+    waiting_sms_hint: '⏳ <b>Ожидаем СМС</b>\n<i>Введите номер в приложении, запросите код и нажмите <b>Проверить СМС</b>.</i>',
+    vpn_tip: '<b>Совет для быстрой доставки:</b>\nПодключите VPN к стране <b>{country}</b> перед запросом кода. СМС не пришло? Отмените заказ в любой момент — деньги вернутся сразу.',
 
     otp_received: '<b>📩 Код получен</b>',
     otp_code_label: 'Код: <code>{code}</code>',
-    waiting_sms: '<b>⏳ Ожидаем SMS…</b>',
-    waiting_next_sms: '<b>⏳ Ожидаем следующее SMS…</b>',
+    waiting_sms: '<b>⏳ Ожидаем СМС…</b>',
+    waiting_next_sms: '<b>⏳ Ожидаем следующее СМС…</b>',
     act_cancelled: '<b>✖️ Активация отменена</b>',
     act_completed: '<b>✅ Активация завершена</b>',
-    act_next_requested: '<b>🔁 Запрошено ещё одно SMS</b>',
+    act_next_requested: '<b>🔁 Запрошено ещё одно СМС</b>',
     refunded_line: '♻️ Возвращено: <code>{amt}</code> · Баланс: <code>{bal}</code>',
 
     orders_title: '<b>📱 Мои номера</b>',
     orders_empty: '<b>📱 Мои номера</b>\n\nВы ещё не покупали номера.',
-    orders_hint: 'Нажмите на номер, чтобы проверить SMS или управлять им:',
+    orders_hint: 'Нажмите на номер, чтобы проверить СМС или управлять им:',
 
     restricted_msg: '<b>⛔ Доступ ограничен</b>\nАдминистратор ограничил ваш доступ.',
     unrecognized_msg: 'Не понял команду. Воспользуйтесь меню ниже или /help.',
 
     // ── lib/ui.js ──
     ui_btn_digital: '💻 Цифровые аккаунты',
-    ui_btn_cur_to_afn: '💱 USD → AFG',
-    ui_btn_cur_to_usd: '💱 AFG → USD',
+    ui_btn_cur_to_afn: '💱 Доллары → афгани',
+    ui_btn_cur_to_usd: '💱 Афгани → доллары',
     ui_price_live: 'Онлайн',
     ui_status_error: '⚠️ <b>Не удалось проверить статус</b>',
     ui_help_user:
@@ -898,24 +898,24 @@ const MESSAGES = {
       '<b>👛 Кошелёк и настройки</b>\n' +
       '• /wallet — Баланс и последние операции\n' +
       '• /topup — Пополнение Звёздами Telegram или криптовалютой\n' +
-      '• /currency — Цены в USD или AFG\n' +
+      '• /currency — Цены в долларах или афгани\n' +
       '• /lang — Сменить язык\n\n' +
       '<b>📱 Виртуальные номера</b>\n' +
-      '• /start — Главное меню и Mini App\n' +
+      '• /start — Главное меню и мини-приложение\n' +
       '• /buy — Страны и актуальные цены\n' +
       '• <code>/buy &lt;service&gt; &lt;country&gt; [maxPrice]</code> — Быстрый заказ\n' +
       '• <code>/search &lt;query&gt;</code> — Найти страну или сервис\n' +
       '• <code>/prices &lt;service&gt; &lt;country&gt;</code> — Цена и наличие\n' +
       '• /orders — Ваши последние номера\n' +
-      '• <code>/status &lt;id&gt;</code> — Проверить SMS-код\n' +
-      '• <code>/next &lt;id&gt;</code> — Запросить ещё одно SMS\n' +
+      '• <code>/status &lt;id&gt;</code> — Проверить СМС-код\n' +
+      '• <code>/next &lt;id&gt;</code> — Запросить ещё одно СМС\n' +
       '• <code>/finish &lt;id&gt;</code> — Завершить активацию\n' +
       '• <code>/cancel &lt;id&gt;</code> — Отменить и вернуть деньги в кошелёк\n\n' +
       '<b>🌐 Соцсети</b>\n' +
       '• /smm — Telegram, Instagram, TikTok, YouTube и другие\n' +
       '• /smmorders — Ваши заказы в соцсетях\n\n' +
       '<b>ℹ️ Прочее</b>\n' +
-      '• /id — Ваш Telegram ID',
+      '• /id — Ваш идентификатор в Telegram',
     ui_help_owner:
       '<b>⚙️ Инструменты владельца</b>\n' +
       '• /stats — Выручка, затраты, баллы и прибыль\n' +
@@ -927,7 +927,7 @@ const MESSAGES = {
       '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — Автопроверка Binance Pay\n' +
       '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — Возврат платежа в Звёздах\n' +
       '• /payconfig — Настроенные платёжные адреса\n' +
-      '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — Курс Stars\n' +
+      '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — Курс звёзд\n' +
       '• <code>/setmarkup &lt;percent&gt;</code> — Наценка на номера\n' +
       '• <code>/setrefpoints &lt;points&gt;</code> — Баллы за приглашение\n' +
       '• <code>/setrefbonus &lt;points&gt;</code> — Приветственный бонус приглашённым\n' +
@@ -935,11 +935,11 @@ const MESSAGES = {
       '• <code>/setservicepoints &lt;service&gt; &lt;points|clear&gt;</code> — Цена сервиса в баллах\n' +
       '• /servicepoints — Индивидуальные цены в баллах\n' +
       '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>\n' +
-      '• <code>/setkey &lt;api_key&gt;</code> — Подключить SMS-шлюз\n' +
+      '• <code>/setkey &lt;api_key&gt;</code> — Подключить СМС-шлюз\n' +
       '• <code>/setsmmkey &lt;api_key&gt;</code> — Подключить ProSMM API v2\n' +
       '• <code>/setsmmmarkup &lt;percent&gt;</code> — Наценка на соцсети (по умолчанию +25%)\n' +
-      '• /syncsmm — Синхронизировать каталог ProSMM (EN и FA)\n' +
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — Курс AFG (по умолчанию 70)\n' +
+      '• /syncsmm — Синхронизировать каталог ProSMM (английский и фарси)\n' +
+      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — Курс афгани (по умолчанию 70)\n' +
       '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──
@@ -968,7 +968,7 @@ const MESSAGES = {
     act_users_activity: '   Пополнено: <code>{dep}</code> · Потрачено: <code>{spent}</code> · Заказы: <code>{orders}</code> · Приглашения: <code>{invites}</code>',
     act_smm_balance: 'Шлюз ProSMM: <code>${bal}</code>',
     act_smm_not_set: 'Шлюз ProSMM: <i>не настроен (/setsmmkey)</i>',
-    act_balance_ok: '<b>🏦 Балансы шлюзов</b>\n\n<blockquote>SMS-шлюз: <code>${bal}</code>\n{smm}</blockquote>\n<i>Обновлено в {time} UTC</i>',
+    act_balance_ok: '<b>🏦 Балансы шлюзов</b>\n\n<blockquote>СМС-шлюз: <code>${bal}</code>\n{smm}</blockquote>\n<i>Обновлено в {time} UTC</i>',
     act_balance_failed: '⚠️ <b>Не удалось получить баланс шлюза</b>\n<code>{err}</code>\n{smm}',
     act_balance_net_err: '⚠️ <b>Ошибка сети при получении балансов</b>\n<code>{err}</code>',
     act_pick_country_title: '<b>🌍 Выбор страны</b>',
@@ -1004,8 +1004,8 @@ const MESSAGES = {
     act_auto_refund_points: '♻️ Возвращено баллов: <code>+{pts}</code>',
     act_check_error: '⚠️ <b>Не удалось проверить статус активации</b>\n<code>{err}</code>',
     act_order_not_found: '⛔ <b>Заказ не найден</b>\nВы можете просматривать и управлять только своими номерами.',
-    act_code_already_received: '⛔ <b>SMS-код уже получен</b>\nЭту активацию больше нельзя отменить с возвратом средств.',
-    act_set_failed: '⚠️ <b>Не удалось обновить активацию</b>\nID заказа: <code>{id}</code>\nПричина: <code>{reason}</code>',
+    act_code_already_received: '⛔ <b>СМС-код уже получен</b>\nЭту активацию больше нельзя отменить с возвратом средств.',
+    act_set_failed: '⚠️ <b>Не удалось обновить активацию</b>\nНомер заказа: <code>{id}</code>\nПричина: <code>{reason}</code>',
     act_set_net_err: '⚠️ <b>Ошибка сети при обновлении статуса</b>\n<code>{err}</code>',
     act_purchase_in_progress: '⏳ Уже выполняется другая покупка. Подождите немного.',
   },
@@ -1048,7 +1048,7 @@ const MESSAGES = {
     btn_back_topup: '‹ Geri',
 
     welcome_title: '<b>YekTap</b>',
-    welcome_tagline: 'Sanal numaralar, sosyal medya büyümesi ve dijital hesaplar — tek dokunuşla.',
+    welcome_tagline: 'İhtiyacın olan her dijital hizmet, tek dokunuşla.',
     welcome_hi: 'Merhaba <b>{name}</b> 👋',
     welcome_hi_plain: 'Hoş geldiniz 👋',
     status_online: 'Durum: <b>Çevrimiçi</b>',
@@ -1082,7 +1082,7 @@ const MESSAGES = {
     tap_service_hint: 'Devam etmek için bir servis seçin:',
     no_services_found: 'Servis bulunamadı. Başka bir ülke veya arama terimi deneyin.',
     search_country_prompt: '<b>🔎 Ülke Ara</b>\n\nÜlke adını İngilizce yazın (örn. <code>United Kingdom</code>, <code>USA</code>, <code>Germany</code>):',
-    search_service_prompt: '<b>🔎 Servis Ara</b>\nÜlke: <b>{country}</b>\n\nServis adını yazın (örn. <code>Telegram</code>, <code>WhatsApp</code>, <code>Google</code>):',
+    search_service_prompt: '<b>🔎 Servis Ara</b>\nÜlke: <b>{country}</b>\n\nServis adını İngilizce yazın (örn. <code>Telegram</code>, <code>WhatsApp</code>, <code>Google</code>):',
 
     wallet_title: '<b>👛 Cüzdan</b>',
     wallet_avail: 'Bakiye: <code>{bal}</code>',
@@ -1093,14 +1093,14 @@ const MESSAGES = {
 
     topup_title: '<b>➕ Bakiye Yükle</b>',
     topup_choose: 'Bir ödeme yöntemi seçin:',
-    topup_stars_desc: '⭐ <b>Telegram Yıldızları</b> — anında (<code>{rate} Stars = $1.00</code>)',
+    topup_stars_desc: '⭐ <b>Telegram Yıldızları</b> — anında (<code>{rate} Yıldız = $1.00</code>)',
     topup_crypto_desc: '💎 <b>Binance Pay / USDT / USDC</b> — otomatik doğrulama',
     stars_title: '<b>⭐ Telegram Yıldızları ile Yükle</b>',
-    stars_rate: 'Kur: <code>{rate} Stars = $1.00</code>\nBir tutar seçin:',
+    stars_rate: 'Kur: <code>{rate} Yıldız = $1.00</code>\nBir tutar seçin:',
     crypto_title: '<b>💎 Binance Pay / Kripto</b>',
     crypto_details_hdr: '<b>Ödeme bilgileri</b>',
     crypto_not_set: '<i>Ödeme bilgileri henüz ayarlanmadı.</i>',
-    crypto_steps: 'İstediğiniz tutarı (USD) gönderin, ardından tutarı ve TXID / Sipariş No’yu buraya yazın.',
+    crypto_steps: 'İstediğiniz tutarı (dolar olarak) gönderin, ardından tutarı ve işlem kimliğini (TxID) ya da sipariş numarasını buraya yazın.',
 
     insufficient_title: '<b>⚠️ Yetersiz Bakiye</b>',
     price_label: 'Fiyat: <code>{price}</code>',
@@ -1134,8 +1134,8 @@ const MESSAGES = {
 
     // ── lib/ui.js ──
     ui_btn_digital: '💻 Dijital Hesaplar',
-    ui_btn_cur_to_afn: '💱 USD → AFG',
-    ui_btn_cur_to_usd: '💱 AFG → USD',
+    ui_btn_cur_to_afn: '💱 Dolar → Afgani',
+    ui_btn_cur_to_usd: '💱 Afgani → Dolar',
     ui_price_live: 'Canlı',
     ui_status_error: '⚠️ <b>Durum kontrol edilemedi</b>',
     ui_help_user:
@@ -1143,10 +1143,10 @@ const MESSAGES = {
       '<b>👛 Cüzdan ve ayarlar</b>\n' +
       '• /wallet — Bakiye ve son işlemler\n' +
       '• /topup — Telegram Yıldızları veya kripto ile bakiye yükle\n' +
-      '• /currency — Fiyatları USD veya AFG olarak göster\n' +
+      '• /currency — Fiyatları dolar veya afgani olarak göster\n' +
       '• /lang — Dili değiştir\n\n' +
       '<b>📱 Sanal Numaralar</b>\n' +
-      '• /start — Ana menü ve Mini App\n' +
+      '• /start — Ana menü ve Mini Uygulama\n' +
       '• /buy — Ülkeler ve güncel fiyatlar\n' +
       '• <code>/buy &lt;service&gt; &lt;country&gt; [maxPrice]</code> — Hızlı sipariş\n' +
       '• <code>/search &lt;query&gt;</code> — Ülke veya servis ara\n' +
@@ -1183,8 +1183,8 @@ const MESSAGES = {
       '• <code>/setkey &lt;api_key&gt;</code> — SMS ağ geçidini bağla\n' +
       '• <code>/setsmmkey &lt;api_key&gt;</code> — ProSMM API v2’yi bağla\n' +
       '• <code>/setsmmmarkup &lt;percent&gt;</code> — Sosyal medya kâr marjı (varsayılan +%25)\n' +
-      '• /syncsmm — ProSMM kataloğunu eşitle (EN ve FA)\n' +
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — AFG kuru (varsayılan 70)\n' +
+      '• /syncsmm — ProSMM kataloğunu eşitle (İngilizce ve Farsça)\n' +
+      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — Afgani kuru (varsayılan 70)\n' +
       '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──

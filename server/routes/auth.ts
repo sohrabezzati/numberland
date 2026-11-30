@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
 import {
@@ -26,6 +27,90 @@ function normalizePhone(v?: string) {
   const s = String(v || '').replace(/[\s\-()]/g, '').trim();
   return /^\+?\d{7,16}$/.test(s) ? s : null;
 }
+
+const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
+
+/** Public sign-in options for the auth page. */
+authRoutes.get('/config', (c) => c.json({ googleClientId: GOOGLE_CLIENT_ID || null }));
+
+/**
+ * Continue with Google. The browser gets an OAuth access token from Google's popup; we only trust it
+ * after Google's tokeninfo confirms it was issued to OUR client id, then read the verified profile.
+ */
+authRoutes.post('/google', rateLimit('auth_google', 30, 10 * 60 * 1000), async (c) => {
+  if (!GOOGLE_CLIENT_ID) return c.json({ error: 'Google sign-in is not configured.' }, 503);
+  const body = await c.req.json().catch(() => ({}));
+  const accessToken = String(body.accessToken || '');
+  const refCode = String(body.refCode || '').trim();
+  const lang = ['en', 'fa', 'ar', 'ru', 'tr'].includes(String(body.lang || '')) ? String(body.lang) : 'fa';
+  if (!accessToken || accessToken.length > 4096) return c.json({ error: 'Google sign-in failed.' }, 400);
+
+  let profile: { sub: string; email: string; name: string };
+  try {
+    const signal = AbortSignal.timeout(10_000);
+    const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`, { signal });
+    const info = (await infoRes.json().catch(() => ({}))) as Record<string, string>;
+    if (!infoRes.ok || (info.aud !== GOOGLE_CLIENT_ID && info.azp !== GOOGLE_CLIENT_ID)) {
+      return c.json({ error: 'Google sign-in failed.' }, 401);
+    }
+    const userRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { authorization: `Bearer ${accessToken}` },
+      signal,
+    });
+    const u = (await userRes.json().catch(() => ({}))) as Record<string, unknown>;
+    const email = normalizeEmail(String(u.email || ''));
+    if (!userRes.ok || !u.sub || !email || u.email_verified !== true || String(u.sub) !== String(info.sub)) {
+      return c.json({ error: 'Your Google account has no verified email.' }, 401);
+    }
+    const name = String(u.name || u.given_name || email.split('@')[0]).trim().slice(0, 60);
+    profile = { sub: String(u.sub), email, name: name.length >= 2 ? name : email.split('@')[0] };
+  } catch {
+    return c.json({ error: 'Could not reach Google. Please try again.' }, 502);
+  }
+
+  // Existing Google link → that account; otherwise link to the account with the same (Google-verified) email.
+  type LinkRow = { id: number; status: string; google_sub: string | null };
+  let row = db.prepare('SELECT id, status, google_sub FROM users WHERE google_sub = ?').get(profile.sub) as LinkRow | undefined;
+  if (!row) {
+    row = db.prepare('SELECT id, status, google_sub FROM users WHERE email = ?').get(profile.email) as LinkRow | undefined;
+    if (row && row.google_sub && row.google_sub !== profile.sub) {
+      return c.json({ error: 'This email is linked to a different Google account.' }, 409);
+    }
+    if (row) db.prepare('UPDATE users SET google_sub = ? WHERE id = ?').run(profile.sub, row.id);
+  }
+
+  let userId: number;
+  if (row) {
+    if (row.status === 'blocked') {
+      return c.json({ error: 'Your account has been restricted by an administrator.' }, 403);
+    }
+    userId = Number(row.id);
+  } else {
+    const ownerRow = db.prepare("SELECT id FROM users WHERE role = 'owner' LIMIT 1").get();
+    const role = ownerRow ? 'user' : 'owner';
+    // No usable password: Google accounts sign in through Google (a random hash can never match).
+    const res = db
+      .prepare(
+        `INSERT INTO users (email, name, password_hash, role, referral_code, lang, currency, google_sub)
+         VALUES (?, ?, ?, ?, ?, ?, 'AFN', ?)`
+      )
+      .run(profile.email, profile.name, hashPassword(crypto.randomBytes(32).toString('hex')), role, generateReferralCode(), lang, profile.sub);
+    userId = Number(res.lastInsertRowid);
+    processReferralOnRegister(userId, refCode);
+    addNotification({
+      userId,
+      titleEn: 'Welcome to YekTap',
+      titleFa: 'به یک‌تپ خوش آمدید',
+      bodyEn: 'Your account is ready. Explore Social Media & Virtual Numbers or invite friends to earn points.',
+      bodyFa: 'حساب شما آماده است. از شبکه‌های اجتماعی و شماره مجازی استفاده کنید یا با دعوت دوستان امتیاز بگیرید.',
+      kind: 'info',
+    });
+  }
+
+  ensureWallet(userId);
+  createSession(c, userId, true);
+  return c.json({ ok: true, user: getUserById(userId), created: !row });
+});
 
 authRoutes.get('/me', (c) => {
   const session = getSessionUser(c);

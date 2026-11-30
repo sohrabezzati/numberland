@@ -272,8 +272,8 @@ export function AdminPage() {
         : st;
 
   const ADJ_KINDS: Array<{ id: typeof adjKind; label: string }> = [
-    { id: 'credit_usd', label: L(lang, { fa: 'افزایش موجودی (USD +)', en: 'Credit balance (USD +)', ar: 'إضافة رصيد (USD +)', ru: 'Начислить баланс (USD +)', tr: 'Bakiye ekle (USD +)' }) },
-    { id: 'debit_usd', label: L(lang, { fa: 'کسر موجودی (USD −)', en: 'Debit balance (USD −)', ar: 'خصم رصيد (USD −)', ru: 'Списать баланс (USD −)', tr: 'Bakiye düş (USD −)' }) },
+    { id: 'credit_usd', label: L(lang, { fa: 'افزایش موجودی (+ دلار)', en: 'Credit balance (USD +)', ar: 'إضافة رصيد (+ دولار)', ru: 'Начислить баланс (USD +)', tr: 'Bakiye ekle (USD +)' }) },
+    { id: 'debit_usd', label: L(lang, { fa: 'کسر موجودی (− دلار)', en: 'Debit balance (USD −)', ar: 'خصم رصيد (− دولار)', ru: 'Списать баланс (USD −)', tr: 'Bakiye düş (USD −)' }) },
     { id: 'credit_points', label: L(lang, { fa: 'افزودن امتیاز (+)', en: 'Credit points (+)', ar: 'إضافة نقاط (+)', ru: 'Начислить баллы (+)', tr: 'Puan ekle (+)' }) },
     { id: 'debit_points', label: L(lang, { fa: 'کسر امتیاز (−)', en: 'Debit points (−)', ar: 'خصم نقاط (−)', ru: 'Списать баллы (−)', tr: 'Puan düş (−)' }) },
   ];
@@ -654,7 +654,7 @@ export function AdminPage() {
               class="input"
               type="search"
               aria-label={L(lang, { fa: 'جستجوی کاربران', en: 'Search users', ar: 'البحث عن المستخدمين', ru: 'Поиск пользователей', tr: 'Kullanıcı ara' })}
-              placeholder={L(lang, { fa: 'جستجو با نام، ایمیل، موبایل یا ID…', en: 'Search by name, email, phone or ID…', ar: 'ابحث بالاسم أو البريد أو الهاتف أو المعرّف…', ru: 'Поиск по имени, email, телефону или ID…', tr: 'Ad, e-posta, telefon veya ID ile ara…' })}
+              placeholder={L(lang, { fa: 'جستجو با نام، ایمیل، موبایل یا شناسه…', en: 'Search by name, email, phone or ID…', ar: 'ابحث بالاسم أو البريد أو الهاتف أو المعرّف…', ru: 'Поиск по имени, email, телефону или ID…', tr: 'Ad, e-posta, telefon veya ID ile ara…' })}
               value={userQ}
               onInput={(e) => setUserQ((e.target as HTMLInputElement).value)}
             />
@@ -689,7 +689,7 @@ export function AdminPage() {
                 <div class="field">
                   <label for="adm-adj-amount">
                     {adjKind.endsWith('_usd')
-                      ? L(lang, { fa: 'مبلغ (USD)', en: 'Amount (USD)', ar: 'المبلغ (USD)', ru: 'Сумма (USD)', tr: 'Tutar (USD)' })
+                      ? L(lang, { fa: 'مبلغ (دلار)', en: 'Amount (USD)', ar: 'المبلغ (دولار)', ru: 'Сумма (USD)', tr: 'Tutar (USD)' })
                       : L(lang, { fa: 'تعداد امتیاز', en: 'Points', ar: 'عدد النقاط', ru: 'Баллы', tr: 'Puan' })}
                   </label>
                   <input id="adm-adj-amount" class="input admin-ltr-input" type="number" step="0.01" dir="ltr" inputMode="decimal" required value={adjAmount} onInput={(e) => setAdjAmount((e.target as HTMLInputElement).value)} />
@@ -902,12 +902,12 @@ export function AdminPage() {
               <fieldset class="admin-fieldset">
                 <legend>{L(lang, { fa: 'دریافت پرداخت', en: 'Payment receiving', ar: 'استلام المدفوعات', ru: 'Приём платежей', tr: 'Ödeme alma' })}</legend>
                 {textSetting('Binance Pay UID', 'binanceUid')}
-                {textSetting(L(lang, { fa: 'آدرس USDT (BEP20)', en: 'USDT (BEP20) address', ar: 'عنوان USDT (BEP20)', ru: 'Адрес USDT (BEP20)', tr: 'USDT (BEP20) adresi' }), 'usdtBep20')}
-                {textSetting(L(lang, { fa: 'آدرس USDC (BEP20)', en: 'USDC (BEP20) address', ar: 'عنوان USDC (BEP20)', ru: 'Адрес USDC (BEP20)', tr: 'USDC (BEP20) adresi' }), 'usdcBep20')}
+                {textSetting(L(lang, { fa: 'آدرس تتر (BEP20)', en: 'USDT (BEP20) address', ar: 'عنوان تيثر (BEP20)', ru: 'Адрес USDT (BEP20)', tr: 'USDT (BEP20) adresi' }), 'usdtBep20')}
+                {textSetting(L(lang, { fa: 'آدرس یواس‌دی‌سی (BEP20)', en: 'USDC (BEP20) address', ar: 'عنوان يو إس دي سي (BEP20)', ru: 'Адрес USDC (BEP20)', tr: 'USDC (BEP20) adresi' }), 'usdcBep20')}
               </fieldset>
 
               <fieldset class="admin-fieldset">
-                <legend>{L(lang, { fa: 'کلیدهای API', en: 'API keys', ar: 'مفاتيح API', ru: 'API-ключи', tr: 'API anahtarları' })}</legend>
+                <legend>{L(lang, { fa: 'کلیدهای دسترسی سرویس‌ها', en: 'API keys', ar: 'مفاتيح الوصول للخدمات', ru: 'API-ключи', tr: 'API anahtarları' })}</legend>
                 {secretField('ProSMM', 'prosmmApiKey', 'hasProsmmApiKey', '••••••••')}
                 {secretField('ProdSeller', 'prodsellerApiKey', 'hasProdsellerApiKey', 'psk_…')}
                 {secretField('HesabPay', 'hesabpayApiKey', 'hasHesabpayApiKey', 'Base64 API-KEY…')}

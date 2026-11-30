@@ -7,6 +7,7 @@ import {
   POPULAR_COUNTRIES,
   findServiceName,
   findCountryName,
+  localCountryName,
 } from './catalog.js';
 import { centsToUsdString, formatMoneyCents, DEFAULT_AFN_PER_USD } from './store.js';
 import { SUPPORTED_LANGUAGES, t } from './i18n.js';
@@ -78,7 +79,7 @@ export function buildLanguageKeyboard(currentLang = 'en', showBack = true) {
   const rows = [];
   for (let i = 0; i < SUPPORTED_LANGUAGES.length; i += 2) {
     const pair = SUPPORTED_LANGUAGES.slice(i, i + 2).map((l) => ({
-      text: `${l.flag} ${l.native}${showBack && l.code === currentLang ? ' ✓' : ''}`,
+      text: `${l.native}${showBack && l.code === currentLang ? ' ✓' : ''}`,
       callback_data: `setlang:${l.code}`,
     }));
     rows.push(pair);
@@ -220,7 +221,7 @@ export function buildCountrySelectionKeyboard(
 
   for (let i = 0; i < slice.length; i += 2) {
     const pair = slice.slice(i, i + 2).map((c) => ({
-      text: `${c.flag} ${c.name}`,
+      text: `${c.flag} ${localCountryName(c, lang)}`,
       callback_data: `pickctry:${c.id}`,
     }));
     rows.push(pair);
@@ -349,7 +350,7 @@ export function buildCountryPriceKeyboard(serviceCode, items, page = 0, totalPag
       c.phones !== null && c.phones !== undefined ? ` (${c.phones})` : '';
     rows.push([
       {
-        text: `${c.flag} ${c.name} — ${priceLabel}${stockLabel}`,
+        text: `${c.flag} ${localCountryName(c, lang)} — ${priceLabel}${stockLabel}`,
         callback_data: `chkout:${serviceCode}:${c.id}`,
       },
     ]);
@@ -493,7 +494,7 @@ export function formatOrderStatusText(activationId, res, orderRow, lang = 'en') 
     ? t(lang, 'phone_label', { phone: escapeHtml(orderRow.phoneNumber.replace(/^\+/, '')) })
     : null;
   const metaLine = orderRow
-    ? `${escapeHtml(findServiceName(orderRow.serviceCode))} · ${escapeHtml(findCountryName(orderRow.countryId))}`
+    ? `${escapeHtml(findServiceName(orderRow.serviceCode))} · ${escapeHtml(findCountryName(orderRow.countryId, lang))}`
     : null;
 
   const header = [];
@@ -515,7 +516,7 @@ export function formatOrderStatusText(activationId, res, orderRow, lang = 'en') 
 
   if (res.state === 'WAIT_CODE') {
     const vpnLine = orderRow
-      ? `\n<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(orderRow.countryId)) })}</blockquote>`
+      ? `\n<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(orderRow.countryId, lang)) })}</blockquote>`
       : '';
     return [t(lang, 'waiting_sms'), '', ...header, vpnLine, '', `<i>${nowUtc} UTC</i>`]
       .filter((x) => x !== '')
@@ -524,7 +525,7 @@ export function formatOrderStatusText(activationId, res, orderRow, lang = 'en') 
 
   if (res.state === 'WAIT_RESEND') {
     const vpnLine = orderRow
-      ? `\n<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(orderRow.countryId)) })}</blockquote>`
+      ? `\n<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(orderRow.countryId, lang)) })}</blockquote>`
       : '';
     return [t(lang, 'waiting_next_sms'), '', ...header, vpnLine, '', `<i>${nowUtc} UTC</i>`]
       .filter((x) => x !== '')

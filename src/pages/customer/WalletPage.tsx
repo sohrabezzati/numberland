@@ -112,7 +112,7 @@ export function WalletPage() {
     window.history.replaceState({}, '', '/panel/wallet');
 
     if (status === 'failure') {
-      showToast(L(lang, { fa: 'پرداخت حساب‌پی لغو یا ناموفق بود.', en: 'HesabPay payment was cancelled or failed.', ar: 'تم إلغاء دفعة HesabPay أو فشلت.', ru: 'Платёж HesabPay отменён или не прошёл.', tr: 'HesabPay ödemesi iptal edildi veya başarısız oldu.' }), 'warning');
+      showToast(L(lang, { fa: 'پرداخت حساب‌پی لغو یا ناموفق بود.', en: 'HesabPay payment was cancelled or failed.', ar: 'تم إلغاء دفعة حساب باي أو فشلت.', ru: 'Платёж HesabPay отменён или не прошёл.', tr: 'HesabPay ödemesi iptal edildi veya başarısız oldu.' }), 'warning');
       return;
     }
 
@@ -129,7 +129,7 @@ export function WalletPage() {
             .then(async (res) => {
               await refreshBootstrap();
               showToast(
-                L(lang, { fa: `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`, en: `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})`, ar: `تم تأكيد إيداع HesabPay (+$${(res.creditedCents / 100).toFixed(2)})`, ru: `Пополнение через HesabPay подтверждено (+$${(res.creditedCents / 100).toFixed(2)})`, tr: `HesabPay yatırımı onaylandı (+$${(res.creditedCents / 100).toFixed(2)})` }),
+                L(lang, { fa: `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`, en: `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})`, ar: `تم تأكيد إيداع حساب باي (+$${(res.creditedCents / 100).toFixed(2)})`, ru: `Пополнение через HesabPay подтверждено (+$${(res.creditedCents / 100).toFixed(2)})`, tr: `HesabPay yatırımı onaylandı (+$${(res.creditedCents / 100).toFixed(2)})` }),
                 'success'
               );
             })
@@ -137,7 +137,7 @@ export function WalletPage() {
             .finally(() => setVerifyingHesab(false));
         }
       } catch {
-        showToast(L(lang, { fa: 'در حال بررسی پرداخت حساب‌پی…', en: 'Checking HesabPay payment…', ar: 'جارٍ التحقق من دفعة HesabPay…', ru: 'Проверяем платёж HesabPay…', tr: 'HesabPay ödemesi kontrol ediliyor…' }), 'info');
+        showToast(L(lang, { fa: 'در حال بررسی پرداخت حساب‌پی…', en: 'Checking HesabPay payment…', ar: 'جارٍ التحقق من دفعة حساب باي…', ru: 'Проверяем платёж HesabPay…', tr: 'HesabPay ödemesi kontrol ediliyor…' }), 'info');
       }
     }
   }, [lang, refreshBootstrap, showError, showToast]);
@@ -250,7 +250,7 @@ export function WalletPage() {
       setHesabSession(null);
       setHesabTxId('');
       showToast(
-        L(lang, { fa: `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`, en: `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})`, ar: `تم تأكيد إيداع HesabPay (+$${(res.creditedCents / 100).toFixed(2)})`, ru: `Пополнение через HesabPay подтверждено (+$${(res.creditedCents / 100).toFixed(2)})`, tr: `HesabPay yatırımı onaylandı (+$${(res.creditedCents / 100).toFixed(2)})` }),
+        L(lang, { fa: `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`, en: `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})`, ar: `تم تأكيد إيداع حساب باي (+$${(res.creditedCents / 100).toFixed(2)})`, ru: `Пополнение через HesabPay подтверждено (+$${(res.creditedCents / 100).toFixed(2)})`, tr: `HesabPay yatırımı onaylandı (+$${(res.creditedCents / 100).toFixed(2)})` }),
         'success'
       );
     } catch (err: unknown) {
@@ -313,7 +313,7 @@ export function WalletPage() {
   const amountNum = Number(amountUsd) || 0;
   const amountTooLow = amountNum < 1;
   const afnPreview = formatMoneyUsd(amountNum, 'AFN', afnPerUsd, lang);
-  const afnUnit = L(lang, { fa: 'افغانی', en: 'AFN', ar: 'AFN', ru: 'AFN', tr: 'AFN' });
+  const afnUnit = L(lang, { fa: 'افغانی', en: 'AFN', ar: 'أفغاني', ru: 'AFN', tr: 'AFN' });
   const walletTx = bootstrap?.transactions || [];
   const pointTx = referral?.pointTransactions || [];
   const scrollTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -339,8 +339,8 @@ export function WalletPage() {
       onClick: startHesabPay,
       icon: <WalletIcon size={19} />,
       accent: 'is-emerald',
-      title: L(lang, { fa: 'حساب‌پی', en: 'HesabPay', ar: 'HesabPay', ru: 'HesabPay', tr: 'HesabPay' }),
-      sub: L(lang, { fa: 'کیف پول حساب‌پی، اف‌پی و کارت بانکی', en: 'HesabPay wallet, AfPay & bank cards', ar: 'محفظة HesabPay وAfPay والبطاقات البنكية', ru: 'Кошелёк HesabPay, AfPay и банковские карты', tr: 'HesabPay cüzdanı, AfPay ve banka kartları' }),
+      title: L(lang, { fa: 'حساب‌پی', en: 'HesabPay', ar: 'حساب باي', ru: 'HesabPay', tr: 'HesabPay' }),
+      sub: L(lang, { fa: 'کیف پول حساب‌پی، اف‌پی و کارت بانکی', en: 'HesabPay wallet, AfPay & bank cards', ar: 'محفظة حساب باي وأفباي والبطاقات البنكية', ru: 'Кошелёк HesabPay, AfPay и банковские карты', tr: 'HesabPay cüzdanı, AfPay ve banka kartları' }),
       meta: afnPreview,
     },
     {
@@ -351,7 +351,7 @@ export function WalletPage() {
       onClick: startStars,
       icon: <StarIcon size={18} />,
       accent: 'is-amber',
-      title: L(lang, { fa: 'تلگرام استارز', en: 'Telegram Stars', ar: 'نجوم تيليجرام', ru: 'Telegram Stars', tr: 'Telegram Stars' }),
+      title: L(lang, { fa: 'استارز تلگرام', en: 'Telegram Stars', ar: 'نجوم تيليجرام', ru: 'Telegram Stars', tr: 'Telegram Yıldızları' }),
       sub: L(lang, { fa: 'پرداخت سریع داخل تلگرام · ۱ تا ۵۰۰ دلار', en: 'Pay right inside Telegram · $1–$500', ar: 'ادفع داخل تيليجرام مباشرة · من 1 إلى 500 دولار', ru: 'Оплата прямо в Telegram · $1–$500', tr: 'Doğrudan Telegram içinde öde · 1–500 $' }),
       meta: `⭐ ${fmtNum(previewStars)}`,
     },
@@ -363,8 +363,8 @@ export function WalletPage() {
       onClick: () => createDeposit('binance'),
       icon: <span class="cm-method-glyph">B</span>,
       accent: 'is-amber',
-      title: 'Binance Pay',
-      sub: L(lang, { fa: 'پرداخت از حساب بایننس شما', en: 'Pay from your Binance account', ar: 'ادفع من حسابك في Binance', ru: 'Оплата с вашего аккаунта Binance', tr: 'Binance hesabından öde' }),
+      title: L(lang, { fa: 'بایننس‌پی', en: 'Binance Pay', ar: 'باينانس باي', ru: 'Binance Pay', tr: 'Binance Pay' }),
+      sub: L(lang, { fa: 'پرداخت از حساب بایننس شما', en: 'Pay from your Binance account', ar: 'ادفع من حسابك في باينانس', ru: 'Оплата с вашего аккаунта Binance', tr: 'Binance hesabından öde' }),
     },
     {
       key: 'usdt_bep20',
@@ -374,7 +374,7 @@ export function WalletPage() {
       onClick: () => createDeposit('usdt_bep20'),
       icon: <span class="cm-method-glyph">₮</span>,
       accent: 'is-emerald',
-      title: 'USDT · BEP20',
+      title: L(lang, { fa: 'تتر · BEP20', en: 'USDT · BEP20', ar: 'تيثر · BEP20', ru: 'USDT · BEP20', tr: 'USDT · BEP20' }),
       sub: L(lang, { fa: 'انتقال در شبکه BNB Smart Chain', en: 'Transfer on BNB Smart Chain', ar: 'تحويل عبر شبكة BNB Smart Chain', ru: 'Перевод в сети BNB Smart Chain', tr: 'BNB Smart Chain ağında transfer' }),
     },
     {
@@ -385,7 +385,7 @@ export function WalletPage() {
       onClick: () => createDeposit('usdc_bep20'),
       icon: <span class="cm-method-glyph">$</span>,
       accent: 'is-sky',
-      title: 'USDC · BEP20',
+      title: L(lang, { fa: 'یواس‌دی‌سی · BEP20', en: 'USDC · BEP20', ar: 'يو إس دي سي · BEP20', ru: 'USDC · BEP20', tr: 'USDC · BEP20' }),
       sub: L(lang, { fa: 'انتقال در شبکه BNB Smart Chain', en: 'Transfer on BNB Smart Chain', ar: 'تحويل عبر شبكة BNB Smart Chain', ru: 'Перевод в сети BNB Smart Chain', tr: 'BNB Smart Chain ağında transfer' }),
     },
   ];
@@ -416,8 +416,14 @@ export function WalletPage() {
           <div class="cm-hero-value cm-num" dir="auto">
             {formatMoneyCents(wallet?.balanceCents ?? 0, currency, afnPerUsd, lang)}
           </div>
-          <div class="cm-hero-sub cm-num" dir="ltr">
-            ${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} USD · 1 USD = {fmtNum(afnPerUsd)} AFG
+          <div class="cm-hero-sub cm-num" dir={lang === 'fa' || lang === 'ar' ? 'rtl' : 'ltr'}>
+            {L(lang, {
+              fa: `${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} دلار · هر دلار = ${fmtNum(afnPerUsd)} افغانی`,
+              en: `$${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} USD · 1 USD = ${fmtNum(afnPerUsd)} AFN`,
+              ar: `${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} دولار · الدولار = ${fmtNum(afnPerUsd)} أفغاني`,
+              ru: `$${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} · 1 USD = ${fmtNum(afnPerUsd)} AFN`,
+              tr: `$${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} · 1 USD = ${fmtNum(afnPerUsd)} AFN`,
+            })}
           </div>
           <button type="button" class="btn cm-hero-btn" onClick={() => scrollTo(topupRef.current)}>
             <PlusIcon size={15} />
@@ -440,7 +446,7 @@ export function WalletPage() {
             ·{' '}
             {L(lang, { fa: 'قابل خرج برای همه خدمات', en: 'spend on any service', ar: 'تُستخدم لأي خدمة', ru: 'на любые услуги', tr: 'tüm hizmetlerde geçerli' })}
           </div>
-          <button type="button" class="btn btn-emerald cm-hero-btn" onClick={() => scrollTo(inviteRef.current)}>
+          <button type="button" class="btn btn-soft cm-hero-btn" onClick={() => scrollTo(inviteRef.current)}>
             <ArrowUpRightIcon size={15} />
             <span>{L(lang, { fa: 'دعوت از دوستان', en: 'Invite friends', ar: 'ادعُ أصدقاءك', ru: 'Пригласить друзей', tr: 'Arkadaşlarını davet et' })}</span>
           </button>
@@ -625,11 +631,11 @@ export function WalletPage() {
           <div class="cm-hesab-head">
             <div>
               <h2 id="hesab-title" class="cm-card-title is-flush">
-                {L(lang, { fa: 'پرداخت با حساب‌پی', en: 'HesabPay checkout', ar: 'الدفع عبر HesabPay', ru: 'Оплата через HesabPay', tr: 'HesabPay ile ödeme' })}{' '}
+                {L(lang, { fa: 'پرداخت با حساب‌پی', en: 'HesabPay checkout', ar: 'الدفع عبر حساب باي', ru: 'Оплата через HesabPay', tr: 'HesabPay ile ödeme' })}{' '}
                 <bdi class="cm-num cm-muted" dir="ltr">#{hesabSession.orderId}</bdi>
               </h2>
               <p class="cm-hint is-flush">
-                {L(lang, { fa: 'با کیف پول حساب‌پی، اف‌پی یا کارت بانکی پرداخت کنید · اعتبار ۱۵ دقیقه', en: 'Pay with HesabPay wallet, AfPay or a bank card · valid for 15 minutes', ar: 'ادفع بمحفظة HesabPay أو AfPay أو بطاقة بنكية · صالح لمدة 15 دقيقة', ru: 'Оплатите кошельком HesabPay, AfPay или картой · действует 15 минут', tr: 'HesabPay cüzdanı, AfPay veya banka kartıyla öde · 15 dakika geçerli' })}
+                {L(lang, { fa: 'با کیف پول حساب‌پی، اف‌پی یا کارت بانکی پرداخت کنید · اعتبار ۱۵ دقیقه', en: 'Pay with HesabPay wallet, AfPay or a bank card · valid for 15 minutes', ar: 'ادفع بمحفظة حساب باي أو أفباي أو بطاقة بنكية · صالح لمدة 15 دقيقة', ru: 'Оплатите кошельком HesabPay, AfPay или картой · действует 15 минут', tr: 'HesabPay cüzdanı, AfPay veya banka kartıyla öde · 15 dakika geçerli' })}
               </p>
             </div>
             <button type="button" class="icon-btn" aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })} onClick={() => setHesabSession(null)}>
@@ -648,7 +654,7 @@ export function WalletPage() {
               </div>
             </div>
             <button type="button" class="btn btn-navy cm-due-btn" onClick={() => openHesabCheckout(hesabSession.checkoutUrl)}>
-              <span>{L(lang, { fa: 'رفتن به درگاه حساب‌پی', en: 'Continue to HesabPay', ar: 'المتابعة إلى HesabPay', ru: 'Перейти к оплате', tr: 'HesabPay’e devam et' })}</span>
+              <span>{L(lang, { fa: 'رفتن به درگاه حساب‌پی', en: 'Continue to HesabPay', ar: 'المتابعة إلى حساب باي', ru: 'Перейти к оплате', tr: 'HesabPay’e devam et' })}</span>
               <ArrowUpRightIcon size={15} />
             </button>
           </div>
@@ -663,7 +669,7 @@ export function WalletPage() {
               dir="ltr"
               autoComplete="off"
               spellcheck={false}
-              placeholder={L(lang, { fa: 'شناسه تراکنش حساب‌پی', en: 'HesabPay transaction ID', ar: 'رقم معاملة HesabPay', ru: 'ID транзакции HesabPay', tr: 'HesabPay işlem kimliği' })}
+              placeholder={L(lang, { fa: 'شناسه تراکنش حساب‌پی', en: 'HesabPay transaction ID', ar: 'رقم معاملة حساب باي', ru: 'ID транзакции HesabPay', tr: 'HesabPay işlem kimliği' })}
               value={hesabTxId}
               onInput={(e) => setHesabTxId((e.target as HTMLInputElement).value)}
             />

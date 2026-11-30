@@ -203,7 +203,7 @@
 :is(.smm-page, .digi-page) .cm-total-value {
   margin-block-start: 2px;
   font-size: 24px;
-  font-weight: 900;
+  font-weight: var(--fw-black);
   line-height: 1.2;
   color: var(--sky-600);
 }
@@ -248,7 +248,7 @@
 
 /* Prices on cards */
 :is(.smm-page, .digi-page) .cm-price { min-inline-size: 0; }
-:is(.smm-page, .digi-page) .cm-price-main { font-size: 16px; font-weight: 900; color: var(--sky-600); line-height: 1.25; }
+:is(.smm-page, .digi-page) .cm-price-main { font-size: 16px; font-weight: var(--fw-black); color: var(--sky-600); line-height: 1.25; }
 :is(.smm-page, .digi-page) .cm-price-sub { margin-block-start: 2px; font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
 :is(.smm-page, .digi-page) .cm-buy-btn { flex-shrink: 0; min-block-size: 44px; }
 
@@ -287,7 +287,7 @@
 }
 :is(.smm-page, .digi-page) .cm-order-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-inline-size: 0; }
 :is(.smm-page, .digi-page) .cm-order-id { font-size: 13px; font-weight: 800; color: var(--ink-2); }
-:is(.smm-page, .digi-page) .cm-order-amount { flex-shrink: 0; font-size: 14px; font-weight: 900; color: var(--ink); }
+:is(.smm-page, .digi-page) .cm-order-amount { flex-shrink: 0; font-size: 14px; font-weight: var(--fw-black); color: var(--ink); }
 :is(.smm-page, .digi-page) .cm-order-name { font-size: 14px; font-weight: 700; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
 :is(.smm-page, .digi-page) .cm-order-link {
   unicode-bidi: isolate;
@@ -325,7 +325,7 @@
   padding: 16px;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.smm-page .cm-svc-card:hover { border-color: var(--sky-200); box-shadow: var(--shadow-sm); }
+.smm-page .cm-svc-card:hover { box-shadow: var(--shadow-card-hover); }
 .smm-page .cm-svc-main { flex: 1 1 260px; min-inline-size: 0; }
 .smm-page .cm-svc-name {
   margin-block: 8px 0;
@@ -356,7 +356,7 @@
   margin-block: 12px 0;
   margin-inline: 0;
   font-size: 17px;
-  font-weight: 900;
+  font-weight: var(--fw-black);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -401,7 +401,7 @@
 .digi-page .cm-product-name {
   margin: 0;
   font-size: 14.5px;
-  font-weight: 900;
+  font-weight: var(--fw-black);
   line-height: 1.4;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -429,7 +429,7 @@
 
 .digi-page .cm-product-head { display: flex; align-items: center; gap: 14px; margin-block-end: 16px; min-inline-size: 0; }
 .digi-page .cm-product-head-text { min-inline-size: 0; display: flex; flex-direction: column; gap: 8px; }
-.digi-page .cm-svc-title { margin: 0; font-size: 18px; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; }
+.digi-page .cm-svc-title { margin: 0; font-size: 18px; font-weight: var(--fw-black); line-height: 1.35; overflow-wrap: anywhere; }
 .digi-page .cm-description {
   padding: 14px 16px;
   border-radius: var(--radius-md);
@@ -583,27 +583,27 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
-  font-weight: 700;
-  opacity: 0.85;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
 }
 .wallet-page .cm-hero-value {
   font-size: 30px;
-  font-weight: 900;
+  font-weight: var(--fw-black);
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.wallet-page .cm-hero-sub { font-size: 12px; opacity: 0.82; line-height: 1.5; }
+.wallet-page .cm-hero-sub { font-size: 12.5px; color: var(--ink-3); line-height: 1.6; }
 .wallet-page .cm-hero-btn { margin-block-start: 10px; min-block-size: 44px; }
 .wallet-page .balance-hero .cm-hero-btn {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.26);
-  color: #fff;
+  background: var(--ink-solid);
+  color: var(--ink-solid-text);
+  box-shadow: 0 2px 0 var(--ink-solid-base);
 }
-.wallet-page .balance-hero .cm-hero-btn:hover { background: rgba(255, 255, 255, 0.22); }
-.wallet-page .cm-hero-card.is-points .cm-hero-label { color: var(--emerald); opacity: 1; }
+.wallet-page .balance-hero .cm-hero-btn:hover { background: var(--ink-solid-hover); }
+.wallet-page .cm-hero-card.is-points .cm-hero-label { color: var(--emerald); }
 .wallet-page .cm-hero-card.is-points .cm-hero-value { font-size: 24px; color: var(--ink); }
-.wallet-page .cm-hero-card.is-points .cm-hero-sub { color: var(--ink-3); opacity: 1; }
+.wallet-page .cm-hero-card.is-points .cm-hero-sub { color: var(--ink-3); }
 
 .wallet-page .cm-wallet-grid { margin-block-end: 16px; align-items: start; }
 .wallet-page .cm-side-stack { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
@@ -642,8 +642,9 @@
   min-block-size: 64px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--hairline);
-  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  background: var(--card-bg);
+  box-shadow: 0 2px 0 var(--card-base);
   color: var(--ink);
   text-align: start;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
@@ -667,7 +668,7 @@
 .wallet-page .cm-method-icon.is-emerald { background: var(--emerald-soft); color: var(--emerald); }
 .wallet-page .cm-method-icon.is-amber { background: var(--amber-soft); color: var(--amber); }
 .wallet-page .cm-method-icon.is-sky { background: var(--sky-100); color: var(--sky-600); }
-.wallet-page .cm-method-glyph { font-size: 18px; font-weight: 900; line-height: 1; }
+.wallet-page .cm-method-glyph { font-size: 18px; font-weight: var(--fw-black); line-height: 1; }
 .wallet-page .cm-method-text { flex: 1 1 auto; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
 .wallet-page .cm-method-title { font-size: 14px; font-weight: 800; line-height: 1.3; }
 .wallet-page .cm-method-sub { font-size: 12px; line-height: 1.4; color: var(--ink-3); }
@@ -713,7 +714,7 @@
   border-radius: var(--radius-md);
   background: var(--emerald-soft);
 }
-.wallet-page .cm-due-value { margin-block-start: 2px; font-size: 24px; font-weight: 900; line-height: 1.2; color: var(--emerald); }
+.wallet-page .cm-due-value { margin-block-start: 2px; font-size: 24px; font-weight: var(--fw-black); line-height: 1.2; color: var(--emerald); }
 .wallet-page .cm-due-btn { min-block-size: 48px; padding-inline: 20px; }
 
 .wallet-page .cm-ledgers { margin-block-start: 16px; }
@@ -736,7 +737,7 @@
   block-size: 30px;
   border-radius: 50%;
   font-size: 15px;
-  font-weight: 900;
+  font-weight: var(--fw-black);
 }
 .wallet-page .cm-ledger-dot.is-in { background: var(--emerald-soft); color: var(--emerald); }
 .wallet-page .cm-ledger-dot.is-out { background: var(--danger-soft); color: var(--danger); }

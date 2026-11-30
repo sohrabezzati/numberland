@@ -10,9 +10,10 @@ import { DigitalAccountsPage } from './pages/customer/DigitalAccountsPage';
 import { OrdersPage } from './pages/customer/OrdersPage';
 import { WalletPage } from './pages/customer/WalletPage';
 import { ProfilePage } from './pages/customer/ProfilePage';
-import { CheckIcon, CloseIcon, ShieldIcon, ArrowUpRightIcon, CopyIcon, AlertIcon, InfoIcon, LockIcon, RefreshIcon, BoltIcon } from './components/Icons';
+import { CheckIcon, CloseIcon, ShieldIcon, ArrowUpRightIcon, CopyIcon, AlertIcon, InfoIcon, LockIcon, RefreshIcon } from './components/Icons';
 import { L } from './i18n';
 import type { LangCode } from './types';
+import appIcon from '../assets/yektap-icon-512.png';
 
 const LandingPage = lazyPage(() => import('./pages/landing/LandingPage').then((m) => m.LandingPage));
 const AuthPage = lazyPage(() => import('./pages/landing/AuthPage').then((m) => m.AuthPage));
@@ -41,14 +42,14 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: LangCode; 
 
         <h1>
           {ok
-            ? L(lang, { fa: 'پرداخت با حساب‌پی انجام شد', en: 'HesabPay payment complete', ar: 'تم الدفع عبر HesabPay', ru: 'Оплата через HesabPay прошла', tr: 'HesabPay ödemesi tamamlandı' })
-            : L(lang, { fa: 'پرداخت حساب‌پی لغو شد', en: 'HesabPay payment cancelled', ar: 'تم إلغاء الدفع عبر HesabPay', ru: 'Оплата через HesabPay отменена', tr: 'HesabPay ödemesi iptal edildi' })}
+            ? L(lang, { fa: 'پرداخت با حساب‌پی انجام شد', en: 'HesabPay payment complete', ar: 'تم الدفع عبر حساب باي', ru: 'Оплата через HesabPay прошла', tr: 'HesabPay ödemesi tamamlandı' })
+            : L(lang, { fa: 'پرداخت حساب‌پی لغو شد', en: 'HesabPay payment cancelled', ar: 'تم إلغاء الدفع عبر حساب باي', ru: 'Оплата через HesabPay отменена', tr: 'HesabPay ödemesi iptal edildi' })}
         </h1>
 
         <p>
           {ok
-            ? L(lang, { fa: 'برای تایید نهایی و افزایش خودکار موجودی، به ربات تلگرام برگردید.', en: 'Return to Telegram to confirm and top up your wallet automatically.', ar: 'عُد إلى Telegram لتأكيد الدفع وشحن محفظتك تلقائيًا.', ru: 'Вернитесь в Telegram, чтобы подтвердить платёж и автоматически пополнить кошелёк.', tr: 'Ödemeyi onaylamak ve cüzdanınıza otomatik bakiye yüklemek için Telegram’a dönün.' })
-            : L(lang, { fa: 'پرداخت شما کامل نشد. می‌توانید به تلگرام یا پنل وب برگردید.', en: 'Your payment wasn’t completed. You can go back to Telegram or the web panel.', ar: 'لم تكتمل عملية الدفع. يمكنك العودة إلى Telegram أو لوحة الويب.', ru: 'Платёж не завершён. Можно вернуться в Telegram или веб-панель.', tr: 'Ödemeniz tamamlanmadı. Telegram’a veya web paneline dönebilirsiniz.' })}
+            ? L(lang, { fa: 'برای تایید نهایی و افزایش خودکار موجودی، به ربات تلگرام برگردید.', en: 'Return to Telegram to confirm and top up your wallet automatically.', ar: 'عُد إلى تيليجرام لتأكيد الدفع وشحن محفظتك تلقائيًا.', ru: 'Вернитесь в Telegram, чтобы подтвердить платёж и автоматически пополнить кошелёк.', tr: 'Ödemeyi onaylamak ve cüzdanınıza otomatik bakiye yüklemek için Telegram’a dönün.' })
+            : L(lang, { fa: 'پرداخت شما کامل نشد. می‌توانید به تلگرام یا پنل وب برگردید.', en: 'Your payment wasn’t completed. You can go back to Telegram or the web panel.', ar: 'لم تكتمل عملية الدفع. يمكنك العودة إلى تيليجرام أو لوحة الويب.', ru: 'Платёж не завершён. Можно вернуться в Telegram или веб-панель.', tr: 'Ödemeniz tamamlanmadı. Telegram’a veya web paneline dönebilirsiniz.' })}
         </p>
 
         {txId && (
@@ -70,7 +71,7 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: LangCode; 
 
         <div class="actions">
           <a href={tgDeepLink} class="btn btn-navy btn-block btn-lg">
-            <span>{L(lang, { fa: 'تایید و افزایش موجودی در تلگرام', en: 'Confirm & top up in Telegram', ar: 'التأكيد وشحن الرصيد في Telegram', ru: 'Подтвердить и пополнить в Telegram', tr: 'Telegram’da onayla ve bakiye yükle' })}</span>
+            <span>{L(lang, { fa: 'تایید و افزایش موجودی در تلگرام', en: 'Confirm & top up in Telegram', ar: 'التأكيد وشحن الرصيد في تيليجرام', ru: 'Подтвердить и пополнить в Telegram', tr: 'Telegram’da onayla ve bakiye yükle' })}</span>
             <ArrowUpRightIcon size={15} />
           </a>
           <button type="button" class="btn btn-soft btn-block" onClick={onGoLogin}>
@@ -108,9 +109,7 @@ function RouterView() {
   } else if (!authChecked) {
     content = (
       <div class="center-screen" role="status" aria-live="polite">
-        <span class="brand-mark" aria-hidden="true">
-          <BoltIcon size={20} />
-        </span>
+        <img class="brand-mark" src={appIcon} alt="" width={38} height={38} />
         <span class="row">
           <span class="spinner" aria-hidden="true" />
           {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })}
@@ -150,12 +149,12 @@ function RouterView() {
             <span class="status-icon warning">
               <AlertIcon size={26} />
             </span>
-            <h2>{L(lang, { fa: 'اتصال به تلگرام برقرار نشد', en: 'Couldn’t connect to Telegram', ar: 'تعذّر الاتصال بـ Telegram', ru: 'Не удалось подключиться к Telegram', tr: 'Telegram’a bağlanılamadı' })}</h2>
+            <h2>{L(lang, { fa: 'اتصال به تلگرام برقرار نشد', en: 'Couldn’t connect to Telegram', ar: 'تعذّر الاتصال بتيليجرام', ru: 'Не удалось подключиться к Telegram', tr: 'Telegram’a bağlanılamadı' })}</h2>
             <p>
               {L(lang, {
                 fa: 'ورود خودکار با حساب تلگرام انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
                 en: 'We couldn’t sign you in with Telegram. Check your connection and try again.',
-                ar: 'تعذّر تسجيل دخولك عبر Telegram. تحقّق من اتصالك وحاول مرة أخرى.',
+                ar: 'تعذّر تسجيل دخولك عبر تيليجرام. تحقّق من اتصالك وحاول مرة أخرى.',
                 ru: 'Не удалось войти через Telegram. Проверьте подключение и попробуйте снова.',
                 tr: 'Telegram ile giriş yapılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
               })}

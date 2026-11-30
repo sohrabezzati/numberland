@@ -1,278 +1,322 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import { tr, L, localizeError } from '../../i18n';
 import type { User } from '../../types';
-import { BoltIcon, CheckIcon } from '../../components/Icons';
+import { ArrowEndIcon, EyeIcon, EyeOffIcon, GoogleIcon, LockIcon, MailIcon, UserIcon, GiftIcon, CheckIcon } from '../../components/Icons';
 import { LangSwitcher } from './LangSwitcher';
+import appIcon from '../../../assets/yektap-icon-512.png';
+
+/* ---- Google Identity Services (popup → OAuth access token; the server verifies it with Google). ---- */
+interface GoogleTokenResponse {
+  access_token?: string;
+  error?: string;
+}
+interface GoogleTokenClient {
+  requestAccessToken: () => void;
+}
+type GoogleOAuth = {
+  initTokenClient: (cfg: {
+    client_id: string;
+    scope: string;
+    callback: (r: GoogleTokenResponse) => void;
+    error_callback?: (e: { type?: string }) => void;
+  }) => GoogleTokenClient;
+};
+
+let gisPromise: Promise<GoogleOAuth> | null = null;
+function loadGoogle(): Promise<GoogleOAuth> {
+  const ready = () => (window as unknown as { google?: { accounts?: { oauth2?: GoogleOAuth } } }).google?.accounts?.oauth2;
+  if (ready()) return Promise.resolve(ready()!);
+  gisPromise ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => (ready() ? resolve(ready()!) : reject(new Error('gis')));
+    s.onerror = () => {
+      gisPromise = null;
+      reject(new Error('gis'));
+    };
+    document.head.appendChild(s);
+  });
+  return gisPromise;
+}
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { lang, navigate, refreshBootstrap, setUserDirect, showToast } = useStore();
 
   const [tab, setTab] = useState<'login' | 'register'>(mode);
   const [name, setName] = useState('');
-  const [identifier, setIdentifier] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [refCode, setRefCode] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
+  const [showRef, setShowRef] = useState(false);
   const [showPw, setShowPw] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<'form' | 'google' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [googleClientId, setGoogleClientId] = useState<string | null | undefined>(undefined);
+  const tokenClient = useRef<GoogleTokenClient | null>(null);
 
   useEffect(() => {
     setTab(mode);
     setError(null);
-    const params = new URLSearchParams(window.location.search);
-    const ref = params.get('ref');
-    if (ref) setRefCode(ref.toUpperCase());
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) {
+      setRefCode(ref.toUpperCase());
+      setShowRef(true);
+    }
   }, [mode]);
+
+  useEffect(() => {
+    api
+      .get<{ googleClientId: string | null }>('/api/auth/config')
+      .then((r) => setGoogleClientId(r.googleClientId || null))
+      .catch(() => setGoogleClientId(null));
+  }, []);
+
+  const isLogin = tab === 'login';
+  const t = {
+    googleOff: L(lang, {
+      fa: 'ورود با گوگل هنوز فعال نشده است. فعلاً با ایمیل ادامه بده.',
+      en: 'Google sign-in isn’t switched on yet. Please continue with email for now.',
+      ar: 'تسجيل الدخول عبر جوجل غير مفعّل بعد. تابع بالبريد الإلكتروني حاليًا.',
+      ru: 'Вход через Google пока не включён. Пока используйте email.',
+      tr: 'Google ile giriş henüz açık değil. Şimdilik e-postayla devam et.',
+    }),
+    googleFail: L(lang, {
+      fa: 'ورود با گوگل انجام نشد. دوباره امتحان کن.',
+      en: 'Google sign-in didn’t complete. Please try again.',
+      ar: 'لم يكتمل تسجيل الدخول عبر جوجل. حاول مرة أخرى.',
+      ru: 'Не удалось войти через Google. Попробуйте ещё раз.',
+      tr: 'Google ile giriş tamamlanamadı. Tekrar dene.',
+    }),
+  };
+
+  const finish = async (user: User, created: boolean) => {
+    setUserDirect(user);
+    await refreshBootstrap();
+    showToast(
+      created
+        ? L(lang, { fa: 'حسابت ساخته شد', en: 'Your account is ready', ar: 'تم إنشاء حسابك', ru: 'Аккаунт создан', tr: 'Hesabın hazır' })
+        : L(lang, { fa: `خوش برگشتی، ${user.name}`, en: `Welcome back, ${user.name}`, ar: `مرحبًا بعودتك، ${user.name}`, ru: `С возвращением, ${user.name}`, tr: `Tekrar hoş geldin, ${user.name}` }),
+    );
+    navigate('/panel');
+  };
 
   const submit = async (e: Event) => {
     e.preventDefault();
     setError(null);
-    setLoading(true);
+    setLoading('form');
     try {
-      if (tab === 'login') {
-        const res = await api.post<{ user: User }>('/api/auth/login', {
-          identifier: identifier.trim(),
-          password,
-          rememberMe,
-        });
-        setUserDirect(res.user);
-        await refreshBootstrap();
-        showToast(L(lang, { fa: `خوش آمدید، ${res.user.name}`, en: `Welcome back, ${res.user.name}`, ar: `مرحبًا بعودتك، ${res.user.name}`, ru: `С возвращением, ${res.user.name}`, tr: `Tekrar hoş geldiniz, ${res.user.name}` }));
-        navigate('/panel');
+      if (isLogin) {
+        const res = await api.post<{ user: User }>('/api/auth/login', { identifier: email.trim(), password, rememberMe: true });
+        await finish(res.user, false);
       } else {
         const res = await api.post<{ user: User }>('/api/auth/register', {
           name: name.trim(),
-          email: email.trim() || undefined,
-          phone: phone.trim() || undefined,
+          email: email.trim(),
           password,
           refCode: refCode.trim() || undefined,
           lang,
         });
-        setUserDirect(res.user);
-        await refreshBootstrap();
-        showToast(L(lang, { fa: 'حساب شما ساخته شد', en: 'Account created', ar: 'تم إنشاء حسابك', ru: 'Аккаунт создан', tr: 'Hesabınız oluşturuldu' }));
-        navigate('/panel');
+        await finish(res.user, true);
       }
     } catch (err: unknown) {
       setError(localizeError(err, lang).message);
     } finally {
-      setLoading(false);
+      setLoading(null);
     }
   };
 
-  const isLogin = tab === 'login';
+  const continueWithGoogle = async () => {
+    setError(null);
+    if (!googleClientId) {
+      setError(t.googleOff);
+      return;
+    }
+    setLoading('google');
+    try {
+      const oauth = await loadGoogle();
+      tokenClient.current ??= oauth.initTokenClient({
+        client_id: googleClientId,
+        scope: 'openid email profile',
+        callback: async (r) => {
+          if (!r.access_token) {
+            setLoading(null);
+            if (r.error !== 'access_denied') setError(t.googleFail);
+            return;
+          }
+          try {
+            const res = await api.post<{ user: User; created?: boolean }>('/api/auth/google', {
+              accessToken: r.access_token,
+              refCode: refCode.trim() || undefined,
+              lang,
+            });
+            await finish(res.user, Boolean(res.created));
+          } catch (err) {
+            setError(localizeError(err, lang).message);
+          } finally {
+            setLoading(null);
+          }
+        },
+        // Popup closed / blocked: just stop the spinner.
+        error_callback: () => setLoading(null),
+      });
+      tokenClient.current.requestAccessToken();
+    } catch {
+      setLoading(null);
+      setError(t.googleFail);
+    }
+  };
+
+  const switchTo = (next: 'login' | 'register') => {
+    setTab(next);
+    setError(null);
+    navigate(`/${next}`);
+  };
+
   const fid = (k: string) => `auth-${k}`;
+  const busy = loading !== null;
 
-  const benefits = [
-    L(lang, { fa: 'تحویل آنی و خودکار، ۲۴ ساعته', en: 'Instant, automated delivery 24/7', ar: 'تسليم فوري وتلقائي على مدار الساعة', ru: 'Мгновенная автовыдача 24/7', tr: '7/24 anında otomatik teslimat' }),
-    L(lang, { fa: 'پرداخت از کیف پول یا با امتیاز دعوت', en: 'Pay from your wallet or with referral points', ar: 'ادفع من المحفظة أو بنقاط الدعوة', ru: 'Оплата с кошелька или реферальными баллами', tr: 'Cüzdandan veya davet puanıyla öde' }),
-    L(lang, { fa: 'قیمت زنده به افغانی (AFG) و دلار (USD)', en: 'Live prices in AFG and USD', ar: 'أسعار مباشرة بالأفغاني (AFG) والدولار (USD)', ru: 'Актуальные цены в AFG и USD', tr: 'AFG ve USD ile canlı fiyatlar' }),
-    L(lang, { fa: 'بازگشت خودکار وجه اگر سفارش انجام نشود', en: 'Automatic refund if an order fails', ar: 'استرداد تلقائي إذا تعذّر تنفيذ الطلب', ru: 'Автовозврат, если заказ не выполнен', tr: 'Sipariş başarısız olursa otomatik iade' }),
+  const perks = [
+    L(lang, { fa: 'تحویل آنی', en: 'Instant delivery', ar: 'تسليم فوري', ru: 'Мгновенная выдача', tr: 'Anında teslimat' }),
+    L(lang, { fa: 'بازگشت خودکار وجه', en: 'Automatic refunds', ar: 'استرداد تلقائي', ru: 'Автовозврат', tr: 'Otomatik iade' }),
+    L(lang, { fa: 'قیمت به افغانی و دلار', en: 'AFG & USD prices', ar: 'أسعار بالأفغاني والدولار', ru: 'Цены в AFG и USD', tr: 'AFG ve USD fiyatlar' }),
   ];
-
-  const showLabel = showPw
-    ? L(lang, { fa: 'پنهان کردن رمز', en: 'Hide password', ar: 'إخفاء كلمة المرور', ru: 'Скрыть пароль', tr: 'Şifreyi gizle' })
-    : L(lang, { fa: 'نمایش رمز', en: 'Show password', ar: 'إظهار كلمة المرور', ru: 'Показать пароль', tr: 'Şifreyi göster' });
-
-  const passwordField = (label: string, autoComplete: 'current-password' | 'new-password', minLength?: number) => (
-    <div class="field">
-      <label for={fid('password')}>{label}</label>
-      <div class="auth-pw-wrap">
-        <input
-          id={fid('password')}
-          class="input"
-          type={(showPw ? 'text' : 'password') as 'password'}
-          dir="ltr"
-          required
-          minLength={minLength}
-          autoComplete={autoComplete}
-          value={password}
-          onInput={(e) => setPassword((e.target as HTMLInputElement).value)}
-        />
-        <button type="button" class="auth-pw-toggle" aria-pressed={showPw} onClick={() => setShowPw(!showPw)}>
-          {showLabel}
-        </button>
-      </div>
-    </div>
-  );
 
   return (
     <div class="auth-page">
-      <aside class="auth-brand-side">
-        <button type="button" class="auth-brand-home" onClick={() => navigate('/')}>
-          <span class="brand-mark">
-            <BoltIcon size={20} />
-          </span>
+      <div class="lp-wash" aria-hidden="true" />
+
+      <header class="auth-top">
+        <button type="button" class="auth-brand" onClick={() => navigate('/')}>
+          <img class="lp-brand-icon" src={appIcon} alt="" width={36} height={36} />
           <span class="auth-brand-name">{tr(lang, 'brand')}</span>
         </button>
-
-        <div>
-          <h2 class="auth-brand-title">{tr(lang, 'tagline')}</h2>
-          <p class="auth-brand-lead">
-            {L(lang, {
-              fa: 'یک پنل برای رشد شبکه‌های اجتماعی، شماره مجازی، حساب‌های دیجیتال و کیف پول — با قیمت زنده به افغانی و دلار.',
-              en: 'One dashboard for social media growth, virtual numbers, digital accounts and your wallet — with live AFG and USD pricing.',
-              ar: 'لوحة واحدة لنمو حسابات التواصل الاجتماعي والأرقام الافتراضية والحسابات الرقمية ومحفظتك — بأسعار مباشرة بالأفغاني والدولار.',
-              ru: 'Одна панель для продвижения в соцсетях, виртуальных номеров, цифровых аккаунтов и кошелька — с актуальными ценами в AFG и USD.',
-              tr: 'Sosyal medya büyümesi, sanal numaralar, dijital hesaplar ve cüzdanın için tek panel — AFG ve USD canlı fiyatlarla.',
-            })}
-          </p>
-          <ul class="auth-benefits" role="list">
-            {benefits.map((txt) => (
-              <li key={txt}>
-                <span class="auth-benefit-icon" aria-hidden="true">
-                  <CheckIcon size={14} />
-                </span>
-                <span>{txt}</span>
-              </li>
-            ))}
-          </ul>
+        <div class="auth-top-actions">
+          <LangSwitcher />
         </div>
+      </header>
 
-        <div class="auth-brand-foot">
-          © <span class="ltr-num">{new Date().getFullYear()}</span> {tr(lang, 'brand')}
-        </div>
-      </aside>
-
-      <main class="auth-form-side">
+      <main class="auth-main">
         <div class="auth-card">
-          <div class="auth-card-top">
-            <button type="button" class="auth-back" onClick={() => navigate('/')}>
-              <span class="auth-back-arrow" aria-hidden="true">←</span>
-              <span>{L(lang, { fa: 'صفحه اصلی', en: 'Home', ar: 'الرئيسية', ru: 'Главная', tr: 'Ana sayfa' })}</span>
-            </button>
-            <LangSwitcher />
-          </div>
-
           <div class="auth-heading">
             <h1>
               {isLogin
-                ? L(lang, { fa: 'خوش برگشتی', en: 'Welcome back', ar: 'مرحباً بعودتك', ru: 'С возвращением', tr: 'Tekrar hoş geldin' })
-                : L(lang, { fa: 'حساب رایگانت را بساز', en: 'Create your free account', ar: 'أنشئ حسابك المجاني', ru: 'Создайте бесплатный аккаунт', tr: 'Ücretsiz hesabını oluştur' })}
+                ? L(lang, { fa: 'خوش برگشتی', en: 'Welcome back', ar: 'مرحبًا بعودتك', ru: 'С возвращением', tr: 'Tekrar hoş geldin' })
+                : L(lang, { fa: 'حساب یک‌تپ بساز', en: 'Create your YekTap account', ar: `أنشئ حسابك في ${tr(lang, 'brand')}`, ru: 'Создайте аккаунт YekTap', tr: 'YekTap hesabını oluştur' })}
             </h1>
             <p>
               {isLogin
-                ? L(lang, { fa: 'با ایمیل یا شماره موبایل وارد شو.', en: 'Sign in with your email or phone number.', ar: 'سجّل الدخول ببريدك الإلكتروني أو رقم هاتفك.', ru: 'Войдите по email или номеру телефона.', tr: 'E-posta veya telefon numaranla giriş yap.' })
-                : L(lang, { fa: 'کمتر از یک دقیقه طول می‌کشد.', en: 'It takes less than a minute.', ar: 'يستغرق أقل من دقيقة.', ru: 'Это займёт меньше минуты.', tr: 'Bir dakikadan kısa sürer.' })}
+                ? L(lang, { fa: 'برای ادامه وارد حسابت شو.', en: 'Sign in to pick up where you left off.', ar: 'سجّل الدخول للمتابعة.', ru: 'Войдите, чтобы продолжить.', tr: 'Devam etmek için giriş yap.' })
+                : L(lang, { fa: 'رایگان است و کمتر از یک دقیقه طول می‌کشد.', en: 'Free, and it takes less than a minute.', ar: 'مجاني ويستغرق أقل من دقيقة.', ru: 'Бесплатно и меньше чем за минуту.', tr: 'Ücretsiz ve bir dakikadan kısa sürer.' })}
             </p>
           </div>
 
-          <div class="seg-bar auth-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isLogin}
-              class={`seg-btn ${isLogin ? 'active' : ''}`}
-              onClick={() => {
-                setTab('login');
-                navigate('/login');
-              }}
-            >
-              {tr(lang, 'sign_in')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!isLogin}
-              class={`seg-btn ${!isLogin ? 'active' : ''}`}
-              onClick={() => {
-                setTab('register');
-                navigate('/register');
-              }}
-            >
-              {tr(lang, 'sign_up')}
-            </button>
+          <button type="button" class="auth-google" onClick={continueWithGoogle} disabled={busy} aria-busy={loading === 'google'}>
+            {loading === 'google' ? <span class="auth-spinner" aria-hidden="true" /> : <GoogleIcon size={20} />}
+            <span>{L(lang, { fa: 'ادامه با گوگل', en: 'Continue with Google', ar: 'المتابعة باستخدام جوجل', ru: 'Продолжить с Google', tr: 'Google ile devam et' })}</span>
+          </button>
+
+          <div class="auth-divider" role="separator">
+            <span>{L(lang, { fa: 'یا با ایمیل', en: 'or with email', ar: 'أو بالبريد الإلكتروني', ru: 'или по email', tr: 'veya e-postayla' })}</span>
           </div>
 
-          <form onSubmit={submit}>
-            {isLogin ? (
-              <>
-                <div class="field">
-                  <label for={fid('identifier')}>{L(lang, { fa: 'ایمیل یا شماره موبایل', en: 'Email or phone number', ar: 'البريد الإلكتروني أو رقم الهاتف', ru: 'Email или номер телефона', tr: 'E-posta veya telefon numarası' })}</label>
-                  <input
-                    id={fid('identifier')}
-                    class="input"
-                    dir="ltr"
-                    required
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellcheck={false}
-                    placeholder="you@example.com · +93…"
-                    value={identifier}
-                    onInput={(e) => setIdentifier((e.target as HTMLInputElement).value)}
-                  />
-                </div>
-                {passwordField(L(lang, { fa: 'رمز عبور', en: 'Password', ar: 'كلمة المرور', ru: 'Пароль', tr: 'Şifre' }), 'current-password')}
-                <label class="auth-check">
-                  <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe((e.target as HTMLInputElement).checked)} />
-                  <span>{L(lang, { fa: 'مرا به خاطر بسپار', en: 'Keep me signed in', ar: 'إبقني مسجّلاً', ru: 'Не выходить из аккаунта', tr: 'Oturumum açık kalsın' })}</span>
-                </label>
-              </>
-            ) : (
-              <>
-                <div class="field">
-                  <label for={fid('name')}>{L(lang, { fa: 'نام و نام خانوادگی', en: 'Full name', ar: 'الاسم الكامل', ru: 'Имя и фамилия', tr: 'Ad soyad' })}</label>
+          <form onSubmit={submit} noValidate={false}>
+            {!isLogin && (
+              <div class="auth-field">
+                <label for={fid('name')}>{L(lang, { fa: 'نام', en: 'Name', ar: 'الاسم', ru: 'Имя', tr: 'Ad' })}</label>
+                <div class="auth-input">
+                  <UserIcon size={17} />
                   <input
                     id={fid('name')}
-                    class="input"
                     required
+                    minLength={2}
+                    maxLength={60}
                     autoComplete="name"
-                    placeholder={L(lang, { fa: 'مثلاً احمد رحیمی', en: 'e.g. Alex Morgan', ar: 'مثلاً أحمد علي', ru: 'например, Алексей Морозов', tr: 'örn. Ahmet Yılmaz' })}
+                    placeholder={L(lang, { fa: 'مثلاً احمد رحیمی', en: 'e.g. Alex Morgan', ar: 'مثلاً أحمد علي', ru: 'например, Алексей', tr: 'örn. Ahmet Yılmaz' })}
                     value={name}
                     onInput={(e) => setName((e.target as HTMLInputElement).value)}
                   />
                 </div>
-                <div class="field">
-                  <label for={fid('email')}>{L(lang, { fa: 'ایمیل', en: 'Email', ar: 'البريد الإلكتروني', ru: 'Email', tr: 'E-posta' })}</label>
-                  <input
-                    id={fid('email')}
-                    class="input"
-                    type="email"
-                    dir="ltr"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    spellcheck={false}
-                    placeholder="you@example.com"
-                    value={email}
-                    onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
-                  />
-                </div>
-                <div class="field">
-                  <label for={fid('phone')}>{L(lang, { fa: 'شماره موبایل (اگر ایمیل وارد کرده‌ای، اختیاری است)', en: 'Phone (optional if you entered an email)', ar: 'رقم الهاتف (اختياري إذا أدخلت بريداً إلكترونياً)', ru: 'Телефон (необязательно, если указан email)', tr: 'Telefon (e-posta girdiysen isteğe bağlı)' })}</label>
-                  <input
-                    id={fid('phone')}
-                    class="input"
-                    type="tel"
-                    dir="ltr"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    placeholder="+93 700 000 000"
-                    value={phone}
-                    onInput={(e) => setPhone((e.target as HTMLInputElement).value)}
-                  />
-                </div>
-                {passwordField(L(lang, { fa: 'رمز عبور (حداقل ۶ نویسه)', en: 'Password (at least 6 characters)', ar: 'كلمة المرور (6 أحرف على الأقل)', ru: 'Пароль (не менее 6 символов)', tr: 'Şifre (en az 6 karakter)' }), 'new-password', 6)}
-                <div class="field">
-                  <label for={fid('ref')}>{L(lang, { fa: 'کد دعوت (اختیاری)', en: 'Referral code (optional)', ar: 'رمز الدعوة (اختياري)', ru: 'Реферальный код (необязательно)', tr: 'Davet kodu (isteğe bağlı)' })}</label>
-                  <input
-                    id={fid('ref')}
-                    class="input auth-code-input"
-                    dir="ltr"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellcheck={false}
-                    placeholder="A1B2C3D4"
-                    value={refCode}
-                    onInput={(e) => setRefCode((e.target as HTMLInputElement).value.toUpperCase())}
-                  />
-                </div>
-              </>
+              </div>
             )}
+
+            <div class="auth-field">
+              <label for={fid('email')}>{L(lang, { fa: 'ایمیل', en: 'Email', ar: 'البريد الإلكتروني', ru: 'Email', tr: 'E-posta' })}</label>
+              <div class="auth-input">
+                <MailIcon size={17} />
+                <input
+                  id={fid('email')}
+                  type="email"
+                  dir="ltr"
+                  required
+                  autoComplete={isLogin ? 'username' : 'email'}
+                  autoCapitalize="none"
+                  spellcheck={false}
+                  placeholder="you@example.com"
+                  value={email}
+                  onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+                />
+              </div>
+            </div>
+
+            <div class="auth-field">
+              <label for={fid('password')}>{L(lang, { fa: 'رمز عبور', en: 'Password', ar: 'كلمة المرور', ru: 'Пароль', tr: 'Şifre' })}</label>
+              <div class="auth-input">
+                <LockIcon size={17} />
+                <input
+                  id={fid('password')}
+                  type={(showPw ? 'text' : 'password') as 'password'}
+                  dir="ltr"
+                  required
+                  minLength={isLogin ? undefined : 6}
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
+                  placeholder={isLogin ? '' : L(lang, { fa: 'حداقل ۶ نویسه', en: 'At least 6 characters', ar: '6 أحرف على الأقل', ru: 'Не менее 6 символов', tr: 'En az 6 karakter' })}
+                  value={password}
+                  onInput={(e) => setPassword((e.target as HTMLInputElement).value)}
+                />
+                <button
+                  type="button"
+                  class="auth-eye"
+                  aria-pressed={showPw}
+                  aria-label={
+                    showPw
+                      ? L(lang, { fa: 'پنهان کردن رمز', en: 'Hide password', ar: 'إخفاء كلمة المرور', ru: 'Скрыть пароль', tr: 'Şifreyi gizle' })
+                      : L(lang, { fa: 'نمایش رمز', en: 'Show password', ar: 'إظهار كلمة المرور', ru: 'Показать пароль', tr: 'Şifreyi göster' })
+                  }
+                  onClick={() => setShowPw(!showPw)}
+                >
+                  {showPw ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {!isLogin &&
+              (showRef ? (
+                <div class="auth-field">
+                  <label for={fid('ref')}>{L(lang, { fa: 'کد دعوت', en: 'Referral code', ar: 'رمز الدعوة', ru: 'Реферальный код', tr: 'Davet kodu' })}</label>
+                  <div class="auth-input">
+                    <GiftIcon size={17} />
+                    <input
+                      id={fid('ref')}
+                      class="auth-code-input"
+                      dir="ltr"
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellcheck={false}
+                      placeholder="YK1A2B3C4D"
+                      value={refCode}
+                      onInput={(e) => setRefCode((e.target as HTMLInputElement).value.toUpperCase())}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <button type="button" class="auth-ref-toggle" onClick={() => setShowRef(true)}>
+                  <GiftIcon size={15} />
+                  <span>{L(lang, { fa: 'کد دعوت داری؟', en: 'Have a referral code?', ar: 'لديك رمز دعوة؟', ru: 'Есть реферальный код?', tr: 'Davet kodun var mı?' })}</span>
+                </button>
+              ))}
 
             {error && (
               <div class="auth-error" role="alert">
@@ -280,33 +324,38 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </div>
             )}
 
-            <button type="submit" class="btn btn-navy auth-submit" disabled={loading} aria-busy={loading}>
-              {loading
-                ? L(lang, { fa: 'لطفاً صبر کنید…', en: 'Please wait…', ar: 'يرجى الانتظار…', ru: 'Подождите…', tr: 'Lütfen bekleyin…' })
-                : isLogin
-                  ? tr(lang, 'sign_in')
-                  : tr(lang, 'sign_up')}
+            <button type="submit" class="auth-submit" disabled={busy} aria-busy={loading === 'form'}>
+              {loading === 'form' ? (
+                <span class="auth-spinner is-light" aria-hidden="true" />
+              ) : (
+                <>
+                  <span>{isLogin ? tr(lang, 'sign_in') : L(lang, { fa: 'ساخت حساب', en: 'Create account', ar: 'إنشاء الحساب', ru: 'Создать аккаунт', tr: 'Hesap oluştur' })}</span>
+                  <ArrowEndIcon size={16} />
+                </>
+              )}
             </button>
-
-            <p class="auth-switch">
-              {isLogin
-                ? L(lang, { fa: 'حساب نداری؟', en: 'New to YekTap?', ar: 'جديد على YekTap؟', ru: 'Впервые в YekTap?', tr: 'YekTap’te yeni misin?' })
-                : L(lang, { fa: 'قبلاً ثبت‌نام کرده‌ای؟', en: 'Already have an account?', ar: 'لديك حساب بالفعل؟', ru: 'Уже есть аккаунт?', tr: 'Zaten hesabın var mı?' })}{' '}
-              <button
-                type="button"
-                class="auth-link"
-                onClick={() => {
-                  const next = isLogin ? 'register' : 'login';
-                  setTab(next);
-                  navigate(`/${next}`);
-                }}
-              >
-                {isLogin ? tr(lang, 'sign_up') : tr(lang, 'sign_in')}
-              </button>
-            </p>
           </form>
+
+          <p class="auth-switch">
+            {isLogin
+              ? L(lang, { fa: 'حساب نداری؟', en: 'New to YekTap?', ar: `جديد على ${tr(lang, 'brand')}؟`, ru: 'Впервые в YekTap?', tr: 'YekTap’te yeni misin?' })
+              : L(lang, { fa: 'قبلاً حساب ساخته‌ای؟', en: 'Already have an account?', ar: 'لديك حساب بالفعل؟', ru: 'Уже есть аккаунт?', tr: 'Zaten hesabın var mı?' })}{' '}
+            <button type="button" class="auth-link" onClick={() => switchTo(isLogin ? 'register' : 'login')}>
+              {isLogin ? L(lang, { fa: 'حساب بساز', en: 'Create one', ar: 'أنشئ حسابًا', ru: 'Создать', tr: 'Hesap oluştur' }) : tr(lang, 'sign_in')}
+            </button>
+          </p>
         </div>
+
+        <ul class="auth-perks" role="list">
+          {perks.map((p) => (
+            <li key={p}>
+              <CheckIcon size={13} />
+              <span>{p}</span>
+            </li>
+          ))}
+        </ul>
       </main>
+
     </div>
   );
 }

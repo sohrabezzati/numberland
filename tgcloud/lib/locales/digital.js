@@ -53,14 +53,14 @@ export default {
     digital_not_configured:
       '💻 <b>حساب‌های دیجیتال</b>\n\nاین فروشگاه هنوز راه‌اندازی نشده است. لطفاً کمی بعد دوباره سر بزنید.',
     digital_menu_intro:
-      '💻 <b>حساب‌های دیجیتال</b>\n\nChatGPT Plus، Claude، VPN، CapCut Pro، Canva Pro، Office 365 و بیش از ۶۰ اکانت اورجینال دیگر — با تحویل آنی.\n\nیک دسته‌بندی را انتخاب کنید:',
+      '💻 <b>حساب‌های دیجیتال</b>\n\nچت‌جی‌پی‌تی پلاس، کلود، وی‌پی‌ان، کپ‌کات پرو، کانوا پرو، آفیس ۳۶۵ و بیش از ۶۰ حساب اصل دیگر — با تحویل آنی.\n\nیک دسته‌بندی را انتخاب کنید:',
     digital_category_header:
       '💻 <b>حساب‌های دیجیتال · {category}</b> ({count})\n<i>⚡ تحویل آنی · 📧 فعال‌سازی روی ایمیل</i>',
     digital_load_failed: 'دریافت محصولات ممکن نشد. لطفاً دوباره تلاش کنید.',
     digital_not_found: '❌ این محصول دیگر در دسترس نیست.',
     digital_out_of_stock: '❌ این محصول در حال حاضر موجود نیست.',
     digital_delivery_email: '📧 <b>تحویل:</b> فعال‌سازی مستقیم روی ایمیل شما',
-    digital_delivery_instant: '⚡ <b>تحویل:</b> آنی — اطلاعات اکانت بلافاصله ارسال می‌شود',
+    digital_delivery_instant: '⚡ <b>تحویل:</b> آنی — اطلاعات حساب بلافاصله ارسال می‌شود',
     digital_price_line: '💰 <b>قیمت:</b> <code>{price}</code> · 🎁 <code>{pts} امتیاز</code>',
     digital_balance_line: '👛 <b>موجودی شما:</b> <code>{bal}</code> · <code>{pts} امتیاز</code>',
     digital_email_prompt:
@@ -71,7 +71,7 @@ export default {
     digital_auto_refunded: '♻️ مبلغ پرداختی به‌صورت خودکار بازگردانده شد.',
     digital_network_refund: '❌ خطای شبکه — مبلغ پرداختی به‌صورت خودکار بازگردانده شد.',
     digital_order_done: '✅ <b>{name}</b>\nشناسه سفارش: <code>{id}</code> · <i>{status}</i>',
-    digital_credentials_hdr: '🔑 <b>اطلاعات اکانت</b>',
+    digital_credentials_hdr: '🔑 <b>اطلاعات حساب</b>',
     digital_email_pending: '⏳ فعال‌سازی روی ایمیل شما در حال انجام است. برای دیدن وضعیت، دکمه <b>بررسی تحویل</b> را بزنید.',
     digital_orders_empty: '📦 هنوز هیچ حساب دیجیتالی نخریده‌اید.',
     digital_orders_title: '📦 <b>حساب‌های دیجیتال من</b>\n',
@@ -80,7 +80,7 @@ export default {
     digital_refund_usd: '♻️ بازگشت خودکار: <code>+${amount}</code>',
     digital_busy: '⏳ یک خرید دیگر در حال انجام است. لطفاً چند لحظه صبر کنید.',
     digital_btn_main_menu: '🏠 منوی اصلی',
-    digital_btn_my_accounts: '📦 اکانت‌های من',
+    digital_btn_my_accounts: '📦 حساب‌های من',
     digital_btn_back: '‹ بازگشت',
     digital_btn_categories: '‹ دسته‌بندی‌ها',
     digital_btn_prev: '‹ قبلی',
@@ -98,7 +98,7 @@ export default {
     digital_not_configured:
       '💻 <b>الحسابات الرقمية</b>\n\nهذا المتجر غير متاح بعد، إذ لم يُكمل المالك إعداده. يُرجى العودة لاحقًا.',
     digital_menu_intro:
-      '💻 <b>الحسابات الرقمية</b>\n\nChatGPT Plus وClaude وخدمات VPN وCapCut Pro وCanva Pro وOffice 365 وأكثر من 60 حسابًا أصليًا آخر — بتسليم فوري.\n\nاختر فئة:',
+      '💻 <b>الحسابات الرقمية</b>\n\nتشات جي بي تي بلس وكلود وخدمات «في بي إن» وكاب كت برو وكانفا برو وأوفيس ٣٦٥ وأكثر من ٦٠ حسابًا أصليًا آخر — بتسليم فوري.\n\nاختر فئة:',
     digital_category_header:
       '💻 <b>الحسابات الرقمية · {category}</b> ({count})\n<i>⚡ تسليم فوري · 📧 تفعيل عبر البريد</i>',
     digital_load_failed: 'تعذّر تحميل المنتجات. يُرجى المحاولة مرة أخرى.',
@@ -145,24 +145,24 @@ export default {
     digital_menu_intro:
       '💻 <b>Цифровые аккаунты</b>\n\nChatGPT Plus, Claude, VPN, CapCut Pro, Canva Pro, Office 365 и ещё 60+ оригинальных аккаунтов с мгновенной выдачей.\n\nВыберите категорию:',
     digital_category_header:
-      '💻 <b>Цифровые аккаунты · {category}</b> ({count})\n<i>⚡ Мгновенная выдача · 📧 Активация на email</i>',
+      '💻 <b>Цифровые аккаунты · {category}</b> ({count})\n<i>⚡ Мгновенная выдача · 📧 Активация на почту</i>',
     digital_load_failed: 'Не удалось загрузить товары. Попробуйте ещё раз.',
     digital_not_found: '❌ Этот товар больше недоступен.',
     digital_out_of_stock: '❌ Этого товара сейчас нет в наличии.',
-    digital_delivery_email: '📧 <b>Выдача:</b> активация напрямую на ваш email',
+    digital_delivery_email: '📧 <b>Выдача:</b> активация напрямую на вашу электронную почту',
     digital_delivery_instant: '⚡ <b>Выдача:</b> мгновенно — данные аккаунта придут сразу',
     digital_price_line: '💰 <b>Цена:</b> <code>{price}</code> · 🎁 <code>{pts} баллов</code>',
     digital_balance_line: '👛 <b>Ваш баланс:</b> <code>{bal}</code> · <code>{pts} баллов</code>',
     digital_email_prompt:
-      '📧 <b>Активация на email</b>\n\nОтправьте адрес почты, на который нужно активировать <b>{name}</b>:',
+      '📧 <b>Активация на почту</b>\n\nОтправьте адрес почты, на который нужно активировать <b>{name}</b>:',
     digital_no_points: '❌ Недостаточно баллов для этой покупки.',
     digital_no_balance: '❌ Недостаточно средств в кошельке для этой покупки.',
     digital_order_failed: 'Не удалось оформить заказ.',
     digital_auto_refunded: '♻️ Оплата автоматически возвращена.',
     digital_network_refund: '❌ Ошибка сети — оплата автоматически возвращена.',
-    digital_order_done: '✅ <b>{name}</b>\nID заказа: <code>{id}</code> · <i>{status}</i>',
+    digital_order_done: '✅ <b>{name}</b>\nНомер заказа: <code>{id}</code> · <i>{status}</i>',
     digital_credentials_hdr: '🔑 <b>Данные аккаунта</b>',
-    digital_email_pending: '⏳ Идёт активация на ваш email. Нажмите <b>Проверить выдачу</b> ниже, чтобы узнать статус.',
+    digital_email_pending: '⏳ Идёт активация на вашу почту. Нажмите <b>Проверить выдачу</b> ниже, чтобы узнать статус.',
     digital_orders_empty: '📦 Вы ещё не покупали цифровые аккаунты.',
     digital_orders_title: '📦 <b>Мои цифровые аккаунты</b>\n',
     digital_check_failed: 'Не удалось проверить статус заказа. Попробуйте ещё раз.',

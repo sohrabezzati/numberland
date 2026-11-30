@@ -102,9 +102,9 @@ export function HomePage() {
   };
 
   const methodNames = [
-    methods?.hesabpay ? 'HesabPay' : '',
-    methods?.binance || methods?.usdt_bep20 || methods?.usdc_bep20 ? L(lang, { fa: 'کریپتو', en: 'Crypto', ar: 'العملات الرقمية', ru: 'Криптовалюта', tr: 'Kripto' }) : '',
-    methods?.stars ? 'Telegram Stars' : '',
+    methods?.hesabpay ? L(lang, { fa: 'حساب‌پی', en: 'HesabPay', ar: 'حساب باي', ru: 'HesabPay', tr: 'HesabPay' }) : '',
+    methods?.binance || methods?.usdt_bep20 || methods?.usdc_bep20 ? L(lang, { fa: 'ارز دیجیتال', en: 'Crypto', ar: 'العملات الرقمية', ru: 'Криптовалюта', tr: 'Kripto' }) : '',
+    methods?.stars ? L(lang, { fa: 'استارز تلگرام', en: 'Telegram Stars', ar: 'نجوم تيليجرام', ru: 'Telegram Stars', tr: 'Telegram Yıldızları' }) : '',
   ].filter(Boolean);
 
   const kindIcon = (k: RecentKind) =>
@@ -196,7 +196,7 @@ export function HomePage() {
       {/* Service showcase */}
       <h2 class="cx-block-title">{L(lang, { fa: 'خدمات', en: 'Services', ar: 'الخدمات', ru: 'Сервисы', tr: 'Hizmetler' })}</h2>
       <div class="services-grid cx-services">
-        {SERVICE_REGISTRY.map((svc) => (
+        {[...SERVICE_REGISTRY].sort((a, b) => Number(a.soon) - Number(b.soon)).map((svc) => (
           <button
             key={svc.id}
             type="button"
@@ -282,7 +282,7 @@ export function HomePage() {
             })}
           </p>
         </div>
-        <button type="button" class="btn btn-emerald" onClick={() => go('/panel/wallet')}>
+        <button type="button" class="btn btn-soft" onClick={() => go('/panel/wallet')}>
           <span>{L(lang, { fa: 'دعوت دوستان', en: 'Invite friends', ar: 'ادعُ أصدقاءك', ru: 'Пригласить', tr: 'Davet et' })}</span>
         </button>
       </section>

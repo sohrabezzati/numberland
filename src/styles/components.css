@@ -422,7 +422,7 @@ html[dir='rtl'] .micro-label { letter-spacing: 0; text-transform: none; }
 .cmd-item.cmd-item-action .cmd-item-icon { background: var(--sky-100); color: var(--sky-600); }
 .cmd-item.cmd-item-action .cmd-item-title { color: var(--sky-600); white-space: normal; }
 .cmd-apps { display: flex; flex-wrap: wrap; gap: 6px; padding-inline: 6px; }
-.cmd-apps .chip-btn.is-active { border-color: var(--sky-500); background: var(--sky-50); color: var(--sky-600); }
+.cmd-apps .chip-btn.is-active { border-color: var(--ink-solid); background: var(--ink-solid); color: var(--ink-solid-text); }
 .cmd-empty-suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-block-start: var(--space-1); }
 .cmd-foot {
   display: flex;
@@ -603,8 +603,8 @@ html[dir='rtl'] .micro-label { letter-spacing: 0; text-transform: none; }
 /* Field: same box as .input */
 .ui-select-field {
   inline-size: 100%;
-  block-size: 42px;
-  padding-inline: 13px 10px;
+  block-size: 44px;
+  padding-inline: 14px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--hairline-strong);
   background: var(--surface-2);
@@ -671,3 +671,97 @@ html[dir='rtl'] .micro-label { letter-spacing: 0; text-transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .ui-select-menu { animation: none; }
 }
+
+/* Select → bottom sheet on phones / in the Mini App. */
+.ui-select-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-sheet) + 5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--backdrop);
+  animation: backdropIn var(--dur) ease-out;
+  touch-action: pan-y;
+}
+.ui-select-sheet {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: 560px;
+  max-block-size: min(78vh, calc(var(--app-height, 100vh) - 48px - var(--safe-top, 0px)));
+  padding-block-end: calc(10px + var(--inset-bottom, env(safe-area-inset-bottom, 0px)));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface-elevated, var(--surface));
+  border: 1px solid var(--card-edge);
+  border-block-end: none;
+  box-shadow: 0 -18px 48px rgba(11, 20, 29, 0.18);
+  animation: sheetUp var(--dur-slow) var(--ease-out);
+  overflow: hidden;
+}
+.ui-select-grabber {
+  inline-size: 38px;
+  block-size: 4px;
+  margin: 9px auto 0;
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+  flex-shrink: 0;
+}
+.ui-select-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px 10px 20px;
+  flex-shrink: 0;
+}
+html[dir='rtl'] .ui-select-sheet-head { padding: 8px 20px 10px 16px; }
+.ui-select-sheet-head h2 { margin: 0; font-size: 17px; font-weight: var(--fw-black); color: var(--ink); }
+.ui-select-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 8px;
+  padding-inline: 14px;
+  block-size: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+.ui-select-search:focus-within { border-color: var(--sky-500); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky-500) 18%, transparent); }
+.ui-select-search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* ≥16px: iOS doesn't zoom on focus */
+  outline: none;
+}
+.ui-select-sheet-list {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 4px 10px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.ui-select-sheet-list:focus { outline: none; }
+.ui-select-sheet-list .ui-select-option { min-block-size: 50px; padding-inline: 12px; border-radius: var(--radius-sm); font-size: 15px; }
+.ui-select-sheet-list .ui-select-option.is-selected { background: var(--surface-2); font-weight: var(--fw-bold); }
+.ui-select-sheet-list .ui-select-option-label { white-space: normal; line-height: 1.5; }
+.ui-select-empty { padding: 24px 12px; text-align: center; color: var(--ink-3); font-size: 14px; }
+
+/* Mouse drag-to-pan on horizontal lists (see hooks/mouseHScroll.ts). */
+.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+  scroll-behavior: auto !important;
+  scroll-snap-type: none !important;
+}
+.is-dragging * { cursor: grabbing; }

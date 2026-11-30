@@ -121,7 +121,7 @@ export default {
     bot_pending: 'در انتظار',
 
     bot_stars_paid_title: '✅ <b>پرداخت با استارز تلگرام انجام شد</b>',
-    bot_stars_paid_line: '⭐ <b>پرداختی:</b> <code>{stars} Stars</code>',
+    bot_stars_paid_line: '⭐ <b>پرداختی:</b> <code>{stars} استارز</code>',
     bot_credited_line: '💳 <b>واریز به کیف پول:</b> <code>+{amt}</code>',
     bot_balance_line: '💰 <b>موجودی کیف پول:</b> <code>{bal}</code>',
     bot_order_id_line: '📄 <b>شناسه سفارش:</b> <code>#{id}</code>',
@@ -130,7 +130,7 @@ export default {
     bot_topup_prompt:
       '➕ <b>شارژ کیف پول</b>\n\nیکی از مبالغ زیر را انتخاب کنید یا مبلغ دلخواه را به دلار بنویسید (مثلاً <code>10</code> یا <code>25.50</code>):',
     bot_topup_invalid_amount:
-      '⚠️ لطفاً مبلغی بین <code>$1.00</code> تا <code>$10,000.00</code> وارد کنید؛ مثلاً <code>10</code> یا <code>15.50</code>.',
+      '⚠️ لطفاً مبلغی بین <code>۱ دلار</code> تا <code>۱۰٬۰۰۰ دلار</code> وارد کنید؛ مثلاً <code>10</code> یا <code>15.50</code>.',
     bot_paymethod_title: '➕ <b>انتخاب روش پرداخت</b>',
     bot_topup_amount_line: '💰 <b>مبلغ شارژ:</b> <code>{amt}</code>',
     bot_paymethod_hint: 'روش پرداخت را انتخاب کنید تا اطلاعات پرداخت برایتان ارسال شود:',
@@ -140,8 +140,8 @@ export default {
     bot_pay_review_title: '🟡 <b>پرداخت برای بررسی به پشتیبانی ارسال شد</b>',
     bot_pay_process_failed: 'پردازش این پرداخت ممکن نشد.',
     bot_crypto_need_amount:
-      '⚠️ لطفاً <b>مبلغ به دلار</b> را همراه با <b>کد تراکنش (TxID) یا شناسه سفارش بایننس پی</b> بفرستید.\nمثال: <code>10 TXID: 0xabc123...</code>',
-    bot_crypto_amount_range: '⚠️ مبلغ واریز باید بین <code>$1.00</code> تا <code>$10,000.00</code> باشد.',
+      '⚠️ لطفاً <b>مبلغ به دلار</b> را همراه با <b>شناسه تراکنش (هش) یا شماره سفارش بایننس‌پی</b> بفرستید.\nمثال: <code>10 TXID: 0xabc123...</code>',
+    bot_crypto_amount_range: '⚠️ مبلغ واریز باید بین <code>۱ دلار</code> تا <code>۱۰٬۰۰۰ دلار</code> باشد.',
     bot_too_many_deposits: '⚠️ چند درخواست واریز باز دارید. لطفاً تا بررسی آن‌ها صبر کنید.',
     bot_deposit_submitted_title: '✅ <b>درخواست واریز ثبت شد</b>',
     bot_deposit_submitted_note:
@@ -154,15 +154,15 @@ export default {
     bot_gateway_not_configured: '⚠️ این سرویس هنوز فعال نشده است. لطفاً بعداً دوباره تلاش کنید.',
     bot_out_of_stock: '⚠️ این سرویس در حال حاضر برای کشور انتخاب‌شده موجود نیست.',
 
-    bot_currency_title: '💱 <b>ارز نمایش قیمت‌ها</b>\n\nارز فعلی: <b>{current}</b>\nنرخ: <code>$1.00 = {rate} افغانی</code>',
-    bot_cur_afn: 'افغانی (AFG)',
-    bot_cur_usd: 'دلار آمریکا (USD)',
+    bot_currency_title: '💱 <b>ارز نمایش قیمت‌ها</b>\n\nارز فعلی: <b>{current}</b>\nنرخ: <code>۱ دلار = {rate} افغانی</code>',
+    bot_cur_afn: 'افغانی',
+    bot_cur_usd: 'دلار آمریکا',
 
     bot_paysupport:
-      '🛟 <b>پشتیبانی پرداخت یک‌تپ</b>\n\n• پرداخت با <b>استارز تلگرام (XTR)</b> بلافاصله به کیف پول شما اضافه می‌شود.\n• اگر شماره مجازی پیامکی دریافت نکرد، سفارش را لغو کنید؛ مبلغ به‌طور خودکار به کیف پول شما برمی‌گردد.\n• برای پیگیری مشکل پرداخت یا بازگشت استارز، شناسه کاربری خود (<code>/id</code>) و شناسه تراکنش را برای مدیر بفرستید.',
+      '🛟 <b>پشتیبانی پرداخت یک‌تپ</b>\n\n• پرداخت با <b>استارز تلگرام</b> بلافاصله به کیف پول شما اضافه می‌شود.\n• اگر شماره مجازی پیامکی دریافت نکرد، سفارش را لغو کنید؛ مبلغ به‌طور خودکار به کیف پول شما برمی‌گردد.\n• برای پیگیری مشکل پرداخت یا بازگشت استارز، شناسه کاربری خود (<code>/id</code>) و شناسه تراکنش را برای مدیر بفرستید.',
     bot_paysupport_admin: '👤 <b>شناسه پشتیبانی:</b> <code>{id}</code>',
     bot_terms:
-      '📜 <b>قوانین و شرایط استفاده از یک‌تپ</b>\n\n۱. شماره‌های مجازی فقط برای دریافت کد تأیید یک‌بارمصرف (SMS/OTP) و استفادهٔ قانونی ارائه می‌شوند.\n۲. پرداخت‌های درون‌برنامه‌ای با <b>استارز تلگرام (XTR)</b> و مطابق قوانین پرداخت ربات‌های تلگرام انجام می‌شود.\n۳. اگر شمارهٔ فعال‌شده پیامکی دریافت نکند، با لغو سفارش مبلغ به کیف پول یک‌تپ شما برمی‌گردد.\n۴. برای راهنمایی دربارهٔ پرداخت یا درخواست بازگشت وجه از /paysupport استفاده کنید.',
+      '📜 <b>قوانین و شرایط استفاده از یک‌تپ</b>\n\n۱. شماره‌های مجازی فقط برای دریافت کد تأیید یک‌بارمصرف پیامکی و استفادهٔ قانونی ارائه می‌شوند.\n۲. پرداخت‌های درون‌برنامه‌ای با <b>استارز تلگرام</b> و مطابق قوانین پرداخت ربات‌های تلگرام انجام می‌شود.\n۳. اگر شمارهٔ فعال‌شده پیامکی دریافت نکند، با لغو سفارش مبلغ به کیف پول یک‌تپ شما برمی‌گردد.\n۴. برای راهنمایی دربارهٔ پرداخت یا درخواست بازگشت وجه از /paysupport استفاده کنید.',
 
     bot_no_countries_found:
       '🔎 <b>کشوری برای</b> <code>{q}</code> <b>پیدا نشد</b>\n\nنام دیگری را امتحان کنید یا از کشورهای محبوب زیر انتخاب کنید.',
@@ -189,10 +189,10 @@ export default {
     bot_usage: '⚠️ <b>روش استفاده:</b> <code>{usage}</code>',
 
     bot_vn_title:
-      '<b>📱 شماره‌های مجازی</b>\nدریافت فوری کد تأیید (SMS/OTP) در ۱۹۸ کشور برای بیش از ۶۰۰ برنامه.\n\nچطور می‌خواهید انتخاب کنید؟',
+      '<b>📱 شماره‌های مجازی</b>\nدریافت فوری کد تأیید پیامکی در ۱۹۸ کشور برای بیش از ۶۰۰ برنامه.\n\nچطور می‌خواهید انتخاب کنید؟',
     bot_all_orders_title: '<b>📦 سفارش‌های من</b>\nیک بخش را انتخاب کنید:',
     bot_smm_search_prompt:
-      '<b>🔎 جستجوی سرویس‌های شبکه‌های اجتماعی</b>\n\nنام سرویس، دسته‌بندی یا شمارهٔ سرویس را بنویسید (مثلاً <code>ممبر تلگرام</code>، <code>Instagram</code> یا <code>4905</code>):',
+      '<b>🔎 جستجوی سرویس‌های شبکه‌های اجتماعی</b>\n\nنام سرویس، دسته‌بندی یا شمارهٔ سرویس را بنویسید (مثلاً <code>تلگرام</code>، <code>اینستاگرام</code> یا <code>4905</code>):',
     bot_invalid_email: '⚠️ لطفاً یک آدرس ایمیل معتبر بفرستید (مثلاً <code>name@gmail.com</code>).',
     bot_invalid_link: '⚠️ لطفاً یک لینک یا نام کاربری معتبر بفرستید.',
     bot_points_amount: '{n} امتیاز',
@@ -202,7 +202,7 @@ export default {
     bot_btn_back: '‹ بازگشت',
     bot_btn_back_country: '‹ بازگشت به کشور',
     bot_btn_buy_by_service: '⚡ انتخاب بر اساس سرویس',
-    bot_btn_digital_orders: '💻 اکانت‌های دیجیتال من',
+    bot_btn_digital_orders: '💻 حساب‌های دیجیتال من',
 
     bot_toast_restricted: '⛔ دسترسی شما محدود است',
     bot_toast_session_expired_svc: 'زمان جلسه تمام شد. لطفاً دوباره سرویس را انتخاب کنید.',
@@ -211,8 +211,8 @@ export default {
     bot_toast_status: 'وضعیت: {status}',
     bot_toast_error: 'مشکلی پیش آمد',
     bot_toast_smm_unavailable: 'سرویس‌های شبکه‌های اجتماعی موقتاً در دسترس نیستند',
-    bot_toast_refill: '♻️ درخواست ریفیل #{id} ثبت شد',
-    bot_toast_refill_failed: 'ریفیل انجام نشد',
+    bot_toast_refill: '♻️ درخواست جبران ریزش #{id} ثبت شد',
+    bot_toast_refill_failed: 'جبران ریزش انجام نشد',
     bot_toast_cancel_requested: 'درخواست لغو ثبت شد',
     bot_toast_cancel_failed: 'لغو انجام نشد',
     bot_toast_creating_order: 'در حال ساخت سفارش پرداخت…',
@@ -226,7 +226,7 @@ export default {
     bot_pending: 'قيد الانتظار',
 
     bot_stars_paid_title: '✅ <b>تم استلام الدفع بنجوم تيليجرام</b>',
-    bot_stars_paid_line: '⭐ <b>المدفوع:</b> <code>{stars} Stars</code>',
+    bot_stars_paid_line: '⭐ <b>المدفوع:</b> <code>{stars} نجمة</code>',
     bot_credited_line: '💳 <b>المُضاف إلى المحفظة:</b> <code>+{amt}</code>',
     bot_balance_line: '💰 <b>رصيد المحفظة:</b> <code>{bal}</code>',
     bot_order_id_line: '📄 <b>رقم الطلب:</b> <code>#{id}</code>',
@@ -235,7 +235,7 @@ export default {
     bot_topup_prompt:
       '➕ <b>شحن المحفظة</b>\n\nاختر مبلغًا من الأسفل أو اكتب أي مبلغ بالدولار (مثل <code>10</code> أو <code>25.50</code>):',
     bot_topup_invalid_amount:
-      '⚠️ يُرجى إدخال مبلغ بين <code>$1.00</code> و<code>$10,000.00</code>، مثل <code>10</code> أو <code>15.50</code>.',
+      '⚠️ يُرجى إدخال مبلغ بين <code>١ دولار</code> و<code>١٠٬٠٠٠ دولار</code>، مثل <code>10</code> أو <code>15.50</code>.',
     bot_paymethod_title: '➕ <b>اختر طريقة الدفع</b>',
     bot_topup_amount_line: '💰 <b>مبلغ الشحن:</b> <code>{amt}</code>',
     bot_paymethod_hint: 'اختر طريقة الدفع لتصلك تفاصيل الدفع:',
@@ -245,28 +245,28 @@ export default {
     bot_pay_review_title: '🟡 <b>أُرسلت الدفعة إلى الدعم للمراجعة</b>',
     bot_pay_process_failed: 'تعذّرت معالجة هذه الدفعة.',
     bot_crypto_need_amount:
-      '⚠️ يُرجى إرسال <b>المبلغ بالدولار</b> مع <b>معرّف المعاملة (TxID) أو رقم طلب Binance Pay</b>.\nمثال: <code>10 TXID: 0xabc123...</code>',
-    bot_crypto_amount_range: '⚠️ يجب أن يكون مبلغ الإيداع بين <code>$1.00</code> و<code>$10,000.00</code>.',
+      '⚠️ يُرجى إرسال <b>المبلغ بالدولار</b> مع <b>معرّف المعاملة (الهاش) أو رقم طلب باينانس باي</b>.\nمثال: <code>10 TXID: 0xabc123...</code>',
+    bot_crypto_amount_range: '⚠️ يجب أن يكون مبلغ الإيداع بين <code>١ دولار</code> و<code>١٠٬٠٠٠ دولار</code>.',
     bot_too_many_deposits: '⚠️ لديك عدة طلبات إيداع مفتوحة. يُرجى الانتظار حتى تتم مراجعتها.',
     bot_deposit_submitted_title: '✅ <b>تم تقديم طلب الإيداع</b>',
     bot_deposit_submitted_note: '<i>تم إشعار فريقنا. ستُشحن محفظتك فور التحقق من الدفعة.</i>',
     bot_hesab_verified:
-      '✅ <b>تم تأكيد الإيداع عبر HesabPay</b>\n\n<blockquote>💰 المبلغ المُضاف: <b>${usd}</b>\n👛 الرصيد الجديد: <b>${bal}</b></blockquote>\n🧾 معرّف المعاملة: <code>{tx}</code>',
-    bot_hesab_error: '⚠️ <b>تعذّر التحقق من إيداع HesabPay</b>\n{err}',
+      '✅ <b>تم تأكيد الإيداع عبر حساب باي</b>\n\n<blockquote>💰 المبلغ المُضاف: <b>${usd}</b>\n👛 الرصيد الجديد: <b>${bal}</b></blockquote>\n🧾 معرّف المعاملة: <code>{tx}</code>',
+    bot_hesab_error: '⚠️ <b>تعذّر التحقق من الإيداع عبر حساب باي</b>\n{err}',
     bot_hesab_error_default: 'تعذّر التحقق من الدفعة.',
     bot_pay_order_cancelled: '❌ تم إلغاء طلب الدفع.',
     bot_gateway_not_configured: '⚠️ هذه الخدمة غير متاحة بعد. يُرجى المحاولة لاحقًا.',
     bot_out_of_stock: '⚠️ هذه الخدمة غير متوفرة حاليًا للدولة المختارة.',
 
-    bot_currency_title: '💱 <b>عملة العرض</b>\n\nالحالية: <b>{current}</b>\nسعر الصرف: <code>$1.00 = {rate} أفغاني</code>',
-    bot_cur_afn: 'أفغاني (AFG)',
-    bot_cur_usd: 'دولار أمريكي (USD)',
+    bot_currency_title: '💱 <b>عملة العرض</b>\n\nالحالية: <b>{current}</b>\nسعر الصرف: <code>١ دولار = {rate} أفغاني</code>',
+    bot_cur_afn: 'أفغاني',
+    bot_cur_usd: 'دولار أمريكي',
 
     bot_paysupport:
-      '🛟 <b>دعم المدفوعات في YekTap</b>\n\n• تُضاف مدفوعات <b>نجوم تيليجرام (XTR)</b> إلى محفظتك فورًا.\n• إذا لم يستقبل الرقم الافتراضي رسالة SMS، ألغِ الطلب وسيُعاد المبلغ إلى محفظتك تلقائيًا.\n• لأي مشكلة في الدفع أو لاسترداد النجوم، أرسل إلى المسؤول معرّفك (<code>/id</code>) ومعرّف عملية الدفع.',
+      '🛟 <b>دعم المدفوعات في YekTap</b>\n\n• تُضاف مدفوعات <b>نجوم تيليجرام</b> إلى محفظتك فورًا.\n• إذا لم يستقبل الرقم الافتراضي رسالة نصية، ألغِ الطلب وسيُعاد المبلغ إلى محفظتك تلقائيًا.\n• لأي مشكلة في الدفع أو لاسترداد النجوم، أرسل إلى المسؤول معرّفك (<code>/id</code>) ومعرّف عملية الدفع.',
     bot_paysupport_admin: '👤 <b>معرّف الدعم:</b> <code>{id}</code>',
     bot_terms:
-      '📜 <b>شروط استخدام YekTap</b>\n\n1. تُقدَّم الأرقام الافتراضية فقط للتحقق القانوني لمرة واحدة عبر SMS/OTP.\n2. تتم المدفوعات داخل التطبيق عبر <b>نجوم تيليجرام (XTR)</b> وفق شروط مدفوعات بوتات تيليجرام.\n3. إذا لم يستقبل الرقم المفعَّل أي رسالة، فإن إلغاءه يعيد المبلغ إلى محفظتك في YekTap.\n4. للمساعدة في الدفع أو طلبات الاسترداد استخدم /paysupport.',
+      '📜 <b>شروط استخدام YekTap</b>\n\n١. تُقدَّم الأرقام الافتراضية فقط للتحقق القانوني لمرة واحدة برمز يصل في رسالة نصية.\n٢. تتم المدفوعات داخل التطبيق عبر <b>نجوم تيليجرام</b> وفق شروط مدفوعات بوتات تيليجرام.\n٣. إذا لم يستقبل الرقم المفعَّل أي رسالة، فإن إلغاءه يعيد المبلغ إلى محفظتك في YekTap.\n٤. للمساعدة في الدفع أو طلبات الاسترداد استخدم /paysupport.',
 
     bot_no_countries_found:
       '🔎 <b>لم يتم العثور على دول تطابق</b> <code>{q}</code>\n\nجرّب اسمًا آخر أو اختر من الدول الشائعة أدناه.',
@@ -285,7 +285,7 @@ export default {
     bot_all_services_title: '📚 <b>جميع الخدمات ({n})</b>',
     bot_all_services_hint: 'تصفّح القائمة أدناه أو أرسل <code>/search &lt;الاسم&gt;</code> للتصفية.',
     bot_countries_matching_n: '🌍 <b>الدول المطابقة لـ</b> <code>{q}</code> ({n})',
-    bot_countries_supported: '🌍 <b>الدول المدعومة</b> — أول 25 من {total}',
+    bot_countries_supported: '🌍 <b>الدول المدعومة</b> — أول ٢٥ من {total}',
     bot_countries_hint:
       '<i>أرسل <code>/countries &lt;الاسم&gt;</code> للتصفية، أو استخدم /buy لعرض الأسعار المباشرة حسب الدولة.</i>',
     bot_prices_usage:
@@ -293,7 +293,7 @@ export default {
     bot_usage: '⚠️ <b>الاستخدام:</b> <code>{usage}</code>',
 
     bot_vn_title:
-      '<b>📱 الأرقام الافتراضية</b>\nتحقق فوري عبر SMS/OTP في 198 دولة لأكثر من 600 تطبيق.\n\nكيف تودّ التصفح؟',
+      '<b>📱 الأرقام الافتراضية</b>\nرمز تحقق فوري برسالة نصية في ١٩٨ دولة لأكثر من ٦٠٠ تطبيق.\n\nكيف تودّ التصفح؟',
     bot_all_orders_title: '<b>📦 طلباتي</b>\nاختر القسم:',
     bot_smm_search_prompt:
       '<b>🔎 البحث في خدمات التواصل الاجتماعي</b>\n\nاكتب اسم الخدمة أو الفئة أو رقمها (مثل <code>Telegram Members</code> أو <code>Instagram</code> أو <code>4905</code>):',
@@ -326,11 +326,11 @@ export default {
   },
 
   ru: {
-    bot_id_info: '🆔 <b>Ваш Telegram ID:</b> <code>{id}</code>\n💬 <b>ID чата:</b> <code>{chat}</code>',
+    bot_id_info: '🆔 <b>Ваш идентификатор в Telegram:</b> <code>{id}</code>\n💬 <b>Идентификатор чата:</b> <code>{chat}</code>',
     bot_pending: 'в обработке',
 
     bot_stars_paid_title: '✅ <b>Оплата Telegram Stars получена</b>',
-    bot_stars_paid_line: '⭐ <b>Оплачено:</b> <code>{stars} Stars</code>',
+    bot_stars_paid_line: '⭐ <b>Оплачено:</b> <code>{stars} звёзд</code>',
     bot_credited_line: '💳 <b>Зачислено:</b> <code>+{amt}</code>',
     bot_balance_line: '💰 <b>Баланс кошелька:</b> <code>{bal}</code>',
     bot_order_id_line: '📄 <b>Номер заказа:</b> <code>#{id}</code>',
@@ -349,13 +349,13 @@ export default {
     bot_pay_review_title: '🟡 <b>Платёж передан в поддержку на проверку</b>',
     bot_pay_process_failed: 'Не удалось обработать этот платёж.',
     bot_crypto_need_amount:
-      '⚠️ Отправьте <b>сумму в USD</b> вместе с <b>TxID / номером заказа Binance Pay</b>.\nПример: <code>10 TXID: 0xabc123...</code>',
+      '⚠️ Отправьте <b>сумму в долларах</b> вместе с <b>TxID / номером заказа Binance Pay</b>.\nПример: <code>10 TXID: 0xabc123...</code>',
     bot_crypto_amount_range: '⚠️ Сумма пополнения должна быть от <code>$1.00</code> до <code>$10,000.00</code>.',
     bot_too_many_deposits: '⚠️ У вас уже есть несколько открытых заявок на пополнение. Дождитесь их проверки.',
     bot_deposit_submitted_title: '✅ <b>Заявка на пополнение отправлена</b>',
     bot_deposit_submitted_note: '<i>Мы получили уведомление. Средства поступят на кошелёк сразу после проверки платежа.</i>',
     bot_hesab_verified:
-      '✅ <b>Пополнение через HesabPay подтверждено</b>\n\n<blockquote>💰 Зачислено: <b>${usd}</b>\n👛 Новый баланс: <b>${bal}</b></blockquote>\n🧾 ID транзакции: <code>{tx}</code>',
+      '✅ <b>Пополнение через HesabPay подтверждено</b>\n\n<blockquote>💰 Зачислено: <b>${usd}</b>\n👛 Новый баланс: <b>${bal}</b></blockquote>\n🧾 Номер транзакции: <code>{tx}</code>',
     bot_hesab_error: '⚠️ <b>Не удалось подтвердить платёж HesabPay</b>\n{err}',
     bot_hesab_error_default: 'Платёж не удалось подтвердить.',
     bot_pay_order_cancelled: '❌ Заказ на оплату отменён.',
@@ -367,10 +367,10 @@ export default {
     bot_cur_usd: 'Доллар США (USD)',
 
     bot_paysupport:
-      '🛟 <b>Поддержка по оплате YekTap</b>\n\n• Платежи в <b>Telegram Stars (XTR)</b> зачисляются на кошелёк мгновенно.\n• Если на виртуальный номер не пришло SMS, отмените заказ — сумма автоматически вернётся на кошелёк.\n• По вопросам оплаты или возврата Stars отправьте администратору свой ID (<code>/id</code>) и ID платежа.',
-    bot_paysupport_admin: '👤 <b>ID поддержки:</b> <code>{id}</code>',
+      '🛟 <b>Поддержка по оплате YekTap</b>\n\n• Платежи в <b>Telegram Stars (XTR)</b> зачисляются на кошелёк мгновенно.\n• Если на виртуальный номер не пришло СМС, отмените заказ — сумма автоматически вернётся на кошелёк.\n• По вопросам оплаты или возврата Stars отправьте администратору свой идентификатор (<code>/id</code>) и номер платежа.',
+    bot_paysupport_admin: '👤 <b>Контакт поддержки:</b> <code>{id}</code>',
     bot_terms:
-      '📜 <b>Условия использования YekTap</b>\n\n1. Виртуальные номера предоставляются только для законной одноразовой верификации по SMS/OTP.\n2. Платежи внутри бота проводятся в <b>Telegram Stars (XTR)</b> в соответствии с условиями платежей ботов Telegram.\n3. Если на активированный номер не пришло SMS, при отмене сумма возвращается на ваш кошелёк YekTap.\n4. По вопросам оплаты и возвратов используйте /paysupport.',
+      '📜 <b>Условия использования YekTap</b>\n\n1. Виртуальные номера предоставляются только для законной одноразовой верификации по СМС.\n2. Платежи внутри бота проводятся в <b>Telegram Stars (XTR)</b> в соответствии с условиями платежей ботов Telegram.\n3. Если на активированный номер не пришло СМС, при отмене сумма возвращается на ваш кошелёк YekTap.\n4. По вопросам оплаты и возвратов используйте /paysupport.',
 
     bot_no_countries_found:
       '🔎 <b>Страны по запросу</b> <code>{q}</code> <b>не найдены</b>\n\nПопробуйте другое название или выберите популярную страну ниже.',
@@ -397,10 +397,10 @@ export default {
     bot_usage: '⚠️ <b>Использование:</b> <code>{usage}</code>',
 
     bot_vn_title:
-      '<b>📱 Виртуальные номера</b>\nМгновенная SMS/OTP-верификация в 198 странах для 600+ приложений.\n\nКак будем выбирать?',
+      '<b>📱 Виртуальные номера</b>\nМгновенная верификация по СМС в 198 странах для 600+ приложений.\n\nКак будем выбирать?',
     bot_all_orders_title: '<b>📦 Мои заказы</b>\nВыберите раздел:',
     bot_smm_search_prompt:
-      '<b>🔎 Поиск услуг для соцсетей</b>\n\nВведите название услуги, категорию или ID (например, <code>Telegram Members</code>, <code>Instagram</code> или <code>4905</code>):',
+      '<b>🔎 Поиск услуг для соцсетей</b>\n\nВведите название услуги, категорию или номер (например, <code>Telegram Members</code>, <code>Instagram</code> или <code>4905</code>):',
     bot_invalid_email: '⚠️ Отправьте корректный адрес эл. почты (например, <code>name@gmail.com</code>).',
     bot_invalid_link: '⚠️ Отправьте корректную ссылку или имя пользователя.',
     bot_points_amount: '{n} балл.',
@@ -434,7 +434,7 @@ export default {
     bot_pending: 'beklemede',
 
     bot_stars_paid_title: '✅ <b>Telegram Stars ödemesi alındı</b>',
-    bot_stars_paid_line: '⭐ <b>Ödenen:</b> <code>{stars} Stars</code>',
+    bot_stars_paid_line: '⭐ <b>Ödenen:</b> <code>{stars} Yıldız</code>',
     bot_credited_line: '💳 <b>Yüklenen:</b> <code>+{amt}</code>',
     bot_balance_line: '💰 <b>Cüzdan bakiyesi:</b> <code>{bal}</code>',
     bot_order_id_line: '📄 <b>Sipariş no:</b> <code>#{id}</code>',
@@ -504,7 +504,7 @@ export default {
       '<b>📱 Sanal Numaralar</b>\n198 ülkede 600+ uygulama için anında SMS/OTP doğrulaması.\n\nNasıl göz atmak istersiniz?',
     bot_all_orders_title: '<b>📦 Siparişlerim</b>\nBir kategori seçin:',
     bot_smm_search_prompt:
-      '<b>🔎 Sosyal medya hizmeti ara</b>\n\nHizmet adı, kategori veya ID yazın (ör. <code>Telegram Members</code>, <code>Instagram</code> veya <code>4905</code>):',
+      '<b>🔎 Sosyal medya hizmeti ara</b>\n\nHizmet adı, kategori veya hizmet numarası yazın (ör. <code>Telegram Members</code>, <code>Instagram</code> veya <code>4905</code>):',
     bot_invalid_email: '⚠️ Lütfen geçerli bir e-posta adresi gönderin (ör. <code>name@gmail.com</code>).',
     bot_invalid_link: '⚠️ Lütfen geçerli bir bağlantı veya kullanıcı adı gönderin.',
     bot_points_amount: '{n} puan',

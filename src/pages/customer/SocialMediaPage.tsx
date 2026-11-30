@@ -462,7 +462,8 @@ export function SocialMediaPage() {
                 setCategoryEn(v);
                 setPage(0);
               }}
-              menuWidth={260}
+              menuWidth={300}
+              title={L(lang, { fa: 'انتخاب دسته‌بندی', en: 'Choose a category', ar: 'اختر الفئة', ru: 'Выберите категорию', tr: 'Kategori seç' })}
               options={[
                 { value: '', label: tr(lang, 'all_categories') },
                 ...(catalog?.categories || []).map((c) => ({

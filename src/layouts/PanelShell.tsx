@@ -3,7 +3,6 @@ import { useStore } from '../state/store';
 import { tr, L, LANGUAGES, formatMoneyCents, fmtNum } from '../i18n';
 import type { LangCode } from '../types';
 import {
-  BoltIcon,
   HomeIcon,
   MegaphoneIcon,
   PhoneIcon,
@@ -21,6 +20,7 @@ import {
 import { NotificationsPopover } from '../components/NotificationsPopover';
 import { haptic } from '../telegram';
 import { Select } from '../components/Select';
+import appIcon from '../../assets/yektap-icon-512.png';
 
 export function PanelShell({ children }: { children: ComponentChildren }) {
   const {
@@ -92,9 +92,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
     <div class="panel-shell">
       <aside class="panel-sidebar">
         <button type="button" class="sidebar-brand" onClick={() => navigate('/')}>
-          <span class="brand-mark">
-            <BoltIcon size={20} />
-          </span>
+          <img class="brand-mark" src={appIcon} alt="" width={38} height={38} />
           <span>
             <span class="brand-title">{tr(lang, 'brand')}</span>
             <span class="brand-sub">{tr(lang, 'brand_sub')}</span>
@@ -153,9 +151,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
             aria-label={tr(lang, 'brand')}
             onClick={() => go('/panel')}
           >
-            <span class="brand-mark">
-              <BoltIcon size={18} />
-            </span>
+            <img class="brand-mark" src={appIcon} alt="" width={38} height={38} />
           </button>
 
           <button type="button" class="cmd-trigger" onClick={openSearch} aria-label={tr(lang, 'search_ph')} aria-haspopup="dialog">

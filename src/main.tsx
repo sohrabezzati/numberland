@@ -9,6 +9,9 @@ import './styles/customer.css';
 import './styles/commerce.css';
 import './styles/admin.css';
 import { App } from './App';
+import { installMouseHScroll } from './hooks/mouseHScroll';
+
+installMouseHScroll();
 
 render(<App />, document.getElementById('app')!);
 

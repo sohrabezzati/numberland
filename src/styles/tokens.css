@@ -17,10 +17,10 @@ html[data-theme='light'] {
 
   --canvas: #f6f9fc;
   --surface: #ffffff;
-  --surface-2: #eef4f9;
-  --surface-hover: #e5eef6;
+  --surface-2: #f2f7fa;
+  --surface-hover: #e9f1f6;
   --surface-elevated: #ffffff;
-  --hairline: #e2eaf1;
+  --hairline: #e3ecf1;
   --hairline-strong: #cdd9e5;
   --ink: #0b141d;
   --ink-2: #3b4e5e;
@@ -53,9 +53,32 @@ html[data-theme='light'] {
   --shadow-md: 0 14px 36px rgba(11, 20, 29, 0.08);
   --shadow-lg: 0 24px 60px rgba(11, 20, 29, 0.16), 0 2px 6px rgba(11, 20, 29, 0.05);
   --shadow-popover: 0 16px 40px rgba(11, 20, 29, 0.14), 0 0 0 1px rgba(11, 20, 29, 0.04);
-  --radius-sm: 11px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
+
+  /*
+   * Design language — identical to the landing page, which reads these same tokens.
+   * Card: white edge, soft gradient, 3px base line. Tray: frosted container for grouped actions.
+   * Ink button: the landing's primary CTA.
+   */
+  --card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(242, 248, 251, 0.88));
+  --card-edge: #fff;
+  --card-base: #d3e5ef;
+  --shadow-card: 0 18px 32px rgba(79, 124, 142, 0.07), 0 3px 0 var(--card-base), 0 4px 2px rgba(170, 200, 213, 0.12);
+  --shadow-card-hover: 0 24px 40px rgba(79, 124, 142, 0.11), 0 3px 0 #c2dbe9, 0 4px 2px rgba(170, 200, 213, 0.16);
+  --tray-bg: rgba(255, 255, 255, 0.62);
+  --tray-edge: #fff;
+  --shadow-tray: 0 16px 40px rgba(48, 95, 117, 0.07), 0 2px 5px #fff;
+  --control-bg: rgba(255, 255, 255, 0.6);
+  --ink-solid: #0b141d;
+  --ink-solid-hover: #19384d;
+  --ink-solid-text: #fff;
+  --ink-solid-base: #000;
+  --wash:
+    radial-gradient(38% 42% at 50% 6%, #cceefd 0%, transparent 100%),
+    radial-gradient(45% 32% at 0% 62%, #e0f3fc, transparent),
+    radial-gradient(45% 32% at 100% 60%, #e1f4fe, transparent);
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
 }
 
 html[data-theme='dark'] {
@@ -98,6 +121,24 @@ html[data-theme='dark'] {
   --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.44);
   --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(148, 163, 184, 0.1);
   --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(148, 163, 184, 0.12);
+
+  --card-bg: linear-gradient(135deg, rgba(22, 32, 51, 0.96), rgba(17, 24, 39, 0.92));
+  --card-edge: rgba(148, 163, 184, 0.14);
+  --card-base: rgba(2, 6, 23, 0.9);
+  --shadow-card: 0 18px 32px rgba(0, 0, 0, 0.3), 0 3px 0 var(--card-base);
+  --shadow-card-hover: 0 24px 40px rgba(0, 0, 0, 0.4), 0 3px 0 rgba(2, 6, 23, 0.95);
+  --tray-bg: rgba(17, 24, 39, 0.7);
+  --tray-edge: rgba(148, 163, 184, 0.16);
+  --shadow-tray: 0 16px 40px rgba(0, 0, 0, 0.35);
+  --control-bg: transparent;
+  --ink-solid: #fff;
+  --ink-solid-hover: #e2e8f0;
+  --ink-solid-text: #0b141d;
+  --ink-solid-base: #94a3b8;
+  --wash:
+    radial-gradient(38% 42% at 50% 6%, rgba(56, 189, 248, 0.16) 0%, transparent 100%),
+    radial-gradient(45% 32% at 0% 62%, rgba(56, 189, 248, 0.06), transparent),
+    radial-gradient(45% 32% at 100% 60%, rgba(56, 189, 248, 0.06), transparent);
 }
 
 /*
@@ -106,6 +147,9 @@ html[data-theme='dark'] {
  * palette (the SDK exposes --tg-theme-* on <html>); ink stays ours so contrast remains AA.
  */
 html.tg-native[data-theme='light'] {
+  --card-bg: var(--surface);
+  --card-edge: var(--surface);
+  --card-base: color-mix(in srgb, var(--canvas) 82%, #000);
   --canvas: var(--tg-theme-secondary-bg-color, #f6f9fc);
   --surface: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
   --surface-elevated: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
@@ -116,6 +160,7 @@ html.tg-native[data-theme='dark'] {
   --surface-elevated: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #162033));
   --surface-2: color-mix(in srgb, var(--surface) 88%, #ffffff);
   --surface-hover: color-mix(in srgb, var(--surface) 80%, #ffffff);
+  --card-bg: var(--surface);
 }
 
 /* Theme-independent scales. */
@@ -147,7 +192,7 @@ html.tg-native[data-theme='dark'] {
 
   /* Radius. */
   --radius-xs: 8px;
-  --radius-xl: 28px;
+  --radius-xl: 32px;
   --radius-pill: 999px;
 
   /* Type scale. */
@@ -165,7 +210,7 @@ html.tg-native[data-theme='dark'] {
   --fw-medium: 600;
   --fw-semibold: 700;
   --fw-bold: 800;
-  --fw-black: 900;
+  --fw-black: 800; /* Plus Jakarta Sans ships 800 max; RTL (Vazirmatn) gets a real 900 below */
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
   /* Motion. */
@@ -199,6 +244,8 @@ html, body {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
+
+html[dir='rtl'] { --fw-black: 900; }
 
 html[dir='rtl'], html[dir='rtl'] body {
   font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;

@@ -208,7 +208,7 @@ export function OrdersPage() {
             {L(lang, {
               fa: 'همه سفارش‌هایت یک‌جا؛ کد پیامک‌ها به‌صورت زنده می‌رسند.',
               en: 'All your orders in one place — SMS codes arrive live.',
-              ar: 'كل طلباتك في مكان واحد، ورموز SMS تصل مباشرةً.',
+              ar: 'كل طلباتك في مكان واحد، ورموز الرسائل النصية تصل مباشرةً.',
               ru: 'Все заказы в одном месте — SMS-коды приходят в реальном времени.',
               tr: 'Tüm siparişlerin tek yerde; SMS kodları anında gelir.',
             })}

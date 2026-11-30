@@ -494,7 +494,7 @@ export async function runCountryServicesAction({
     (safePage + 1) * COUNTRIES_PAGE_SIZE
   );
 
-  const countryLabel = escapeHtml(findCountryName(countryId));
+  const countryLabel = escapeHtml(findCountryName(countryId, lang));
   const lines = [
     t(lang, 'step2_service'),
     t(lang, 'country_label', { country: countryLabel }),
@@ -674,7 +674,7 @@ export async function runPricesAction(chatId, serviceCode, countryId, editMessag
         t(lang, 'act_price_unavailable_title'),
         '',
         t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
-        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId, lang)) }),
         t(lang, 'act_reason_line', { reason: escapeHtml(res.error || t(lang, 'act_no_stock')) }),
       ].join('\n');
       await sendHtml(chatId, msg, buildMainMenuKeyboard(false, null, lang));
@@ -688,7 +688,7 @@ export async function runPricesAction(chatId, serviceCode, countryId, editMessag
       '<blockquote>' +
         [
           t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
-          t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+          t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId, lang)) }),
           t(lang, 'price_label', { price: escapeHtml(formatPrice(retailPrice)) }),
           t(lang, 'act_stock_line', { n: escapeHtml(live.phones) }),
         ].join('\n') +
@@ -754,7 +754,7 @@ async function runBuyNumberActionUnlocked({
       t(lang, 'act_unavailable_title'),
       '',
       t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
-      t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+      t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId, lang)) }),
       '',
       t(lang, 'act_unavailable_hint'),
     ].join('\n');
@@ -813,7 +813,7 @@ async function runBuyNumberActionUnlocked({
         t(lang, 'act_points_low_title'),
         '',
         t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
-        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId, lang)) }),
         '',
         '<blockquote>' +
           [
@@ -854,7 +854,7 @@ async function runBuyNumberActionUnlocked({
         t(lang, 'insufficient_title'),
         '',
         t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
-        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId, lang)) }),
         '',
         '<blockquote>' +
           [
@@ -980,9 +980,9 @@ async function runBuyNumberActionUnlocked({
         paidLine,
         t(lang, 'act_id_label', { id: escapeHtml(res.activationId) }),
         t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
-        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId, lang)) }),
         '',
-        `<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(countryId)) })}</blockquote>`,
+        `<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(countryId, lang)) })}</blockquote>`,
         '',
         t(lang, 'waiting_sms_hint'),
       ].join('\n');
@@ -1015,7 +1015,7 @@ async function runBuyNumberActionUnlocked({
       t(lang, 'act_buy_failed_title'),
       '',
       t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
-      t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+      t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId, lang)) }),
       t(lang, 'act_reason_line', { reason: escapeHtml(res.error || t(lang, 'act_provider_error')) }),
       '',
       refundNote,

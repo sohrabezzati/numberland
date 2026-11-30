@@ -13,6 +13,14 @@ export const db = new DatabaseSync(dbPath);
 const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 db.exec(schemaSql);
 
+// Additive migrations for databases created before a column existed.
+function addColumnIfMissing(table: string, column: string, ddl: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+}
+addColumnIfMissing('users', 'google_sub', 'google_sub TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub)');
+
 export function runInTx<T>(fn: () => T): T {
   db.exec('BEGIN IMMEDIATE');
   try {

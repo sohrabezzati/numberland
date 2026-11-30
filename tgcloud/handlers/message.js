@@ -35,6 +35,7 @@ import {
   POPULAR_COUNTRIES,
   searchServices,
   searchCountries,
+  localCountryName,
 } from '../lib/catalog.js';
 import {
   escapeHtml,
@@ -79,6 +80,15 @@ import {
   runSmmCheckoutAction,
   runSmmOrdersListAction,
 } from '../lib/smm_actions.js';
+
+/** Persian/Arabic users type ۱۰ / ١٠ (and ٫ ٬ separators); amounts and quantities are parsed as ASCII. */
+function asciiDigits(str) {
+  return String(str || '')
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/٫/g, '.')
+    .replace(/٬/g, ',');
+}
 
 export default async function (message) {
   if (!message) return;
@@ -262,7 +272,7 @@ export default async function (message) {
 
     // Step 1 of Top-Up: user entered desired USD amount
     if (uiState && uiState.mode === 'await_topup_amount') {
-      const cleaned = rawText.replace(/[$,\s]/g, '');
+      const cleaned = asciiDigits(rawText).replace(/[$,\s]/g, '');
       const amountUsd = Number(cleaned);
       const amountCents = usdToCents(amountUsd);
       if (!Number.isFinite(amountUsd) || amountCents < 100 || amountCents > 1000000) {
@@ -353,7 +363,7 @@ export default async function (message) {
     }
 
     if (uiState && uiState.mode === 'deposit_crypto') {
-      const amountMatch = rawText.match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
+      const amountMatch = asciiDigits(rawText).match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
       if (!amountMatch) {
         await sendHtml(chatId, t(lang, 'bot_crypto_need_amount'));
         return;
@@ -461,7 +471,7 @@ export default async function (message) {
     }
 
     if (uiState && uiState.mode === 'smm_await_qty' && uiState.serviceId && uiState.link) {
-      const qty = Math.round(Number(rawText.replace(/[,\s]/g, '')));
+      const qty = Math.round(Number(asciiDigits(rawText).replace(/[,\s]/g, '')));
       await runSmmCheckoutAction({
         chatId,
         userId,
@@ -801,7 +811,7 @@ export default async function (message) {
         '',
         t(lang, 'bot_search_countries_hdr'),
         ...matchedCountries.map(
-          (c) => `• ${c.flag} <b>${escapeHtml(c.name)}</b> — ID: <code>${escapeHtml(c.id)}</code>`
+          (c) => `• ${c.flag} <b>${escapeHtml(localCountryName(c, lang))}</b> — ID: <code>${escapeHtml(c.id)}</code>`
         )
       );
     }
@@ -847,7 +857,7 @@ export default async function (message) {
         : t(lang, 'bot_countries_supported', { total: ALL_COUNTRIES.length }),
       '',
       ...matches.map(
-        (c) => `${c.flag} <b>${escapeHtml(c.name)}</b> — ID: <code>${escapeHtml(c.id)}</code>`
+        (c) => `${c.flag} <b>${escapeHtml(localCountryName(c, lang))}</b> — ID: <code>${escapeHtml(c.id)}</code>`
       ),
       '',
       t(lang, 'bot_countries_hint'),

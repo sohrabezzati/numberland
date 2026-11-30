@@ -20,6 +20,13 @@ export const SMM_PLATFORMS = [
   { id: 'other', labelEn: 'Other', labelFa: 'سایر', emoji: '🌐' },
 ];
 
+/** Customers must never see the supplier's brand: strip it from synced category/service names. */
+export function hideSupplierName(text) {
+  if (text == null) return text;
+  const out = String(text).replace(/\s*\bpro\s?smm\b\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
+  return out || text;
+}
+
 export function detectSmmPlatform(categoryEn = '', nameEn = '', categoryFa = '') {
   const hay = `${categoryEn} ${nameEn} ${categoryFa}`.toLowerCase();
   if (hay.includes('telegram') || hay.includes('تلگرام')) return 'telegram';
@@ -393,6 +400,10 @@ export async function syncSmmCatalog({ force = false } = {}) {
         updatedAt: now,
       });
     }
+  }
+
+  for (const r of rowsToUpsert) {
+    for (const k of ['categoryEn', 'categoryFa', 'nameEn', 'nameFa']) r[k] = hideSupplierName(r[k]);
   }
 
   if (rowsToUpsert.length === 0) {

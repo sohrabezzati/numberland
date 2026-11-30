@@ -51,7 +51,7 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     vn_title: 'شماره مجازی',
     vn_sub: 'هر اپ را در چند ثانیه تایید کن؛ قیمت و موجودی زنده در ۱۹۸ کشور.',
     digital_title: 'حساب‌های دیجیتال',
-    digital_sub: 'اشتراک هوش مصنوعی، VPN، ابزار طراحی، استریم و نرم‌افزارهای کاری — با تحویل آنی.',
+    digital_sub: 'اشتراک هوش مصنوعی، وی‌پی‌ان، ابزار طراحی، استریم و نرم‌افزارهای کاری — با تحویل فوری.',
     tab_order: 'سفارش جدید',
     tab_orders: 'سفارش‌های من',
     tab_manual: 'خرید دستی',
@@ -173,7 +173,7 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     vn_title: 'أرقام افتراضية',
     vn_sub: 'فعِّل أي تطبيق خلال ثوانٍ — أسعار ومخزون محدّث في 198 دولة.',
     digital_title: 'الحسابات الرقمية',
-    digital_sub: 'حسابات الذكاء الاصطناعي وVPN والتصميم والبث والإنتاجية — تسليم فوري.',
+    digital_sub: 'حسابات الذكاء الاصطناعي وخدمات في بي إن والتصميم والبث والإنتاجية — تسليم فوري.',
     tab_order: 'طلب جديد',
     tab_orders: 'طلباتي',
     tab_manual: 'شراء يدوي',
@@ -470,4 +470,52 @@ export function localizeError(err: unknown, lang: LangCode): LocalizedFeedback {
   // Unknown codes: server text is English and safe to show for en; otherwise a localized generic.
   if (raw && (lang === 'en' || !code)) return { message: raw };
   return { message: GENERIC_ERROR[lang] ?? GENERIC_ERROR.en };
+}
+
+/** Country name in the UI language, derived from the flag emoji (🇺🇸 → "US"); falls back to the provider's name. */
+const regionNameCache = new Map<string, Intl.DisplayNames | null>();
+export function countryName(flag: string | undefined, fallback: string, lang: LangCode): string {
+  const cps = [...String(flag || '')].map((c) => c.codePointAt(0) || 0);
+  if (cps.length !== 2 || cps.some((c) => c < 0x1f1e6 || c > 0x1f1ff)) return fallback;
+  const iso = String.fromCharCode(...cps.map((c) => c - 0x1f1e6 + 65));
+  if (!regionNameCache.has(lang)) {
+    try {
+      regionNameCache.set(lang, new Intl.DisplayNames([lang], { type: 'region' }));
+    } catch {
+      regionNameCache.set(lang, null);
+    }
+  }
+  const name = regionNameCache.get(lang)?.of(iso);
+  return name && name !== iso ? name : fallback;
+}
+
+/** Persian/Arabic names for the most-used apps; every other app keeps its brand spelling. */
+const APP_NAMES: Record<string, { fa: string; ar: string }> = {
+  telegram: { fa: 'تلگرام', ar: 'تيليجرام' },
+  whatsapp: { fa: 'واتساپ', ar: 'واتساب' },
+  google: { fa: 'گوگل', ar: 'جوجل' },
+  chatgpt: { fa: 'چت‌جی‌پی‌تی', ar: 'تشات جي بي تي' },
+  openai: { fa: 'اوپن‌ای‌آی', ar: 'أوبن إيه آي' },
+  instagram: { fa: 'اینستاگرام', ar: 'إنستغرام' },
+  'x (twitter)': { fa: 'ایکس (توییتر)', ar: 'إكس (تويتر)' },
+  twitter: { fa: 'توییتر', ar: 'تويتر' },
+  facebook: { fa: 'فیسبوک', ar: 'فيسبوك' },
+  discord: { fa: 'دیسکورد', ar: 'ديسكورد' },
+  microsoft: { fa: 'مایکروسافت', ar: 'مايكروسوفت' },
+  tiktok: { fa: 'تیک‌تاک', ar: 'تيك توك' },
+  amazon: { fa: 'آمازون', ar: 'أمازون' },
+  paypal: { fa: 'پی‌پال', ar: 'باي بال' },
+  snapchat: { fa: 'اسنپ‌چت', ar: 'سناب شات' },
+  youtube: { fa: 'یوتیوب', ar: 'يوتيوب' },
+  viber: { fa: 'وایبر', ar: 'فايبر' },
+  imo: { fa: 'ایمو', ar: 'إيمو' },
+  signal: { fa: 'سیگنال', ar: 'سيجنال' },
+  apple: { fa: 'اپل', ar: 'آبل' },
+  netflix: { fa: 'نتفلیکس', ar: 'نتفليكس' },
+  linkedin: { fa: 'لینکدین', ar: 'لينكدإن' },
+  binance: { fa: 'بایننس', ar: 'باينانس' },
+};
+export function appName(name: string, lang: LangCode): string {
+  if (lang !== 'fa' && lang !== 'ar') return name;
+  return APP_NAMES[name.trim().toLowerCase()]?.[lang] ?? name;
 }
