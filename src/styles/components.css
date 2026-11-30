@@ -631,6 +631,7 @@ html[dir='rtl'] .micro-label { letter-spacing: 0; text-transform: none; }
   padding: 6px;
   list-style: none;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   border-radius: 14px;
   background: var(--surface-elevated);
@@ -748,6 +749,7 @@ html[dir='rtl'] .ui-select-sheet-head { padding: 8px 20px 10px 16px; }
   padding: 4px 10px;
   list-style: none;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }

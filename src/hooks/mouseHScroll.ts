@@ -6,30 +6,27 @@
  *  - Wheel: over a horizontally scrollable element, vertical wheel movement scrolls it sideways until it
  *    reaches its end; then the page scrolls as usual (no scroll trap).
  *  - Drag: press and drag with the mouse to pan the list; a drag never triggers the click underneath.
- * Works in RTL (Chromium/WebKit report negative scrollLeft there).
+ * Engine-independent: works with every RTL scrollLeft model (Chromium, WebKit/Telegram macOS, WebView2).
  */
 
-function canScrollX(el: HTMLElement): boolean {
-  if (el.scrollWidth <= el.clientWidth + 1) return false;
-  const ox = getComputedStyle(el).overflowX;
-  return ox === 'auto' || ox === 'scroll';
-}
+const scrolls = (v: string) => v === 'auto' || v === 'scroll';
 
-/** Nearest ancestor (inclusive) that scrolls horizontally, stopping at sheets/menus that scroll vertically. */
+/**
+ * Nearest ancestor (inclusive) that is a *horizontal* list. A vertical scroller met first wins: CSS turns
+ * `overflow-x` into `auto` whenever `overflow-y` is set, so vertical lists often report a sliver of
+ * horizontal overflow — those must keep native vertical wheel scrolling.
+ */
 function findHScroller(target: EventTarget | null): HTMLElement | null {
   let el = target instanceof Element ? (target as HTMLElement) : null;
-  while (el && el !== document.body) {
-    if (canScrollX(el)) return el;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const cs = getComputedStyle(el);
+    // Has room to scroll vertically → a vertical list: leave the wheel to the browser.
+    if (scrolls(cs.overflowY) && el.scrollHeight > el.clientHeight + 2) return null;
+    // Overflows only sideways → a horizontal list (chip row, tab strip, wide table).
+    if (scrolls(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return el;
     el = el.parentElement;
   }
   return null;
-}
-
-/** Room left to scroll toward the visual end (+1) or start (-1) of the reading direction. */
-function hasRoom(el: HTMLElement, dir: 1 | -1): boolean {
-  const max = el.scrollWidth - el.clientWidth;
-  const pos = Math.abs(el.scrollLeft); // RTL: 0 … -max
-  return dir > 0 ? pos < max - 1 : pos > 1;
 }
 
 let installed = false;
@@ -46,12 +43,14 @@ export function installMouseHScroll() {
       if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
       const el = findHScroller(e.target);
       if (!el) return;
-      const dir: 1 | -1 = e.deltaY > 0 ? 1 : -1;
-      if (!hasRoom(el, dir)) return; // at the end → let the page scroll
-      e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? el.clientWidth : 1;
+      // Wheel down = toward the end of the reading direction: right in LTR, left in RTL. Moving left always
+      // lowers scrollLeft in every engine's RTL model, so the sign is engine-independent.
       const rtl = getComputedStyle(el).direction === 'rtl';
-      el.scrollBy({ left: e.deltaY * unit * (rtl ? -1 : 1), behavior: 'auto' });
+      const before = el.scrollLeft;
+      el.scrollLeft = before + e.deltaY * unit * (rtl ? -1 : 1);
+      // Moved → we handled it. Didn't move (list at its end) → let the page/sheet scroll natively.
+      if (el.scrollLeft !== before) e.preventDefault();
     },
     { passive: false },
   );
@@ -83,16 +82,22 @@ export function installMouseHScroll() {
     const { el, moved } = drag;
     drag = null;
     el.classList.remove('is-dragging');
-    if (moved) {
-      // Swallow the click that follows a drag so a chip isn't selected by accident.
-      const stop = (ev: Event) => {
-        ev.stopPropagation();
-        ev.preventDefault();
-      };
-      window.addEventListener('click', stop, { capture: true, once: true });
-      window.setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
-    }
+    if (moved) suppressClickUntil = performance.now() + 400;
   };
+  // Swallow the click that follows a drag so a chip isn't selected by accident. A time window (not a
+  // one-shot timer) works whether the engine fires that click in the same task or a later one.
+  let suppressClickUntil = 0;
+  window.addEventListener(
+    'click',
+    (e) => {
+      if (performance.now() < suppressClickUntil) {
+        suppressClickUntil = 0;
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+    { capture: true },
+  );
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
 }

@@ -51,6 +51,7 @@ body.scroll-locked .sheet-panel {
 }
 .sheet-panel > :not(.sheet-head):not(.sheet-grabber):not(.sheet-foot) {
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
