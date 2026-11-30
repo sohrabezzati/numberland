@@ -2,7 +2,7 @@
 node_modules/
 
 # Self-hosted runtime data & env
-data/
+/data/
 .env
 
 # Editor local history & build output (rebuilt by `npm run deploy`)
