@@ -4,6 +4,10 @@ import './styles/layout.css';
 import './styles/landing.css';
 import './styles/panels.css';
 import './styles/miniapp.css';
+import './styles/components.css';
+import './styles/customer.css';
+import './styles/commerce.css';
+import './styles/admin.css';
 import { App } from './App';
 
 render(<App />, document.getElementById('app')!);

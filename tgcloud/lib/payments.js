@@ -57,10 +57,7 @@ export function buildPaymentMethodsKeyboard({
     if (walletBalanceCents >= amountCents) {
       rows.push([
         {
-          text:
-            lang === 'fa'
-              ? `پرداخت از کیف پول ($${usd})`
-              : `Pay from Wallet ($${usd})`,
+          text: t(lang, 'pay_btn_wallet', { usd }),
           callback_data: `buy:${serviceCode}:${countryId}`,
         },
       ]);
@@ -68,10 +65,7 @@ export function buildPaymentMethodsKeyboard({
       const shortUsd = ((amountCents - walletBalanceCents) / 100).toFixed(2);
       rows.push([
         {
-          text:
-            lang === 'fa'
-              ? `کیف پول — کسری $${shortUsd}`
-              : `Wallet — short $${shortUsd}`,
+          text: t(lang, 'pay_btn_wallet_short', { usd: shortUsd }),
           callback_data: 'noop',
         },
       ]);
@@ -83,20 +77,14 @@ export function buildPaymentMethodsKeyboard({
     if (ptsBal >= requiredPoints) {
       rows.push([
         {
-          text:
-            lang === 'fa'
-              ? `پرداخت با امتیاز (${requiredPoints.toLocaleString()} امتیاز)`
-              : `Pay with Points (${requiredPoints.toLocaleString()} pts)`,
+          text: t(lang, 'pay_btn_points', { pts: requiredPoints.toLocaleString() }),
           callback_data: `buyp:${serviceCode}:${countryId}`,
         },
       ]);
     } else {
       rows.push([
         {
-          text:
-            lang === 'fa'
-              ? `امتیاز (${ptsBal}/${requiredPoints}) · کسب امتیاز`
-              : `Points (${ptsBal}/${requiredPoints} pts) · Earn More`,
+          text: t(lang, 'pay_btn_points_earn', { have: ptsBal, need: requiredPoints }),
           callback_data: 'menu:referral',
         },
       ]);
@@ -109,16 +97,16 @@ export function buildPaymentMethodsKeyboard({
       ? `paysvc:${method}:${serviceCode}:${countryId}:${amountCents}`
       : `paytop:${method}:${amountCents}`;
 
-  rows.push([{ text: `Telegram Stars · ${stars} Stars`, callback_data: mkCb('stars') }]);
-  rows.push([{ text: 'Binance Pay', callback_data: mkCb('binance') }]);
+  rows.push([{ text: t(lang, 'pay_btn_stars', { stars }), callback_data: mkCb('stars') }]);
+  rows.push([{ text: '🟡 Binance Pay', callback_data: mkCb('binance') }]);
   rows.push([
-    { text: 'USDT (BEP20)', callback_data: mkCb('usdt_bep20') },
-    { text: 'USDC (BEP20)', callback_data: mkCb('usdc_bep20') },
+    { text: '🟢 USDT (BEP20)', callback_data: mkCb('usdt_bep20') },
+    { text: '🔵 USDC (BEP20)', callback_data: mkCb('usdc_bep20') },
   ]);
 
   rows.push([
     {
-      text: lang === 'fa' ? '‹ بازگشت' : '‹ Back',
+      text: t(lang, 'pay_btn_back'),
       callback_data: isServiceCheckout ? `pickctry:${countryId}` : 'menu:wallet',
     },
   ]);
@@ -139,11 +127,11 @@ export function buildTopUpAmountKeyboard(lang = 'en') {
   }
   rows.push([
     {
-      text: lang === 'fa' ? '‹ کیف پول' : '‹ Wallet',
+      text: t(lang, 'pay_btn_wallet_back'),
       callback_data: 'menu:wallet',
     },
     {
-      text: lang === 'fa' ? '‹ منوی اصلی' : '‹ Main Menu',
+      text: t(lang, 'pay_btn_main_menu'),
       callback_data: 'menu:main',
     },
   ]);
@@ -155,28 +143,24 @@ export function formatPaymentOrderMessage({ deposit, address, lang = 'en' }) {
   const amountStr = (deposit.amountCents / 100).toFixed(2);
   const serviceLine =
     deposit.targetService && deposit.targetCountry
-      ? `📦 <b>${lang === 'fa' ? 'سرویس' : 'Service'}:</b> ${escapeHtml(
-          findServiceName(deposit.targetService)
-        )} (${escapeHtml(findCountryName(deposit.targetCountry))})`
+      ? t(lang, 'pay_service_line', {
+          service: escapeHtml(findServiceName(deposit.targetService)),
+          country: escapeHtml(findCountryName(deposit.targetCountry)),
+        })
       : null;
 
   if (deposit.method === 'binance') {
     const lines = [
       `💳 <b>${meta.title}</b>`,
       '',
-      `📄 <b>Order ID:</b> <code>#${deposit.id}</code>`,
-      `💰 <b>Amount:</b> <code>${amountStr} USD</code>`,
+      t(lang, 'pay_order_id', { id: deposit.id }),
+      t(lang, 'pay_amount', { amount: amountStr, cur: 'USD' }),
       ...(serviceLine ? [serviceLine] : []),
       '',
-      lang === 'fa'
-        ? 'مبلغ را به این شناسه بایننس پی (UID) ارسال کنید:'
-        : 'Send payment to this Binance Pay ID (UID):',
-      '',
+      t(lang, 'pay_binance_send_to'),
       `<code>${escapeHtml(address)}</code>`,
       '',
-      lang === 'fa'
-        ? 'پس از ارسال پرداخت، <b>Binance Pay Order ID</b> خود را در همین چت ارسال کنید تا به صورت خودکار بررسی و تایید شود.'
-        : 'After sending payment, paste your <b>Binance Pay Order ID</b> in this chat. It will be verified automatically.',
+      t(lang, 'pay_binance_steps', { amount: amountStr }),
     ];
     return lines.join('\n');
   }
@@ -187,37 +171,18 @@ export function formatPaymentOrderMessage({ deposit, address, lang = 'en' }) {
   const lines = [
     `💳 <b>${meta.title}</b>`,
     '',
-    `📄 <b>Order ID:</b> <code>#${deposit.id}</code>`,
-    `💰 <b>Amount:</b> <code>${amountStr} ${meta.currency}</code>`,
+    t(lang, 'pay_order_id', { id: deposit.id }),
+    t(lang, 'pay_amount', { amount: amountStr, cur: meta.currency }),
     ...(serviceLine ? [serviceLine] : []),
+    t(lang, 'pay_deadline', { min: meta.sessionMinutes || 10, time: kabulDeadline }),
     '',
-    lang === 'fa'
-      ? `⏱ مهلت پرداخت: ۱۰ دقیقه. ارسال قبل از: <b>${kabulDeadline} (به وقت کابل)</b>.`
-      : `Payment session: 10 minutes. Send before: <b>${kabulDeadline} (Kabul time)</b>.`,
-    lang === 'fa'
-      ? 'پس از پایان مهلت، پرداخت نکنید. اگر قبلاً ارسال کرده‌اید، TxID را بفرستید تا پشتیبانی بررسی کند.'
-      : 'After expiry, do not send payment. If you already sent it, submit its TxID; late transfers need support review.',
-    lang === 'fa'
-      ? 'لطفاً دقیقاً همین مبلغ را با تمام ارقام اعشار ارسال کنید (برای این سفارش رزرو شده است).'
-      : 'Send this exact amount, including every decimal digit. It is reserved for this order.',
-    '',
-    lang === 'fa'
-      ? `پرداخت را به این آدرس کیف پول ${meta.currency} (${meta.network}) ارسال کنید:`
-      : `Send payment to this ${meta.currency} ${meta.network} wallet address:`,
-    '',
+    t(lang, 'pay_crypto_send_to', { cur: meta.currency, network: meta.network }),
     `<code>${escapeHtml(address)}</code>`,
+    t(lang, 'pay_crypto_scan'),
     '',
-    lang === 'fa'
-      ? 'کد QR بالا را اسکن کنید یا آدرس را کپی نمایید.'
-      : 'Scan the QR code above to pay, or copy it.',
+    t(lang, 'pay_crypto_steps', { cur: meta.currency, network: meta.network }),
     '',
-    lang === 'fa'
-      ? `⚠️ <b>فقط ${meta.currency} روی شبکه ${meta.network} ارسال کنید.</b>`
-      : `⚠️ <b>Only send ${meta.currency} on the ${meta.network} network.</b>`,
-    '',
-    lang === 'fa'
-      ? 'پس از ارسال، <b>شناسه تراکنش (TxID)</b> را در همین چت ارسال کنید. به صورت خودکار تایید می‌شود.'
-      : 'After sending payment, paste your <b>transaction ID (TxID)</b> in this chat. It will be verified automatically.',
+    t(lang, 'pay_crypto_late'),
   ];
   return lines.join('\n');
 }
@@ -233,27 +198,19 @@ export async function createPaymentOrderAndSend({
 }) {
   const meta = PAYMENT_METHODS[method];
   if (!meta) {
-    await sendHtml(chatId, '⚠️ Unsupported payment method.');
+    await sendHtml(chatId, t(lang, 'pay_unsupported'));
     return null;
   }
 
   if ((await countOpenDeposits(userId)) >= MAX_OPEN_DEPOSITS_PER_USER) {
-    await sendHtml(
-      chatId,
-      lang === 'fa'
-        ? '⚠️ تعداد سفارش‌های پرداخت باز شما زیاد است. ابتدا یکی را تکمیل یا لغو کنید.'
-        : '⚠️ You have too many open payment orders. Complete or cancel one first.'
-    );
+    await sendHtml(chatId, t(lang, 'pay_too_many_open'));
     return null;
   }
 
   const addresses = await getPaymentAddresses();
   const address = addresses[method];
   if (!address) {
-    const msg =
-      lang === 'fa'
-        ? `⚠️ روش پرداخت <b>${meta.title}</b> هنوز توسط مدیر تنظیم نشده است. لطفاً روش دیگری انتخاب کنید.`
-        : `⚠️ <b>${meta.title}</b> wallet address is not configured by the admin yet. Please choose another method or ask admin to run <code>/setpay ${method} ADDRESS</code>.`;
+    const msg = t(lang, 'pay_method_not_set', { method: meta.title });
     await sendHtml(chatId, msg, buildMainMenuKeyboard(false, null, lang));
     return null;
   }
@@ -269,7 +226,7 @@ export async function createPaymentOrderAndSend({
   });
 
   if (!deposit) {
-    await sendHtml(chatId, '⚠️ Could not create payment order. Please try again.');
+    await sendHtml(chatId, t(lang, 'pay_create_failed'));
     return null;
   }
 
@@ -283,7 +240,7 @@ export async function createPaymentOrderAndSend({
     inline_keyboard: [
       [
         {
-          text: lang === 'fa' ? '❌ لغو سفارش پرداخت' : '❌ Cancel Payment Order',
+          text: t(lang, 'pay_btn_cancel_order'),
           callback_data: `canceldep:${deposit.id}`,
         },
       ],
@@ -319,13 +276,13 @@ export async function processPaymentProof({
 }) {
   const deposit = await getDepositRequest(depositId);
   if (!deposit || Number(deposit.userId) !== Number(userId)) {
-    return { status: 'error', reason: 'Payment order not found.' };
+    return { status: 'error', reason: t(lang, 'pay_err_not_found') };
   }
   if (deposit.status === 'approved') {
-    return { status: 'error', reason: 'This payment order has already been completed.' };
+    return { status: 'error', reason: t(lang, 'pay_err_completed') };
   }
   if (deposit.status === 'rejected' || deposit.status === 'expired') {
-    return { status: 'error', reason: 'This payment order is no longer active.' };
+    return { status: 'error', reason: t(lang, 'pay_err_inactive') };
   }
 
   const txId = extractTxId(rawInput, deposit.method);
@@ -334,8 +291,8 @@ export async function processPaymentProof({
       status: 'retry',
       reason:
         deposit.method === 'binance'
-          ? 'Please paste a valid Binance Pay Order ID.'
-          : 'Please paste a valid transaction hash (TxID).',
+          ? t(lang, 'pay_err_invalid_binance')
+          : t(lang, 'pay_err_invalid_txid'),
     };
   }
 
@@ -344,7 +301,7 @@ export async function processPaymentProof({
   if (duplicate && duplicate.id !== deposit.id) {
     return {
       status: 'retry',
-      reason: '⛔ This TxID / Order ID has already been submitted on another order.',
+      reason: t(lang, 'pay_err_txid_reused'),
     };
   }
 
@@ -399,14 +356,14 @@ export async function processPaymentProof({
     if (!claimed) {
       return {
         status: 'retry',
-        reason: '⛔ This TxID / Order ID has already been used.',
+        reason: t(lang, 'pay_err_txid_used'),
       };
     }
 
     // 2. Atomically move the deposit out of pending/review — exactly one request can win it.
     const won = await attachDepositTxId(deposit.id, txId, rawInput, 'approved', true);
     if (!won) {
-      return { status: 'error', reason: 'This payment order has already been processed.' };
+      return { status: 'error', reason: t(lang, 'pay_err_processed') };
     }
     await clearUserState(userId);
 
@@ -436,7 +393,7 @@ export async function processPaymentProof({
 
   const movedToReview = await attachDepositTxId(deposit.id, txId, rawInput, 'review', Boolean(result.verified));
   if (!movedToReview) {
-    return { status: 'error', reason: 'This payment order has already been processed.' };
+    return { status: 'error', reason: t(lang, 'pay_err_processed') };
   }
   await clearUserState(userId);
 
@@ -515,29 +472,25 @@ export async function runServiceCheckoutAction({
   const ptsBal = Number(wallet.pointsBalance || 0);
 
   const lines = [
-    lang === 'fa' ? '<b>تایید خرید شماره</b>' : '<b>Checkout</b>',
+    t(lang, 'pay_checkout_title'),
     '',
     '<blockquote>' +
       [
-        `${lang === 'fa' ? 'سرویس' : 'Service'}: <b>${escapeHtml(findServiceName(serviceCode))}</b>`,
-        `${lang === 'fa' ? 'کشور' : 'Country'}: <b>${escapeHtml(findCountryName(countryId))}</b>`,
+        `${t(lang, 'pay_lbl_service')}: <b>${escapeHtml(findServiceName(serviceCode))}</b>`,
+        `${t(lang, 'pay_lbl_country')}: <b>${escapeHtml(findCountryName(countryId))}</b>`,
         ...(phones !== null && phones !== undefined
-          ? [`${lang === 'fa' ? 'موجودی' : 'In Stock'}: <code>${phones}</code>`]
+          ? [`${t(lang, 'pay_lbl_stock')}: <code>${phones}</code>`]
           : []),
-        `${lang === 'fa' ? 'قیمت' : 'Price'}: <code>${escapeHtml(priceStr)}</code>`,
-        `${lang === 'fa' ? 'موجودی کیف پول' : 'Wallet Balance'}: <code>${escapeHtml(balStr)}</code>`,
+        `${t(lang, 'pay_lbl_price')}: <code>${escapeHtml(priceStr)}</code>`,
+        `${t(lang, 'pay_lbl_balance')}: <code>${escapeHtml(balStr)}</code>`,
       ].join('\n') +
       '</blockquote>',
     '',
     `<blockquote>${t(lang, 'vpn_tip', { country: escapeHtml(findCountryName(countryId)) })}</blockquote>`,
     '',
     wallet.balanceCents >= retailCents || ptsBal >= requiredPoints
-      ? lang === 'fa'
-        ? 'روش پرداخت خود را انتخاب کنید:'
-        : 'Choose a payment option below:'
-      : lang === 'fa'
-        ? 'روش پرداخت مستقیم را انتخاب کنید یا با دعوت دوستان امتیاز بگیرید:'
-        : 'Pay directly below, or invite friends to earn points:',
+      ? t(lang, 'pay_choose_method')
+      : t(lang, 'pay_choose_direct'),
   ];
 
   const kb = buildPaymentMethodsKeyboard({

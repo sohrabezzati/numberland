@@ -10,7 +10,7 @@ import { DigitalAccountsPage } from './pages/customer/DigitalAccountsPage';
 import { OrdersPage } from './pages/customer/OrdersPage';
 import { WalletPage } from './pages/customer/WalletPage';
 import { ProfilePage } from './pages/customer/ProfilePage';
-import { CheckIcon, CloseIcon, ShieldIcon, ArrowUpRightIcon, CopyIcon } from './components/Icons';
+import { CheckIcon, CloseIcon, ShieldIcon, ArrowUpRightIcon, CopyIcon, AlertIcon, InfoIcon, LockIcon, RefreshIcon, BoltIcon } from './components/Icons';
 import { L } from './i18n';
 import type { LangCode } from './types';
 
@@ -32,57 +32,49 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: LangCode; 
   } catch {}
 
   const tgDeepLink = orderId && txId ? `https://t.me/YekTapbot?start=hesab_${orderId}_${encodeURIComponent(txId)}` : 'https://t.me/YekTapbot';
+  const ok = status === 'success';
 
   return (
-    <div style={{ minHeight: 'var(--app-height, 100vh)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', background: 'var(--canvas)' }}>
-      <div class="card" style={{ maxWidth: '430px', width: '100%', textAlign: 'center' }}>
-        <div
-          style={{
-            width: '54px',
-            height: '54px',
-            borderRadius: '16px',
-            margin: '0 auto 14px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: status === 'success' ? 'var(--emerald-soft)' : 'var(--amber-soft)',
-            color: status === 'success' ? 'var(--emerald)' : 'var(--amber)',
-          }}
-        >
-          {status === 'success' ? <CheckIcon size={26} /> : <ShieldIcon size={26} />}
-        </div>
+    <div class="center-screen">
+      <div class="card status-card">
+        <span class={`status-icon ${ok ? 'success' : 'warning'}`}>{ok ? <CheckIcon size={26} /> : <ShieldIcon size={26} />}</span>
 
-        <h1 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 900 }}>
-          {status === 'success'
-            ? L(lang, { fa: 'پرداخت حساب‌پی انجام شد!', en: 'HesabPay Payment Completed!', ar: 'تم الدفع عبر HesabPay بنجاح!', ru: 'Оплата через HesabPay выполнена!', tr: 'HesabPay ödemesi tamamlandı!' })
-            : L(lang, { fa: 'پرداخت حساب‌پی لغو شد', en: 'HesabPay Payment Cancelled', ar: 'تم إلغاء الدفع عبر HesabPay', ru: 'Оплата через HesabPay отменена', tr: 'HesabPay ödemesi iptal edildi' })}
+        <h1>
+          {ok
+            ? L(lang, { fa: 'پرداخت با حساب‌پی انجام شد', en: 'HesabPay payment complete', ar: 'تم الدفع عبر HesabPay', ru: 'Оплата через HesabPay прошла', tr: 'HesabPay ödemesi tamamlandı' })
+            : L(lang, { fa: 'پرداخت حساب‌پی لغو شد', en: 'HesabPay payment cancelled', ar: 'تم إلغاء الدفع عبر HesabPay', ru: 'Оплата через HesabPay отменена', tr: 'HesabPay ödemesi iptal edildi' })}
         </h1>
 
-        <p style={{ margin: '0 0 16px', fontSize: '13.5px', color: 'var(--ink-2)', lineHeight: 1.7 }}>
-          {status === 'success'
-            ? L(lang, { fa: 'برای تایید نهایی و شارژ آنی کیف پول، روی دکمه زیر بزنید تا به ربات تلگرام برگردید:', en: 'Tap below to return to Telegram and credit your wallet automatically:', ar: 'اضغط أدناه للعودة إلى Telegram وشحن محفظتك تلقائيًا:', ru: 'Нажмите ниже, чтобы вернуться в Telegram и автоматически пополнить кошелёк:', tr: 'Telegram\'a dönmek ve cüzdanınıza otomatik bakiye yüklemek için aşağıya dokunun:' })
-            : L(lang, { fa: 'پرداخت شما تکمیل نشد. می‌توانید دوباره به تلگرام یا پنل وب برگردید.', en: 'Your payment was not completed. You can return to Telegram or the web panel.', ar: 'لم تكتمل عملية الدفع. يمكنك العودة إلى Telegram أو لوحة الويب.', ru: 'Платёж не был завершён. Вы можете вернуться в Telegram или веб-панель.', tr: 'Ödemeniz tamamlanmadı. Telegram\'a veya web paneline dönebilirsiniz.' })}
+        <p>
+          {ok
+            ? L(lang, { fa: 'برای تایید نهایی و افزایش خودکار موجودی، به ربات تلگرام برگردید.', en: 'Return to Telegram to confirm and top up your wallet automatically.', ar: 'عُد إلى Telegram لتأكيد الدفع وشحن محفظتك تلقائيًا.', ru: 'Вернитесь в Telegram, чтобы подтвердить платёж и автоматически пополнить кошелёк.', tr: 'Ödemeyi onaylamak ve cüzdanınıza otomatik bakiye yüklemek için Telegram’a dönün.' })
+            : L(lang, { fa: 'پرداخت شما کامل نشد. می‌توانید به تلگرام یا پنل وب برگردید.', en: 'Your payment wasn’t completed. You can go back to Telegram or the web panel.', ar: 'لم تكتمل عملية الدفع. يمكنك العودة إلى Telegram أو لوحة الويب.', ru: 'Платёж не завершён. Можно вернуться в Telegram или веб-панель.', tr: 'Ödemeniz tamamlanmadı. Telegram’a veya web paneline dönebilirsiniz.' })}
         </p>
 
         {txId && (
-          <div class="item-row" style={{ marginBottom: '16px', justifyContent: 'space-between' }}>
-            <div style={{ textAlign: 'start' }}>
-              <div style={{ fontSize: '11px', color: 'var(--ink-3)', fontWeight: 700 }}>{L(lang, { fa: 'شناسه تراکنش', en: 'Transaction ID', ar: 'معرّف المعاملة', ru: 'ID транзакции', tr: 'İşlem kimliği' })}</div>
-              <strong dir="ltr" style={{ fontSize: '13.5px' }}>{txId}</strong>
+          <div class="status-txid">
+            <div class="micro-label">{L(lang, { fa: 'شناسه تراکنش', en: 'Transaction ID', ar: 'معرّف المعاملة', ru: 'ID транзакции', tr: 'İşlem kimliği' })}</div>
+            <div class="copy-field">
+              <span class="copy-field-value">{txId}</span>
+              <button
+                type="button"
+                class="copy-btn"
+                aria-label={L(lang, { fa: 'کپی شناسه تراکنش', en: 'Copy transaction ID', ar: 'نسخ معرّف المعاملة', ru: 'Скопировать ID транзакции', tr: 'İşlem kimliğini kopyala' })}
+                onClick={() => onCopy(txId)}
+              >
+                <CopyIcon size={14} />
+              </button>
             </div>
-            <button type="button" class="btn btn-soft btn-sm" onClick={() => onCopy(txId)}>
-              <CopyIcon size={13} />
-            </button>
           </div>
         )}
 
-        <div class="list-stack" style={{ gap: '8px' }}>
-          <a href={tgDeepLink} class="btn btn-navy" style={{ width: '100%', height: '44px' }}>
-            <span>{L(lang, { fa: 'تایید و شارژ خودکار در تلگرام', en: 'Complete & Credit in Telegram', ar: 'إتمام وشحن الرصيد في Telegram', ru: 'Завершить и зачислить в Telegram', tr: 'Telegram\'da tamamla ve bakiye yükle' })}</span>
+        <div class="actions">
+          <a href={tgDeepLink} class="btn btn-navy btn-block btn-lg">
+            <span>{L(lang, { fa: 'تایید و افزایش موجودی در تلگرام', en: 'Confirm & top up in Telegram', ar: 'التأكيد وشحن الرصيد في Telegram', ru: 'Подтвердить и пополнить в Telegram', tr: 'Telegram’da onayla ve bakiye yükle' })}</span>
             <ArrowUpRightIcon size={15} />
           </a>
-          <button type="button" class="btn btn-soft" style={{ width: '100%' }} onClick={onGoLogin}>
-            {L(lang, { fa: 'ورود به نسخه وب', en: 'Sign In to Web Panel', ar: 'تسجيل الدخول إلى لوحة الويب', ru: 'Войти в веб-панель', tr: 'Web paneline giriş yap' })}
+          <button type="button" class="btn btn-soft btn-block" onClick={onGoLogin}>
+            {L(lang, { fa: 'ورود به نسخه وب', en: 'Sign in to the web panel', ar: 'تسجيل الدخول إلى لوحة الويب', ru: 'Войти в веб-панель', tr: 'Web paneline giriş yap' })}
           </button>
         </div>
       </div>
@@ -115,8 +107,14 @@ function RouterView() {
     }
   } else if (!authChecked) {
     content = (
-      <div style={{ minHeight: 'var(--app-height, 100vh)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-3)', fontWeight: 700 }}>
-        {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })}
+      <div class="center-screen" role="status" aria-live="polite">
+        <span class="brand-mark" aria-hidden="true">
+          <BoltIcon size={20} />
+        </span>
+        <span class="row">
+          <span class="spinner" aria-hidden="true" />
+          {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })}
+        </span>
       </div>
     );
   } else if (!user) {
@@ -130,39 +128,44 @@ function RouterView() {
         }}
       />
     ) : inTg ? (
-      <div style={{ minHeight: 'var(--app-height, 100vh)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+      <div class="center-screen">
         {bootstrapError === 'RESTRICTED' ? (
-          <div class="card" style={{ maxWidth: '380px', width: '100%', textAlign: 'center' }} role="alert">
-            <h2 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 900 }}>
-              {L(lang, { fa: 'حساب شما محدود شده است', en: 'Your account is restricted', ar: 'حسابك مقيّد', ru: 'Ваш аккаунт ограничен', tr: 'Hesabınız kısıtlandı' })}
-            </h2>
-            <p style={{ margin: 0, fontSize: '14px', color: 'var(--ink-3)', lineHeight: 1.6 }}>
+          <div class="card status-card" role="alert">
+            <span class="status-icon danger">
+              <LockIcon size={26} />
+            </span>
+            <h2>{L(lang, { fa: 'حساب شما محدود شده است', en: 'Your account is restricted', ar: 'حسابك مقيّد', ru: 'Ваш аккаунт ограничен', tr: 'Hesabınız kısıtlandı' })}</h2>
+            <p>
               {L(lang, {
-                fa: 'دسترسی شما به یک‌تپ توسط مدیر محدود شده است. برای پیگیری با پشتیبانی در ربات تماس بگیرید.',
-                en: 'Access to YekTap has been restricted by the administrator. Please contact support in the bot.',
-                ar: 'قام المسؤول بتقييد وصولك إلى YekTap. تواصل مع الدعم في البوت.',
-                ru: 'Администратор ограничил доступ к YekTap. Обратитесь в поддержку в боте.',
-                tr: 'YekTap erişiminiz yönetici tarafından kısıtlandı. Lütfen bot üzerinden destekle iletişime geçin.',
+                fa: 'دسترسی شما به یک‌تپ توسط پشتیبانی محدود شده است. برای پیگیری، از داخل ربات به پشتیبانی پیام دهید.',
+                en: 'Your access to YekTap has been restricted. Message support in the bot to sort it out.',
+                ar: 'تم تقييد وصولك إلى YekTap. راسل الدعم عبر البوت لحل المشكلة.',
+                ru: 'Доступ к YekTap ограничен. Напишите в поддержку через бота, чтобы разобраться.',
+                tr: 'YekTap erişiminiz kısıtlandı. Çözüm için bot üzerinden destek ekibine yazın.',
               })}
             </p>
           </div>
         ) : (
-          <div class="card" style={{ maxWidth: '380px', width: '100%', textAlign: 'center' }} role="alert">
-            <h2 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 900 }}>
-              {L(lang, { fa: 'خطا در اتصال به تلگرام', en: 'Telegram Connection Error', ar: 'خطأ في الاتصال بتيليجرام', ru: 'Ошибка подключения к Telegram', tr: 'Telegram bağlantı hatası' })}
-            </h2>
-            <p style={{ margin: '0 0 16px', fontSize: '14px', color: 'var(--ink-3)', lineHeight: 1.6 }}>
+          <div class="card status-card" role="alert">
+            <span class="status-icon warning">
+              <AlertIcon size={26} />
+            </span>
+            <h2>{L(lang, { fa: 'اتصال به تلگرام برقرار نشد', en: 'Couldn’t connect to Telegram', ar: 'تعذّر الاتصال بـ Telegram', ru: 'Не удалось подключиться к Telegram', tr: 'Telegram’a bağlanılamadı' })}</h2>
+            <p>
               {L(lang, {
-                fa: 'ورود خودکار با حساب تلگرام با مشکل مواجه شد. لطفاً دوباره تلاش کنید.',
-                en: 'Could not load your Telegram session. Please tap retry.',
-                ar: 'تعذّر تحميل جلسة تيليجرام. اضغط إعادة المحاولة.',
-                ru: 'Не удалось загрузить сессию Telegram. Нажмите «Повторить».',
-                tr: 'Telegram oturumunuz yüklenemedi. Lütfen tekrar deneyin.',
+                fa: 'ورود خودکار با حساب تلگرام انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+                en: 'We couldn’t sign you in with Telegram. Check your connection and try again.',
+                ar: 'تعذّر تسجيل دخولك عبر Telegram. تحقّق من اتصالك وحاول مرة أخرى.',
+                ru: 'Не удалось войти через Telegram. Проверьте подключение и попробуйте снова.',
+                tr: 'Telegram ile giriş yapılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
               })}
             </p>
-            <button type="button" class="btn btn-navy" style={{ width: '100%' }} onClick={() => refreshBootstrap()}>
-              {L(lang, { fa: 'تلاش مجدد', en: 'Retry', ar: 'إعادة المحاولة', ru: 'Повторить', tr: 'Tekrar Dene' })}
-            </button>
+            <div class="actions">
+              <button type="button" class="btn btn-navy btn-block btn-lg" onClick={() => refreshBootstrap()}>
+                <RefreshIcon size={15} />
+                {L(lang, { fa: 'تلاش دوباره', en: 'Try again', ar: 'إعادة المحاولة', ru: 'Повторить', tr: 'Tekrar dene' })}
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -192,22 +195,23 @@ function RouterView() {
       {content}
       <CommandSearchModal />
       {toast && (
-        <div class={`toast-banner toast-${toast.type}`} role="status" aria-live="polite">
-          <span class="toast-icon">
+        <div class={`toast-banner toast-${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'} aria-live={toast.type === 'error' ? 'assertive' : 'polite'}>
+          <span class="toast-icon" aria-hidden="true">
             {toast.type === 'success' ? (
               <CheckIcon size={15} />
             ) : toast.type === 'error' ? (
               <CloseIcon size={15} />
+            ) : toast.type === 'warning' ? (
+              <AlertIcon size={15} />
             ) : (
-              <ShieldIcon size={15} />
+              <InfoIcon size={15} />
             )}
           </span>
           <span class="toast-body">{toast.message}</span>
           {toast.action && (
             <button
               type="button"
-              class="btn btn-navy btn-sm"
-              style={{ flexShrink: 0 }}
+              class="btn btn-navy btn-sm toast-action"
               onClick={() => {
                 const target = toast.action!.path;
                 dismissToast();
@@ -219,12 +223,11 @@ function RouterView() {
           )}
           <button
             type="button"
-            class="icon-btn"
-            style={{ width: '40px', height: '40px', flexShrink: 0 }}
-            aria-label="Close"
+            class="icon-btn toast-close"
+            aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })}
             onClick={dismissToast}
           >
-            <CloseIcon size={13} />
+            <CloseIcon size={14} />
           </button>
         </div>
       )}

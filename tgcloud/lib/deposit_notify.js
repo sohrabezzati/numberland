@@ -14,10 +14,10 @@ export async function notifyDepositApproved(dep, wallet) {
     await sendHtml(
       dep.chatId || dep.userId,
       [
-        '✅ <b>Deposit Approved!</b>',
-        '',
-        `🆔 <b>#${dep.id}</b>`,
-        `💳 <code>+${escapeHtml(centsToUsdString(dep.amountCents))}</code>`,
+        t(userLang, 'pay_deposit_approved', {
+          id: dep.id,
+          amount: escapeHtml(centsToUsdString(dep.amountCents)),
+        }),
         t(userLang, 'wallet_line', { bal: escapeHtml(centsToUsdString(balanceCents)) }),
       ].join('\n'),
       dep.targetService ? undefined : buildMainMenuKeyboard(false, balanceCents, userLang)
@@ -40,9 +40,13 @@ export async function notifyDepositApproved(dep, wallet) {
 
 export async function notifyDepositRejected(dep) {
   try {
+    const userLang = await getUserLang(dep.userId);
     await sendHtml(
       dep.chatId || dep.userId,
-      `❌ <b>Deposit #${dep.id} Rejected</b>\nAmount: <code>${escapeHtml(centsToUsdString(dep.amountCents))}</code>`
+      t(userLang, 'pay_deposit_rejected', {
+        id: dep.id,
+        amount: escapeHtml(centsToUsdString(dep.amountCents)),
+      })
     );
   } catch (err) {
     console.warn('notifyDepositRejected failed', { depositId: dep && dep.id, error: err && err.message });

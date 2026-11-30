@@ -19,7 +19,8 @@
     "status": "tgcloud status",
     "run": "tgcloud run",
     "check:tgcloud": "node scripts/check-tgcloud.mjs",
-    "check": "npm run typecheck && npm run check:tgcloud"
+    "check:i18n": "tsx scripts/check-i18n.ts",
+    "check": "npm run typecheck && npm run check:tgcloud && npm run check:i18n"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

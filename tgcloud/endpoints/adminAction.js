@@ -52,6 +52,7 @@ import { createProviderClient } from '../lib/provider.js';
 import { createProSmmClient, syncSmmCatalog } from '../lib/prosmm.js';
 import { createProdSellerClient } from '../lib/prodseller.js';
 import { MINI_APP_URL } from '../lib/ui.js';
+import { t } from '../lib/i18n.js';
 import { sleep } from '../lib/timers.js';
 import { loadPromos, savePromos } from '../lib/promos.js';
 import { notifyDepositApproved, notifyDepositRejected } from '../lib/deposit_notify.js';
@@ -310,13 +311,12 @@ export default async function (input, ctx) {
     }
     try {
       const lang = await getUserLang(row.userId);
-      const amount = res.refundedCents ? formatMoneyCents(res.refundedCents) : `${res.refundedPoints} pts`;
+      const amount = res.refundedCents
+        ? formatMoneyCents(res.refundedCents)
+        : t(lang, 'bot_points_amount', { n: res.refundedPoints });
       await api.sendMessage({
         chat_id: row.chatId || row.userId,
-        text:
-          lang === 'fa'
-            ? `↩️ مبلغ ${amount} برای سفارش #${key} به حساب شما بازگردانده شد.`
-            : `↩️ ${amount} was refunded to your account for order #${key}.`,
+        text: t(lang, 'admin_order_refunded_notify', { amount, key }),
       });
     } catch (err) {
       console.warn('admin refund notify failed', { kind, key, err: String(err) });
@@ -576,7 +576,9 @@ export default async function (input, ctx) {
       const chunk = userIds.slice(i, i + BATCH);
       const settled = await Promise.allSettled(
         chunk.map(async (uid) => {
-          const uLang = langByUser.get(uid) === 'fa' ? 'fa' : 'en';
+          // Broadcast content is authored in fa/en only; buttons follow the user's own language.
+          const userLang = langByUser.get(uid) || 'en';
+          const uLang = userLang === 'fa' ? 'fa' : 'en';
           const tTitle = uLang === 'fa' ? titleFa : titleEn;
           const tBody = uLang === 'fa' ? bodyFa : bodyEn;
           await api.sendMessage({
@@ -586,8 +588,8 @@ export default async function (input, ctx) {
             disable_web_page_preview: true,
             reply_markup: {
               inline_keyboard: [
-                [{ text: uLang === 'fa' ? '🚀 باز کردن پنل یک‌تپ' : '🚀 Open YekTap Panel', web_app: { url: MINI_APP_URL } }],
-                [{ text: uLang === 'fa' ? '🏠 منوی اصلی ربات' : '🏠 Bot Main Menu', callback_data: 'menu:main' }],
+                [{ text: t(userLang, 'bot_btn_open_panel'), web_app: { url: MINI_APP_URL } }],
+                [{ text: t(userLang, 'admin_btn_bot_menu'), callback_data: 'menu:main' }],
               ],
             },
           });

@@ -40,8 +40,31 @@ function truncate(str, maxLen = 46) {
   return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
 }
 
+/** Platform label in the user's language (falls back to the English label). */
+function platformLabel(p, lang) {
+  const key = `smm_plat_${p.id}`;
+  const s = t(lang, key);
+  return s === key ? p.labelEn : s;
+}
+
+/** Provider status ("Pending", "In progress", …) localized for display; unknown values pass through. */
+function statusLabel(status, lang) {
+  const key = `smm_status_${String(status || '').trim().toLowerCase().replace(/[\s-]+/g, '_')}`;
+  const s = t(lang, key);
+  return s === key ? String(status ?? '') : s;
+}
+
+/** Catalog/order data only has Fa + En fields: Persian for fa, English for everyone else. */
+function pickFaEn(lang, fa, en) {
+  return lang === 'fa' && fa ? fa : en;
+}
+
+/** "{n} pts" in the user's language. */
+function ptsText(lang, n) {
+  return t(lang, 'smm_pts', { n: Number(n || 0).toLocaleString() });
+}
+
 export async function runSmmMenuAction(chatId, userId, editMessageId = null, lang = 'en') {
-  const isFa = lang === 'fa';
   const [currency, afnRate, markup] = await Promise.all([
     getUserCurrency(userId),
     getAfnPerUsd(),
@@ -51,37 +74,32 @@ export async function runSmmMenuAction(chatId, userId, editMessageId = null, lan
   // Lazy-sync catalog if empty
   await syncSmmCatalog({ force: false }).catch(() => null);
 
-  const curLabel = currency === 'AFN' ? (isFa ? 'افغانی (AFG)' : 'AFG') : 'USD ($)';
-  const text = isFa
-    ? [
-        '<b>🌐 شبکه‌های اجتماعی</b>',
-        'به حضورت جان بده؛ سفارش، پیگیری و جبران در یک‌جا — با پرداخت از <b>کیف پول</b> یا <b>امتیاز دعوت دوستان</b>.',
-        '',
-        `<blockquote>ارز نمایش قیمت: <b>${escapeHtml(curLabel)}</b> (1$ = ${afnRate} افغانی)\nپلتفرم مورد نظر را انتخاب کنید یا جستجو بزنید:</blockquote>`,
-      ].join('\n')
-    : [
-        '<b>🌐 Social Media</b>',
-        'Grow your presence; order, track &amp; refill in one place — pay with your <b>Wallet</b> or <b>Referral Points</b>.',
-        '',
-        `<blockquote>Price currency: <b>${escapeHtml(curLabel)}</b> ($1 = ${afnRate} AFG)\nChoose a platform below or search any service:</blockquote>`,
-      ].join('\n');
+  const curLabel = currency === 'AFN' ? t(lang, 'smm_cur_afn') : 'USD ($)';
+  const text = [
+    t(lang, 'smm_menu_title'),
+    t(lang, 'smm_menu_intro'),
+    '',
+    `<blockquote>${t(lang, 'smm_menu_currency', { cur: escapeHtml(curLabel), rate: afnRate })}</blockquote>`,
+    '',
+    t(lang, 'smm_menu_choose'),
+  ].join('\n');
 
   const rows = [];
   for (let i = 0; i < SMM_PLATFORMS.length; i += 2) {
     const pair = SMM_PLATFORMS.slice(i, i + 2).map((p) => ({
-      text: `${p.emoji} ${isFa ? p.labelFa : p.labelEn}`,
+      text: `${p.emoji} ${platformLabel(p, lang)}`,
       callback_data: `smm:plat:${p.id}:0`,
     }));
     rows.push(pair);
   }
 
   rows.push([
-    { text: isFa ? '🔎 جستجو' : '🔎 Search', callback_data: 'smm:search' },
+    { text: t(lang, 'smm_btn_search'), callback_data: 'smm:search' },
     { text: t(lang, 'btn_smm_orders'), callback_data: 'smm:orders' },
   ]);
   rows.push([
     {
-      text: currency === 'AFN' ? (isFa ? '💱 تغییر ارز به دلار ($)' : '💱 Switch to USD ($)') : (isFa ? '💱 تغییر ارز به افغانی (AFG)' : '💱 Switch to AFG'),
+      text: currency === 'AFN' ? t(lang, 'smm_btn_switch_usd') : t(lang, 'smm_btn_switch_afn'),
       callback_data: `setcur:${currency === 'AFN' ? 'USD' : 'AFN'}:smm`,
     },
     { text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' },
@@ -104,7 +122,6 @@ export async function runSmmPlatformServicesAction({
   editMessageId = null,
   lang = 'en',
 }) {
-  const isFa = lang === 'fa';
   await syncSmmCatalog({ force: false }).catch(() => null);
 
   const [res, markup, currency, afnRate] = await Promise.all([
@@ -116,28 +133,20 @@ export async function runSmmPlatformServicesAction({
 
   const platMeta = SMM_PLATFORMS.find((p) => p.id === platform);
   const title = query
-    ? isFa
-      ? `🔎 نتایج جستجوی SMM: <code>${escapeHtml(query)}</code>`
-      : `🔎 SMM Search: <code>${escapeHtml(query)}</code>`
+    ? `<b>${t(lang, 'smm_search_title', { query: escapeHtml(query) })}</b>`
     : platMeta
-      ? `${platMeta.emoji} <b>${isFa ? platMeta.labelFa : platMeta.labelEn}</b>`
-      : isFa
-        ? '<b>سرویس‌های SMM</b>'
-        : '<b>SMM Services</b>';
+      ? `${platMeta.emoji} <b>${escapeHtml(platformLabel(platMeta, lang))}</b>`
+      : t(lang, 'smm_services_title');
 
   const lines = [
     title,
-    isFa
-      ? `تعداد: <b>${res.total.toLocaleString()}</b> سرویس · صفحه <b>${res.page + 1}/${res.totalPages}</b>`
-      : `Found: <b>${res.total.toLocaleString()}</b> services · Page <b>${res.page + 1}/${res.totalPages}</b>`,
+    t(lang, 'smm_found', {
+      total: res.total.toLocaleString(),
+      page: res.page + 1,
+      pages: res.totalPages,
+    }),
     '',
-    res.items.length
-      ? isFa
-        ? 'قیمت‌ها برای هر <b>۱٬۰۰۰</b> عدد است. یک سرویس را انتخاب کنید:'
-        : 'Prices shown are per <b>1,000</b>. Tap a service to order:'
-      : isFa
-        ? 'سرویسی یافت نشد.'
-        : 'No matching services found.',
+    res.items.length ? t(lang, 'smm_pick_service') : t(lang, 'smm_no_results'),
   ];
 
   const rows = [];
@@ -166,8 +175,8 @@ export async function runSmmPlatformServicesAction({
   }
 
   rows.push([
-    { text: isFa ? '🔎 جستجو' : '🔎 Search', callback_data: 'smm:search' },
-    { text: isFa ? '‹ پلتفرم‌ها' : '‹ Platforms', callback_data: 'menu:smm' },
+    { text: t(lang, 'smm_btn_search'), callback_data: 'smm:search' },
+    { text: t(lang, 'smm_btn_platforms'), callback_data: 'menu:smm' },
   ]);
 
   const kb = { inline_keyboard: rows };
@@ -186,13 +195,12 @@ export async function runSmmServiceDetailAction({
   editMessageId = null,
   lang = 'en',
 }) {
-  const isFa = lang === 'fa';
   const svc = await getSmmServiceById(serviceId);
   if (!svc) {
     await sendHtml(
       chatId,
-      isFa ? '⚠️ سرویس مورد نظر یافت نشد.' : '⚠️ Service not found.',
-      { inline_keyboard: [[{ text: isFa ? '‹ بازگشت' : '‹ Back', callback_data: 'menu:smm' }]] }
+      t(lang, 'smm_service_not_found'),
+      { inline_keyboard: [[{ text: t(lang, 'smm_btn_back'), callback_data: 'menu:smm' }]] }
     );
     return;
   }
@@ -217,31 +225,29 @@ export async function runSmmServiceDetailAction({
   });
 
   const badges = [];
-  if (svc.refill) badges.push(isFa ? '♻️ دارای جبران ریزش' : '♻️ Refill');
-  if (svc.cancel) badges.push(isFa ? '↩️ قابل لغو' : '↩️ Cancellable');
+  if (svc.refill) badges.push(t(lang, 'smm_badge_refill'));
+  if (svc.cancel) badges.push(t(lang, 'smm_badge_cancel'));
 
   const text = [
-    isFa ? `<b>📦 سرویس #${svc.serviceId}</b>` : `<b>📦 Service #${svc.serviceId}</b>`,
+    t(lang, 'smm_svc_title', { id: escapeHtml(svc.serviceId) }),
     `<b>${escapeHtml(loc.name)}</b>`,
     `<i>${escapeHtml(loc.category)}</i>`,
     '',
     '<blockquote>' +
       [
-        `${isFa ? 'قیمت هر ۱٬۰۰۰ عدد' : 'Price per 1,000'}: <code>${escapeHtml(rateDisplay)}</code>`,
-        `${isFa ? 'حداقل / حداکثر' : 'Min / Max'}: <code>${svc.minQty.toLocaleString()}</code> – <code>${svc.maxQty.toLocaleString()}</code>`,
-        `${isFa ? 'شروع از' : 'Starts at'} (${svc.minQty.toLocaleString()}): <code>${escapeHtml(minPriceDisplay)}</code> · <code>${minPts.toLocaleString()} ${isFa ? 'امتیاز' : 'pts'}</code>`,
+        `💵 ${t(lang, 'smm_price_per_1k')}: <code>${escapeHtml(rateDisplay)}</code>`,
+        `🔢 ${t(lang, 'smm_min_max')}: <code>${svc.minQty.toLocaleString()}</code> – <code>${svc.maxQty.toLocaleString()}</code>`,
+        `🏷 ${t(lang, 'smm_starts_at', { qty: svc.minQty.toLocaleString() })}: <code>${escapeHtml(minPriceDisplay)}</code> · <code>${escapeHtml(ptsText(lang, minPts))}</code>`,
         ...(badges.length ? [badges.join(' · ')] : []),
       ].join('\n') +
       '</blockquote>',
     '',
-    isFa
-      ? '🔗 <b>مرحله ۱ از ۲:</b> لینک کانال، پست یا صفحه مورد نظر خود را ارسال کنید (مثلاً <code>https://t.me/channel</code>):'
-      : '🔗 <b>Step 1 of 2:</b> Send the target link (e.g. <code>https://t.me/channel</code>):',
+    t(lang, 'smm_step1_link'),
   ].join('\n');
 
   const kb = {
     inline_keyboard: [
-      [{ text: isFa ? '‹ بازگشت به لیست' : '‹ Back to Services', callback_data: `smm:plat:${svc.platform}:0` }],
+      [{ text: t(lang, 'smm_btn_back_services'), callback_data: `smm:plat:${svc.platform}:0` }],
       [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
     ],
   };
@@ -254,11 +260,10 @@ export async function runSmmServiceDetailAction({
 }
 
 export async function runSmmPromptQuantityAction({ chatId, userId, serviceId, link, lang = 'en' }) {
-  const isFa = lang === 'fa';
   const svc = await getSmmServiceById(serviceId);
   if (!svc) {
     await clearUserState(userId);
-    await sendHtml(chatId, isFa ? '⚠️ سرویس یافت نشد.' : '⚠️ Service not found.');
+    await sendHtml(chatId, t(lang, 'smm_service_not_found'));
     return;
   }
 
@@ -282,17 +287,18 @@ export async function runSmmPromptQuantityAction({ chatId, userId, serviceId, li
       }))
     );
   }
-  rows.push([{ text: isFa ? '❌ انصراف' : '❌ Cancel', callback_data: 'menu:smm' }]);
+  rows.push([{ text: t(lang, 'smm_btn_cancel'), callback_data: 'menu:smm' }]);
 
   await sendHtml(
     chatId,
     [
       `<b>${escapeHtml(loc.name)}</b>`,
-      `🔗 <code>${escapeHtml(link)}</code>`,
+      `<blockquote>🔗 <code>${escapeHtml(link)}</code></blockquote>`,
       '',
-      isFa
-        ? `🔢 <b>مرحله ۲ از ۲:</b> تعداد مورد نظر را انتخاب کنید یا بنویسید (بین <code>${svc.minQty.toLocaleString()}</code> تا <code>${svc.maxQty.toLocaleString()}</code>):`
-        : `🔢 <b>Step 2 of 2:</b> Pick or type the quantity (between <code>${svc.minQty.toLocaleString()}</code> and <code>${svc.maxQty.toLocaleString()}</code>):`,
+      t(lang, 'smm_step2_qty', {
+        min: svc.minQty.toLocaleString(),
+        max: svc.maxQty.toLocaleString(),
+      }),
     ].join('\n'),
     { inline_keyboard: rows }
   );
@@ -307,10 +313,9 @@ export async function runSmmCheckoutAction({
   editMessageId = null,
   lang = 'en',
 }) {
-  const isFa = lang === 'fa';
   const svc = await getSmmServiceById(serviceId);
   if (!svc) {
-    await sendHtml(chatId, isFa ? '⚠️ سرویس یافت نشد.' : '⚠️ Service not found.');
+    await sendHtml(chatId, t(lang, 'smm_service_not_found'));
     return;
   }
 
@@ -318,9 +323,10 @@ export async function runSmmCheckoutAction({
   if (!Number.isFinite(qty) || qty < svc.minQty || qty > svc.maxQty) {
     await sendHtml(
       chatId,
-      isFa
-        ? `⚠️ تعداد باید بین <code>${svc.minQty.toLocaleString()}</code> تا <code>${svc.maxQty.toLocaleString()}</code> باشد.`
-        : `⚠️ Quantity must be between <code>${svc.minQty.toLocaleString()}</code> and <code>${svc.maxQty.toLocaleString()}</code>.`
+      t(lang, 'smm_qty_range', {
+        min: svc.minQty.toLocaleString(),
+        max: svc.maxQty.toLocaleString(),
+      })
     );
     return;
   }
@@ -351,34 +357,38 @@ export async function runSmmCheckoutAction({
   const canPoints = ptsBal >= requiredPoints;
 
   const text = [
-    isFa ? '<b>🧾 تایید سفارش SMM</b>' : '<b>🧾 Confirm SMM Order</b>',
+    t(lang, 'smm_confirm_title'),
     '',
     '<blockquote>' +
       [
-        `${isFa ? 'سرویس' : 'Service'}: <b>${escapeHtml(loc.name)}</b>`,
-        `🔗 ${isFa ? 'لینک' : 'Link'}: <code>${escapeHtml(link)}</code>`,
-        `🔢 ${isFa ? 'تعداد' : 'Quantity'}: <code>${qty.toLocaleString()}</code>`,
-        `💵 ${isFa ? 'قیمت کل' : 'Total Price'}: <code>${escapeHtml(priceDisplay)}</code>`,
-        `⭐ ${isFa ? 'قیمت با امتیاز دعوت' : 'Or with Referral Points'}: <code>${requiredPoints.toLocaleString()} ${isFa ? 'امتیاز' : 'pts'}</code>`,
-        `💰 ${isFa ? 'موجودی کیف پول' : 'Wallet'}: <code>${escapeHtml(balDisplay)}</code> · <code>${ptsBal.toLocaleString()} ${isFa ? 'امتیاز' : 'pts'}</code>`,
+        `📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(loc.name)}</b>`,
+        `🔗 ${t(lang, 'smm_label_link')}: <code>${escapeHtml(link)}</code>`,
+        `🔢 ${t(lang, 'smm_label_qty')}: <code>${qty.toLocaleString()}</code>`,
+      ].join('\n') +
+      '</blockquote>',
+    '<blockquote>' +
+      [
+        `💵 ${t(lang, 'smm_label_total')}: <b><code>${escapeHtml(priceDisplay)}</code></b>`,
+        `⭐ ${t(lang, 'smm_label_points_price')}: <code>${escapeHtml(ptsText(lang, requiredPoints))}</code>`,
+        `💰 ${t(lang, 'smm_label_wallet')}: <code>${escapeHtml(balDisplay)}</code> · <code>${escapeHtml(ptsText(lang, ptsBal))}</code>`,
       ].join('\n') +
       '</blockquote>',
     '',
-    isFa ? 'روش پرداخت خود را انتخاب کنید:' : 'Choose how to pay:',
+    t(lang, 'smm_choose_pay'),
   ].join('\n');
 
   const rows = [];
   if (canWallet) {
     rows.push([
       {
-        text: isFa ? `💳 پرداخت از کیف پول (${priceDisplay})` : `💳 Pay from Wallet (${priceDisplay})`,
+        text: t(lang, 'smm_btn_pay_wallet', { price: priceDisplay }),
         callback_data: 'smm:pay:wallet',
       },
     ]);
   } else {
     rows.push([
       {
-        text: isFa ? '➕ شارژ کیف پول' : '➕ Top Up Wallet',
+        text: t(lang, 'smm_btn_topup'),
         callback_data: 'menu:topup',
       },
     ]);
@@ -387,24 +397,23 @@ export async function runSmmCheckoutAction({
   if (canPoints) {
     rows.push([
       {
-        text: isFa
-          ? `🎁 پرداخت با امتیاز دعوت (${requiredPoints.toLocaleString()} امتیاز)`
-          : `🎁 Pay with Referral Points (${requiredPoints.toLocaleString()} pts)`,
+        text: t(lang, 'smm_btn_pay_points', { pts: ptsText(lang, requiredPoints) }),
         callback_data: 'smm:pay:points',
       },
     ]);
   } else {
     rows.push([
       {
-        text: isFa
-          ? `🎁 امتیاز (${ptsBal}/${requiredPoints}) · دعوت دوستان`
-          : `🎁 Points (${ptsBal}/${requiredPoints} pts) · Invite & Earn`,
+        text: t(lang, 'smm_btn_points_short', {
+          have: ptsBal.toLocaleString(),
+          need: requiredPoints.toLocaleString(),
+        }),
         callback_data: 'menu:referral',
       },
     ]);
   }
 
-  rows.push([{ text: isFa ? '❌ انصراف' : '❌ Cancel', callback_data: 'menu:smm' }]);
+  rows.push([{ text: t(lang, 'smm_btn_cancel'), callback_data: 'menu:smm' }]);
 
   const kb = { inline_keyboard: rows };
   if (editMessageId) {
@@ -424,14 +433,11 @@ async function runPlaceSmmOrderActionUnlocked({
   editMessageId = null,
   lang = 'en',
 }) {
-  const isFa = lang === 'fa';
   const isPoints = paymentMethod === 'points';
 
   const apiKey = await getProSmmApiKey();
   if (!apiKey) {
-    const msg = isFa
-      ? '⚠️ درگاه ProSMM هنوز توسط مدیر تنظیم نشده است (<code>/setsmmkey API_KEY</code>).'
-      : '⚠️ ProSMM gateway is not configured yet (<code>/setsmmkey API_KEY</code>).';
+    const msg = t(lang, 'smm_not_configured');
     if (editMessageId) await editHtml(chatId, editMessageId, msg);
     else await sendHtml(chatId, msg);
     return;
@@ -439,7 +445,7 @@ async function runPlaceSmmOrderActionUnlocked({
 
   const svc = await getSmmServiceById(serviceId);
   if (!svc) {
-    const msg = isFa ? '⚠️ سرویس یافت نشد.' : '⚠️ Service not found.';
+    const msg = t(lang, 'smm_service_not_found');
     if (editMessageId) await editHtml(chatId, editMessageId, msg);
     else await sendHtml(chatId, msg);
     return;
@@ -447,9 +453,10 @@ async function runPlaceSmmOrderActionUnlocked({
 
   const qty = Math.round(Number(quantity));
   if (!Number.isFinite(qty) || qty < svc.minQty || qty > svc.maxQty) {
-    const msg = isFa
-      ? `⚠️ تعداد نامعتبر است (${svc.minQty}–${svc.maxQty}).`
-      : `⚠️ Invalid quantity (${svc.minQty}–${svc.maxQty}).`;
+    const msg = t(lang, 'smm_qty_invalid', {
+      min: svc.minQty.toLocaleString(),
+      max: svc.maxQty.toLocaleString(),
+    });
     if (editMessageId) await editHtml(chatId, editMessageId, msg);
     else await sendHtml(chatId, msg);
     return;
@@ -476,9 +483,7 @@ async function runPlaceSmmOrderActionUnlocked({
       note: `SMM #${svc.serviceId} x${qty}`,
     });
     if (!debit.ok) {
-      const msg = isFa
-        ? `⚠️ امتیاز شما کافی نیست. مورد نیاز: <code>${requiredPoints.toLocaleString()} امتیاز</code>`
-        : `⚠️ Insufficient points. Required: <code>${requiredPoints.toLocaleString()} pts</code>`;
+      const msg = t(lang, 'smm_insufficient_points', { pts: requiredPoints.toLocaleString() });
       const kb = {
         inline_keyboard: [
           [{ text: t(lang, 'btn_referral'), callback_data: 'menu:referral' }],
@@ -497,9 +502,9 @@ async function runPlaceSmmOrderActionUnlocked({
       note: `SMM #${svc.serviceId} x${qty}`,
     });
     if (!debit.ok) {
-      const msg = isFa
-        ? `⚠️ موجودی کیف پول کافی نیست. مبلغ مورد نیاز: <code>${escapeHtml(formatMoneyCents(pricing.retailCents, currency, afnRate, lang))}</code>`
-        : `⚠️ Insufficient wallet balance. Needed: <code>${escapeHtml(formatMoneyCents(pricing.retailCents, currency, afnRate, lang))}</code>`;
+      const msg = t(lang, 'smm_insufficient_wallet', {
+        amount: escapeHtml(formatMoneyCents(pricing.retailCents, currency, afnRate, lang)),
+      });
       const kb = {
         inline_keyboard: [
           [{ text: t(lang, 'btn_topup'), callback_data: 'menu:topup' }],
@@ -547,11 +552,11 @@ async function runPlaceSmmOrderActionUnlocked({
       await refundOnFailure('provider_error');
       refunded = true;
       const errMsg = [
-        isFa ? '❌ <b>خطا در ثبت سفارش SMM</b>' : '❌ <b>Could Not Place SMM Order</b>',
-        `<code>${escapeHtml(res.error || 'Provider error')}</code>`,
-        isFa ? 'مبلغ / امتیاز به حساب شما بازگشت داده شد.' : 'Your balance/points have been refunded automatically.',
+        t(lang, 'smm_order_failed_title'),
+        `<blockquote><code>${escapeHtml(res.error || 'Provider error')}</code></blockquote>`,
+        `♻️ ${t(lang, 'smm_refunded_auto')}`,
       ].join('\n');
-      if (editMessageId) await editHtml(chatId, editMessageId, errMsg, { inline_keyboard: [[{ text: isFa ? '‹ سرویس‌های SMM' : '‹ SMM Menu', callback_data: 'menu:smm' }]] });
+      if (editMessageId) await editHtml(chatId, editMessageId, errMsg, { inline_keyboard: [[{ text: t(lang, 'smm_btn_smm_menu'), callback_data: 'menu:smm' }]] });
       else await sendHtml(chatId, errMsg);
       return;
     }
@@ -579,25 +584,22 @@ async function runPlaceSmmOrderActionUnlocked({
       cancelAllowed: Boolean(svc.cancel),
     });
 
-    const paidLine = isPoints
-      ? isFa
-        ? `پرداختی: <code>${requiredPoints.toLocaleString()} امتیاز</code>`
-        : `Paid: <code>${requiredPoints.toLocaleString()} pts</code>`
-      : isFa
-        ? `پرداختی: <code>${escapeHtml(formatMoneyCents(pricing.retailCents, currency, afnRate, lang))}</code>`
-        : `Paid: <code>${escapeHtml(formatMoneyCents(pricing.retailCents, currency, afnRate, lang))}</code>`;
+    const paidAmount = isPoints
+      ? ptsText(lang, requiredPoints)
+      : formatMoneyCents(pricing.retailCents, currency, afnRate, lang);
+    const paidLine = `💳 ${t(lang, 'smm_paid')}: <code>${escapeHtml(paidAmount)}</code>`;
 
     const text = [
-      isFa ? '✅ <b>سفارش SMM ثبت شد!</b>' : '✅ <b>SMM Order Placed!</b>',
+      t(lang, 'smm_order_placed_title'),
       '',
       '<blockquote>' +
         [
-          `${isFa ? 'شماره سفارش' : 'Order ID'}: <code>#${escapeHtml(res.orderId)}</code>`,
-          `${isFa ? 'سرویس' : 'Service'}: <b>${escapeHtml(loc.name)}</b>`,
+          `🆔 ${t(lang, 'smm_label_order_id')}: <code>#${escapeHtml(res.orderId)}</code>`,
+          `📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(loc.name)}</b>`,
           `🔗 <code>${escapeHtml(link)}</code>`,
-          `🔢 ${isFa ? 'تعداد' : 'Quantity'}: <code>${qty.toLocaleString()}</code>`,
+          `🔢 ${t(lang, 'smm_label_qty')}: <code>${qty.toLocaleString()}</code>`,
           paidLine,
-          `${isFa ? 'وضعیت' : 'Status'}: <b>Pending</b>`,
+          `📊 ${t(lang, 'smm_label_status')}: <b>${escapeHtml(statusLabel('Pending', lang))}</b>`,
         ].join('\n') +
         '</blockquote>',
     ].join('\n');
@@ -621,8 +623,8 @@ async function runPlaceSmmOrderActionUnlocked({
     console.warn('SMM addOrder network error', { userId, serviceId: svc.serviceId, error: err && err.message });
     await refundOnFailure('network_error');
     const msg = [
-      isFa ? '⚠️ <b>خطای شبکه در ثبت سفارش</b>' : '⚠️ <b>Network Error Placing Order</b>',
-      isFa ? 'مبلغ / امتیاز به حساب شما برگشت داده شد.' : 'Your balance/points have been refunded automatically.',
+      t(lang, 'smm_network_error_title'),
+      `♻️ ${t(lang, 'smm_refunded_auto')}`,
     ].join('\n');
     try {
       if (editMessageId) await editHtml(chatId, editMessageId, msg);
@@ -634,35 +636,31 @@ async function runPlaceSmmOrderActionUnlocked({
 }
 
 export function buildSmmOrderControlKeyboard(providerOrderId, refillAllowed, cancelAllowed, lang = 'en') {
-  const isFa = lang === 'fa';
   const rows = [
-    [{ text: isFa ? '🔄 بررسی وضعیت سفارش' : '🔄 Check Status', callback_data: `smm:chk:${providerOrderId}` }],
+    [{ text: t(lang, 'smm_btn_check_status'), callback_data: `smm:chk:${providerOrderId}` }],
   ];
   const actions = [];
   if (refillAllowed) {
-    actions.push({ text: isFa ? '♻️ درخواست جبران (Refill)' : '♻️ Refill', callback_data: `smm:refill:${providerOrderId}` });
+    actions.push({ text: t(lang, 'smm_btn_refill'), callback_data: `smm:refill:${providerOrderId}` });
   }
   if (cancelAllowed) {
-    actions.push({ text: isFa ? '❌ لغو سفارش' : '❌ Cancel Order', callback_data: `smm:cancel:${providerOrderId}` });
+    actions.push({ text: t(lang, 'smm_btn_cancel_order'), callback_data: `smm:cancel:${providerOrderId}` });
   }
   if (actions.length) rows.push(actions);
   rows.push([
-    { text: isFa ? '📦 سفارش‌های SMM' : '📦 My SMM Orders', callback_data: 'smm:orders' },
+    { text: t(lang, 'btn_smm_orders'), callback_data: 'smm:orders' },
     { text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' },
   ]);
   return { inline_keyboard: rows };
 }
 
 export async function runSmmOrdersListAction(chatId, userId, editMessageId = null, lang = 'en') {
-  const isFa = lang === 'fa';
   const rows = await getRecentSmmOrders(userId, 10);
   if (!rows.length) {
-    const msg = isFa
-      ? '<b>📦 سفارش‌های SMM من</b>\n\nهنوز سفارش SMM ثبت نکرده‌اید.'
-      : '<b>📦 My SMM Orders</b>\n\nYou have not placed any SMM orders yet.';
+    const msg = `${t(lang, 'smm_orders_title')}\n\n${t(lang, 'smm_orders_empty')}`;
     const kb = {
       inline_keyboard: [
-        [{ text: isFa ? '📈 مشاهده سرویس‌های SMM' : '📈 Browse SMM Services', callback_data: 'menu:smm' }],
+        [{ text: t(lang, 'smm_btn_browse'), callback_data: 'menu:smm' }],
         [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
       ],
     };
@@ -672,22 +670,20 @@ export async function runSmmOrdersListAction(chatId, userId, editMessageId = nul
   }
 
   const kbRows = rows.map((o) => {
-    const title = isFa && o.serviceNameFa ? o.serviceNameFa : o.serviceNameEn;
+    const title = pickFaEn(lang, o.serviceNameFa, o.serviceNameEn);
     return [
       {
-        text: `#${o.providerOrderId} · ${o.status} · ${truncate(title, 28)}`,
+        text: `#${o.providerOrderId} · ${statusLabel(o.status, lang)} · ${truncate(title, 28)}`,
         callback_data: `smm:chk:${o.providerOrderId}`,
       },
     ];
   });
   kbRows.push([
-    { text: isFa ? '📈 سفارش جدید SMM' : '📈 New SMM Order', callback_data: 'menu:smm' },
+    { text: t(lang, 'smm_btn_new_order'), callback_data: 'menu:smm' },
     { text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' },
   ]);
 
-  const text = isFa
-    ? '<b>📦 سفارش‌های SMM من</b>\n\nبرای بررسی وضعیت یا مدیریت هر سفارش روی آن بزنید:'
-    : '<b>📦 My SMM Orders</b>\n\nTap any order to check live status, refill, or cancel:';
+  const text = `${t(lang, 'smm_orders_title')}\n\n${t(lang, 'smm_orders_hint')}`;
 
   if (editMessageId) await editHtml(chatId, editMessageId, text, { inline_keyboard: kbRows });
   else await sendHtml(chatId, text, { inline_keyboard: kbRows });
@@ -701,10 +697,9 @@ export async function runCheckSmmOrderAction(
   lang = 'en',
   isOwner = false
 ) {
-  const isFa = lang === 'fa';
   const orderRow = await getSmmOrderByProviderId(providerOrderId);
   if (!orderRow || (Number(orderRow.userId) !== Number(userId) && !isOwner)) {
-    const msg = isFa ? '⚠️ سفارش یافت نشد.' : '⚠️ Order not found.';
+    const msg = t(lang, 'smm_order_not_found');
     if (editMessageId) await editHtml(chatId, editMessageId, msg);
     else await sendHtml(chatId, msg);
     return null;
@@ -733,15 +728,13 @@ export async function runCheckSmmOrderAction(
         // Auto-refund: cancelled -> full, partial -> undelivered part (idempotent)
         const refund = await refundSmmIfEligible(orderRow, statusText, remains);
         if (refund.refundedPoints > 0) {
-          refundNote = isFa
-            ? `♻️ بازگشت خودکار: <code>+${refund.refundedPoints.toLocaleString()} امتیاز</code>`
-            : `♻️ Auto-refunded: <code>+${refund.refundedPoints.toLocaleString()} pts</code>`;
+          refundNote = t(lang, 'smm_auto_refunded', {
+            amount: escapeHtml(ptsText(lang, refund.refundedPoints)),
+          });
         } else if (refund.refundedCents > 0) {
           const [currency, afnRate] = await Promise.all([getUserCurrency(userId), getAfnPerUsd()]);
           const amt = escapeHtml(formatMoneyCents(refund.refundedCents, currency, afnRate, lang));
-          refundNote = isFa
-            ? `♻️ بازگشت خودکار: <code>+${amt}</code>`
-            : `♻️ Auto-refunded: <code>+${amt}</code>`;
+          refundNote = t(lang, 'smm_auto_refunded', { amount: amt });
         }
       }
     } catch {
@@ -749,23 +742,23 @@ export async function runCheckSmmOrderAction(
     }
   }
 
-  const title = isFa && orderRow.serviceNameFa ? orderRow.serviceNameFa : orderRow.serviceNameEn;
+  const title = pickFaEn(lang, orderRow.serviceNameFa, orderRow.serviceNameEn);
   const nowUtc = new Date().toISOString().slice(11, 19);
   const text = [
-    isFa ? `<b>📦 وضعیت سفارش SMM #${escapeHtml(providerOrderId)}</b>` : `<b>📦 SMM Order #${escapeHtml(providerOrderId)}</b>`,
+    t(lang, 'smm_order_status_title', { id: escapeHtml(providerOrderId) }),
     '',
     '<blockquote>' +
       [
-        `${isFa ? 'سرویس' : 'Service'}: <b>${escapeHtml(title)}</b>`,
+        `📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(title)}</b>`,
         `🔗 <code>${escapeHtml(orderRow.link)}</code>`,
-        `🔢 ${isFa ? 'تعداد' : 'Quantity'}: <code>${Number(orderRow.quantity).toLocaleString()}</code>`,
-        `📊 ${isFa ? 'وضعیت' : 'Status'}: <b>${escapeHtml(statusText)}</b>`,
-        ...(startCount !== null && startCount !== undefined ? [`${isFa ? 'شمارش اولیه' : 'Start Count'}: <code>${escapeHtml(startCount)}</code>`] : []),
-        ...(remains !== null && remains !== undefined ? [`${isFa ? 'باقیمانده' : 'Remains'}: <code>${escapeHtml(remains)}</code>`] : []),
+        `🔢 ${t(lang, 'smm_label_qty')}: <code>${Number(orderRow.quantity).toLocaleString()}</code>`,
+        `📊 ${t(lang, 'smm_label_status')}: <b>${escapeHtml(statusLabel(statusText, lang))}</b>`,
+        ...(startCount !== null && startCount !== undefined ? [`▶️ ${t(lang, 'smm_label_start_count')}: <code>${escapeHtml(startCount)}</code>`] : []),
+        ...(remains !== null && remains !== undefined ? [`⏳ ${t(lang, 'smm_label_remains')}: <code>${escapeHtml(remains)}</code>`] : []),
         ...(refundNote ? [refundNote] : []),
       ].join('\n') +
       '</blockquote>',
-    `<i>${nowUtc} UTC</i>`,
+    t(lang, 'smm_updated_at', { time: nowUtc }),
   ].join('\n');
 
   const kb = buildSmmOrderControlKeyboard(
@@ -788,12 +781,7 @@ export async function runPlaceSmmOrderAction(args) {
     () => runPlaceSmmOrderActionUnlocked(args),
     async () => {
       try {
-        await sendHtml(
-          args.chatId,
-          args.lang === 'fa'
-            ? '⏳ یک خرید دیگر در حال انجام است. لطفاً چند لحظه صبر کنید.'
-            : '⏳ Another purchase is already in progress. Please wait a moment.'
-        );
+        await sendHtml(args.chatId, t(args.lang, 'smm_busy'));
       } catch {
         // ignore
       }

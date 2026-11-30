@@ -1,17 +1,32 @@
+import type { ComponentChildren } from 'preact';
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
-import { tr, L, formatMoneyCents } from '../../i18n';
+import { tr, L, formatMoneyCents, pickFaEn } from '../../i18n';
 import { haptic } from '../../telegram';
-import { CopyIcon, RefreshIcon } from '../../components/Icons';
+import { MegaphoneIcon, MonitorIcon, PackageIcon, PhoneIcon, RefreshIcon } from '../../components/Icons';
+import {
+  CopyButton,
+  SkeletonRows,
+  StatusBadge,
+  VnActiveCard,
+  formatWhen,
+  isVnLive,
+  refundText as fmtRefund,
+  statusText,
+  vnPhone,
+  type RefundInfo,
+} from './customerUi';
 
-type RefundInfo = { refundedCents?: number; refundedPoints?: number };
+type Kind = 'all' | 'vn' | 'smm' | 'digital';
+type StatusFilter = 'all' | 'active' | 'done' | 'cancelled';
 
 export function OrdersPage() {
-  const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap } = useStore();
-  const isFa = lang === 'fa';
-  const [filter, setFilter] = useState<'all' | 'active' | 'done' | 'cancelled'>('all');
+  const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap, navigate } = useStore();
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [kind, setKind] = useState<Kind>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const vnOrders = bootstrap?.orders || [];
   const smmOrders = bootstrap?.smmOrders || [];
@@ -24,12 +39,9 @@ export function OrdersPage() {
   const pollIds = useRef<string[]>(activeVnIds);
   pollIds.current = activeVnIds;
 
-  const refundText = (r: RefundInfo) =>
-    r.refundedPoints
-      ? `+${r.refundedPoints.toLocaleString('en-US')} ${tr(lang, 'pts')}`
-      : r.refundedCents
-        ? `+${formatMoneyCents(r.refundedCents, currency, afnPerUsd, lang)}`
-        : '';
+  const refundText = (r: RefundInfo) => fmtRefund(r, lang, currency, afnPerUsd);
+  const money = (method: string, pts: number, cents: number) =>
+    method === 'points' ? `${pts} ${tr(lang, 'pts')}` : formatMoneyCents(cents, currency, afnPerUsd, lang);
 
   // Live SMS polling for waiting numbers: self-rescheduling (never overlaps), paused while the
   // Mini App is hidden, and the full bootstrap is reloaded only when something actually changed.
@@ -50,13 +62,13 @@ export function OrdersPage() {
             if (res.isNewCode && res.code) {
               changed = true;
               haptic('success');
-              showToast(`OTP: ${res.code}`, 'success');
+              showToast(`${L(lang, { fa: 'کد تأیید رسید', en: 'Code received', ar: 'وصل رمز التحقق', ru: 'Код получен', tr: 'Kod geldi' })}: ${res.code}`, 'success');
             } else if (res.state && res.state !== 'WAIT_CODE' && res.state !== 'WAIT_RESEND') {
               changed = true;
               const refund = refundText(res);
               if (refund) {
                 showToast(
-                  `${L(lang, { fa: 'شماره منقضی شد و بازپرداخت انجام شد', en: 'Number expired and was refunded', ar: 'انتهت صلاحية الرقم وتم الاسترداد', ru: 'Номер истёк, средства возвращены', tr: 'Numaranın süresi doldu ve iade edildi' })} ${refund}`,
+                  `${L(lang, { fa: 'زمان شماره تمام شد و مبلغ برگشت داده شد', en: 'Number expired — refunded', ar: 'انتهت صلاحية الرقم وتم ردّ المبلغ', ru: 'Номер истёк — средства возвращены', tr: 'Numaranın süresi doldu, iade edildi' })} ${refund}`,
                   'info'
                 );
               }
@@ -84,72 +96,13 @@ export function OrdersPage() {
     return st.includes('CANCEL') || st.includes('PARTIAL') || st.includes('FAIL');
   };
 
-  const copyText = async (txt: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(txt);
-      haptic('light');
-      showToast(label, 'success');
-    } catch {}
-  };
-
-  const statusLabel = L(lang, { fa: 'وضعیت', en: 'Status', ar: 'الحالة', ru: 'Статус', tr: 'Durum' });
-
-  const checkVn = async (activationId: string) => {
-    setBusyId(activationId);
-    try {
-      const res = await api.post<{ state: string; code?: string | null } & RefundInfo>('/api/numbers/status', { activationId });
-      await refreshBootstrap();
-      const refund = refundText(res);
-      showToast(res.code ? `OTP: ${res.code}` : `${statusLabel}: ${res.state}${refund ? ` · ${refund}` : ''}`, res.code ? 'success' : 'info');
-    } catch (err: unknown) {
-      showError(err);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const vnAction = async (activationId: string, status: 3 | 6 | 8) => {
-    if (
-      status === 8 &&
-      !window.confirm(
-        L(lang, {
-          fa: 'این شماره لغو و مبلغ آن بازگردانده شود؟',
-          en: 'Cancel this number and refund it?',
-          ar: 'إلغاء هذا الرقم واسترداد المبلغ؟',
-          ru: 'Отменить номер и вернуть средства?',
-          tr: 'Bu numara iptal edilip iade edilsin mi?',
-        })
-      )
-    ) {
-      return;
-    }
-    setBusyId(activationId);
-    try {
-      const res = await api.post<RefundInfo>('/api/numbers/action', { activationId, status });
-      await refreshBootstrap();
-      const refund = refundText(res || {});
-      showToast(
-        status === 8
-          ? `${L(lang, { fa: 'سفارش لغو شد', en: 'Cancelled', ar: 'تم الإلغاء', ru: 'Отменено', tr: 'İptal edildi' })}${refund ? ` · ${refund}` : ''}`
-          : status === 6
-            ? L(lang, { fa: 'سفارش تکمیل شد', en: 'Marked complete', ar: 'تم الإكمال', ru: 'Отмечено как выполненное', tr: 'Tamamlandı olarak işaretlendi' })
-            : L(lang, { fa: 'درخواست پیامک بعدی ارسال شد', en: 'Requested next SMS', ar: 'تم طلب رسالة SMS التالية', ru: 'Запрошено следующее SMS', tr: 'Sonraki SMS istendi' }),
-        'success'
-      );
-    } catch (err: unknown) {
-      showError(err);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const checkSmm = async (providerOrderId: string) => {
     setBusyId(providerOrderId);
     try {
       const res = await api.post<{ status: string } & RefundInfo>('/api/smm/status', { providerOrderId });
       await refreshBootstrap();
       const refund = refundText(res);
-      showToast(`${statusLabel}: ${res.status}${refund ? ` · ${refund}` : ''}`);
+      showToast(`${statusText(lang, res.status)}${refund ? ` · ${refund}` : ''}`);
     } catch (err: unknown) {
       showError(err);
     } finally {
@@ -162,24 +115,25 @@ export function OrdersPage() {
       action === 'cancel' &&
       !window.confirm(
         L(lang, {
-          fa: 'درخواست لغو این سفارش ارسال شود؟',
-          en: 'Request cancellation of this order?',
-          ar: 'طلب إلغاء هذا الطلب؟',
-          ru: 'Запросить отмену заказа?',
-          tr: 'Bu siparişin iptali istensin mi?',
+          fa: 'درخواست لغو این سفارش ارسال شود؟ بخش انجام‌نشده بازپرداخت می‌شود.',
+          en: 'Request cancellation? Any undelivered part will be refunded.',
+          ar: 'هل تريد طلب إلغاء هذا الطلب؟ سيُستردّ الجزء غير المنفَّذ.',
+          ru: 'Запросить отмену? Невыполненная часть будет возвращена.',
+          tr: 'İptal istensin mi? Teslim edilmeyen kısım iade edilir.',
         })
       )
     ) {
       return;
     }
+    haptic('medium');
     setBusyId(providerOrderId);
     try {
       await api.post('/api/smm/manage', { providerOrderId, action });
       await refreshBootstrap();
       showToast(
         action === 'refill'
-          ? L(lang, { fa: 'درخواست جبران ثبت شد', en: 'Refill requested', ar: 'تم طلب إعادة التعبئة', ru: 'Докрутка запрошена', tr: 'Yenileme istendi' })
-          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancel requested', ar: 'تم طلب الإلغاء', ru: 'Отмена запрошена', tr: 'İptal istendi' }),
+          ? L(lang, { fa: 'درخواست جبران ریزش ثبت شد', en: 'Refill requested', ar: 'تم طلب التعويض', ru: 'Докрутка запрошена', tr: 'Telafi talebi alındı' })
+          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancellation requested', ar: 'تم طلب الإلغاء', ru: 'Отмена запрошена', tr: 'İptal talebi alındı' }),
         'success'
       );
     } catch (err: unknown) {
@@ -195,7 +149,7 @@ export function OrdersPage() {
       const res = await api.post<{ status: string } & RefundInfo>('/api/digital/status', { providerOrderId });
       await refreshBootstrap();
       const refund = refundText(res);
-      showToast(`${statusLabel}: ${res.status}${refund ? ` · ${refund}` : ''}`);
+      showToast(`${statusText(lang, res.status)}${refund ? ` · ${refund}` : ''}`);
     } catch (err: unknown) {
       showError(err);
     } finally {
@@ -203,196 +157,283 @@ export function OrdersPage() {
     }
   };
 
+  const refreshAll = async () => {
+    haptic('light');
+    setRefreshing(true);
+    try {
+      await refreshBootstrap();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const filteredVn = vnOrders.filter((o) => matchesFilter(o.status));
   const filteredSmm = smmOrders.filter((o) => matchesFilter(o.status));
   const filteredDigital = digitalOrders.filter((o) => matchesFilter(o.status));
+  const showVn = kind === 'all' || kind === 'vn';
+  const showSmm = kind === 'all' || kind === 'smm';
+  const showDigital = kind === 'all' || kind === 'digital';
+  const visibleCount = (showVn ? filteredVn.length : 0) + (showSmm ? filteredSmm.length : 0) + (showDigital ? filteredDigital.length : 0);
+  const totalCount = vnOrders.length + smmOrders.length + digitalOrders.length;
+
+  const kinds: Array<{ id: Kind; label: string; count: number }> = [
+    { id: 'all', label: L(lang, { fa: 'همه', en: 'All', ar: 'الكل', ru: 'Все', tr: 'Tümü' }), count: filteredVn.length + filteredSmm.length + filteredDigital.length },
+    { id: 'vn', label: tr(lang, 'vn_title'), count: filteredVn.length },
+    { id: 'smm', label: tr(lang, 'social_title'), count: filteredSmm.length },
+    { id: 'digital', label: tr(lang, 'digital_title'), count: filteredDigital.length },
+  ];
+  const statuses: Array<{ id: StatusFilter; label: string }> = [
+    { id: 'all', label: L(lang, { fa: 'همه وضعیت‌ها', en: 'Any status', ar: 'كل الحالات', ru: 'Любой статус', tr: 'Tüm durumlar' }) },
+    { id: 'active', label: L(lang, { fa: 'در جریان', en: 'Active', ar: 'نشطة', ru: 'Активные', tr: 'Aktif' }) },
+    { id: 'done', label: L(lang, { fa: 'تکمیل‌شده', en: 'Completed', ar: 'مكتملة', ru: 'Выполненные', tr: 'Tamamlanan' }) },
+    { id: 'cancelled', label: L(lang, { fa: 'لغو/ناموفق', en: 'Cancelled / failed', ar: 'ملغاة / فاشلة', ru: 'Отменённые', tr: 'İptal / başarısız' }) },
+  ];
+
+  const sectionHead = (icon: ComponentChildren, title: string, count: number) => (
+    <h2 class="cx-section-title">
+      <span class="cx-section-icon" aria-hidden="true">{icon}</span>
+      <span>{title}</span>
+      <span class="cx-count num">{count}</span>
+    </h2>
+  );
+
+  const loadingLabel = L(lang, { fa: 'در حال بارگذاری سفارش‌ها…', en: 'Loading orders…', ar: 'جارٍ تحميل الطلبات…', ru: 'Загружаем заказы…', tr: 'Siparişler yükleniyor…' });
 
   return (
-    <div>
+    <div class="cx-page page-orders">
       <div class="page-header">
         <div>
           <h1>{tr(lang, 'nav_orders')}</h1>
-          <p>{L(lang, { fa: 'پیگیری زنده کدهای OTP شماره مجازی و سفارش‌های شبکه‌های اجتماعی', en: 'Track Virtual Number OTP codes and Social Media orders in real time', ar: 'تتبّع رموز OTP للأرقام الافتراضية وطلبات وسائل التواصل الاجتماعي مباشرةً', ru: 'Отслеживайте OTP-коды виртуальных номеров и заказы для соцсетей в реальном времени', tr: 'Sanal numara OTP kodlarını ve sosyal medya siparişlerini anlık takip edin' })}</p>
+          <p>
+            {L(lang, {
+              fa: 'همه سفارش‌هایت یک‌جا؛ کد پیامک‌ها به‌صورت زنده می‌رسند.',
+              en: 'All your orders in one place — SMS codes arrive live.',
+              ar: 'كل طلباتك في مكان واحد، ورموز SMS تصل مباشرةً.',
+              ru: 'Все заказы в одном месте — SMS-коды приходят в реальном времени.',
+              tr: 'Tüm siparişlerin tek yerde; SMS kodları anında gelir.',
+            })}
+          </p>
         </div>
-
-        <div class="seg-bar" style={{ marginBottom: 0 }}>
-          {[
-            { id: 'all', label: L(lang, { fa: 'همه', en: 'All', ar: 'الكل', ru: 'Все', tr: 'Tümü' }) },
-            { id: 'active', label: L(lang, { fa: 'فعال', en: 'Active', ar: 'نشطة', ru: 'Активные', tr: 'Aktif' }) },
-            { id: 'done', label: L(lang, { fa: 'تکمیل‌شده', en: 'Completed', ar: 'مكتملة', ru: 'Завершённые', tr: 'Tamamlanan' }) },
-            { id: 'cancelled', label: L(lang, { fa: 'لغوشده', en: 'Cancelled', ar: 'ملغاة', ru: 'Отменённые', tr: 'İptal edilen' }) },
-          ].map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              class={`seg-btn ${filter === f.id ? 'active' : ''}`}
-              onClick={() => setFilter(f.id as typeof filter)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <button type="button" class="btn btn-soft btn-sm" disabled={refreshing || !bootstrap} onClick={refreshAll}>
+          <span class={refreshing ? 'cx-spin' : ''}>
+            <RefreshIcon size={14} />
+          </span>
+          <span>{tr(lang, 'refresh')}</span>
+        </button>
       </div>
 
-      {filteredVn.length === 0 && filteredSmm.length === 0 && filteredDigital.length === 0 ? (
-        <div class="card empty-box">{tr(lang, 'no_orders_yet')}</div>
+      <div class="cx-tabs" role="tablist" aria-label={tr(lang, 'nav_orders')}>
+        {kinds.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            role="tab"
+            aria-selected={kind === k.id}
+            class={`cx-tab ${kind === k.id ? 'is-active' : ''}`}
+            onClick={() => {
+              if (kind !== k.id) haptic('selection');
+              setKind(k.id);
+            }}
+          >
+            <span>{k.label}</span>
+            <span class="cx-count num">{k.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="chip-strip cx-status-chips" role="group" aria-label={L(lang, { fa: 'فیلتر وضعیت', en: 'Status filter', ar: 'تصفية الحالة', ru: 'Фильтр статуса', tr: 'Durum filtresi' })}>
+        {statuses.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={filter === f.id}
+            class={`chip-btn ${filter === f.id ? 'active' : ''}`}
+            onClick={() => {
+              if (filter !== f.id) haptic('selection');
+              setFilter(f.id);
+            }}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {!bootstrap ? (
+        <section class="card">
+          <SkeletonRows label={loadingLabel} />
+        </section>
+      ) : visibleCount === 0 ? (
+        <section class="card empty-state cx-empty">
+          <span class="empty-state-icon" aria-hidden="true">
+            <PackageIcon size={26} />
+          </span>
+          <h2>
+            {totalCount === 0
+              ? L(lang, { fa: 'هنوز سفارشی نداری', en: 'No orders yet', ar: 'لا توجد طلبات بعد', ru: 'Заказов пока нет', tr: 'Henüz sipariş yok' })
+              : L(lang, { fa: 'سفارشی با این فیلتر نیست', en: 'Nothing matches this filter', ar: 'لا توجد طلبات مطابقة', ru: 'Ничего не найдено', tr: 'Bu filtreye uyan sipariş yok' })}
+          </h2>
+          <p>
+            {totalCount === 0
+              ? L(lang, { fa: 'اولین شماره مجازی یا سفارش شبکه اجتماعی‌ات را ثبت کن؛ وضعیتش را اینجا دنبال کن.', en: 'Get your first virtual number or social boost — you’ll track it right here.', ar: 'احصل على أول رقم افتراضي أو خدمة تواصل اجتماعي، وتابعها من هنا.', ru: 'Купите первый номер или услугу для соцсетей — отслеживать их можно здесь.', tr: 'İlk sanal numaranı ya da sosyal medya hizmetini al; buradan takip et.' })
+              : L(lang, { fa: 'فیلتر دیگری را امتحان کن.', en: 'Try another filter.', ar: 'جرّب تصفية أخرى.', ru: 'Попробуйте другой фильтр.', tr: 'Başka bir filtre dene.' })}
+          </p>
+          <div class="cx-actions is-center">
+            {totalCount === 0 ? (
+              <>
+                <button type="button" class="btn btn-navy" onClick={() => navigate('/panel/numbers')}>
+                  {L(lang, { fa: 'خرید شماره مجازی', en: 'Get a number', ar: 'احصل على رقم', ru: 'Купить номер', tr: 'Numara al' })}
+                </button>
+                <button type="button" class="btn btn-soft" onClick={() => navigate('/panel/social')}>
+                  {tr(lang, 'social_title')}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                class="btn btn-soft"
+                onClick={() => {
+                  setFilter('all');
+                  setKind('all');
+                }}
+              >
+                {L(lang, { fa: 'نمایش همه سفارش‌ها', en: 'Show all orders', ar: 'عرض كل الطلبات', ru: 'Показать все заказы', tr: 'Tüm siparişleri göster' })}
+              </button>
+            )}
+          </div>
+        </section>
       ) : (
-        <div class="list-stack" style={{ gap: '14px' }}>
-          {filteredDigital.length > 0 && (
-            <section class="card">
-              <h2 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>
-                {tr(lang, 'digital_title')} ({filteredDigital.length})
-              </h2>
-              <div class="list-stack">
-                {filteredDigital.map((d) => (
-                  <div key={d.providerOrderId} class="item-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <strong>{d.productName}</strong>
-                          <span class={`badge ${d.status === 'delivered' ? 'badge-live' : d.status === 'failed' ? 'badge-danger' : 'badge-sky'}`}>
-                            {d.status}
-                          </span>
+        <div class="cx-stack">
+          {showVn && filteredVn.length > 0 && (
+            <section class="card cx-section">
+              {sectionHead(<PhoneIcon size={16} />, tr(lang, 'vn_title'), filteredVn.length)}
+              <div class="cx-stack is-tight">
+                {filteredVn.map((o) =>
+                  isVnLive(o) ? (
+                    <VnActiveCard key={o.activationId} order={o} />
+                  ) : (
+                    <div key={o.activationId} class="cx-order">
+                      <div class="cx-order-main">
+                        <div class="cx-order-title">
+                          <bdi class="num" dir="ltr">{vnPhone(o)}</bdi>
+                          <StatusBadge lang={lang} status={o.status} />
                         </div>
-                        <div style={{ fontSize: '12px', color: 'var(--ink-3)', marginTop: '3px' }} dir="ltr">
-                          #{d.providerOrderId.slice(0, 10)} · ×{d.quantity} ·{' '}
-                          {d.paymentMethod === 'points'
-                            ? `${d.pointsSpent} ${tr(lang, 'pts')}`
-                            : formatMoneyCents(d.retailCents, currency, afnPerUsd, lang)}
+                        <div class="cx-order-sub">
+                          {o.countryFlag && <span aria-hidden="true">{o.countryFlag} </span>}
+                          {o.serviceName} · {o.countryName}
+                          {o.createdAt ? <> · <span class="num">{formatWhen(o.createdAt, lang)}</span></> : null}
                         </div>
+                        {o.smsCode && (
+                          <div class="cx-code-chip">
+                            <bdi class="num" dir="ltr">{o.smsCode}</bdi>
+                            <CopyButton text={o.smsCode} variant="ghost" label={L(lang, { fa: 'کپی کد', en: 'Copy code', ar: 'نسخ الرمز', ru: 'Копировать код', tr: 'Kodu kopyala' })} />
+                          </div>
+                        )}
                       </div>
-                      {d.status !== 'delivered' && (
-                        <button type="button" class="btn btn-soft btn-sm" disabled={busyId === d.providerOrderId} onClick={() => checkDigital(d.providerOrderId)}>
-                          <RefreshIcon size={13} />
-                          <span>{L(lang, { fa: 'بررسی تحویل', en: 'Check Delivery', ar: 'التحقق من التسليم', ru: 'Проверить доставку', tr: 'Teslimatı kontrol et' })}</span>
-                        </button>
+                      <div class="cx-order-side">
+                        <span class="cx-amount num">{money(o.paymentMethod, o.pointsSpent, o.retailCents)}</span>
+                        {o.refunded && (
+                          <span class="badge badge-neutral">{L(lang, { fa: 'بازپرداخت شد', en: 'Refunded', ar: 'تم الاسترداد', ru: 'Возвращено', tr: 'İade edildi' })}</span>
+                        )}
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            </section>
+          )}
+
+          {showSmm && filteredSmm.length > 0 && (
+            <section class="card cx-section">
+              {sectionHead(<MegaphoneIcon size={16} />, tr(lang, 'social_title'), filteredSmm.length)}
+              <div class="cx-stack is-tight">
+                {filteredSmm.map((s) => (
+                  <div key={s.providerOrderId} class="cx-order">
+                    <div class="cx-order-main">
+                      <div class="cx-order-title">
+                        <span>{pickFaEn(lang, s.serviceNameFa, s.serviceNameEn)}</span>
+                        <StatusBadge lang={lang} status={s.status} />
+                      </div>
+                      <div class="cx-order-sub">
+                        <bdi class="num" dir="ltr">#{s.providerOrderId}</bdi> · <span class="num">×{s.quantity.toLocaleString('en-US')}</span>
+                        {s.createdAt ? <> · <span class="num">{formatWhen(s.createdAt, lang)}</span></> : null}
+                      </div>
+                      <bdi class="cx-link" dir="ltr">{s.link}</bdi>
+                      {(s.startCount || s.remains) && (
+                        <div class="cx-order-sub">
+                          {s.startCount ? <>{L(lang, { fa: 'شروع', en: 'Start', ar: 'البداية', ru: 'Старт', tr: 'Başlangıç' })}: <span class="num">{s.startCount}</span></> : null}
+                          {s.startCount && s.remains ? ' · ' : null}
+                          {s.remains ? <>{L(lang, { fa: 'باقی‌مانده', en: 'Remaining', ar: 'المتبقي', ru: 'Осталось', tr: 'Kalan' })}: <span class="num">{s.remains}</span></> : null}
+                        </div>
                       )}
                     </div>
-                    {d.deliveredKeys.length > 0 && (
-                      <div class="list-stack" style={{ gap: '6px' }}>
-                        {d.deliveredKeys.map((k, idx) => (
-                          <div key={idx} class="key-vault" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                            <span dir="ltr">{k}</span>
-                            <button type="button" class="btn btn-soft btn-sm" aria-label={L(lang, { fa: 'کپی اطلاعات', en: 'Copy credential', ar: 'نسخ بيانات الدخول', ru: 'Копировать данные', tr: 'Bilgiyi kopyala' })} onClick={() => copyText(k, L(lang, { fa: 'کپی شد', en: 'Copied', ar: 'تم النسخ', ru: 'Скопировано', tr: 'Kopyalandı' }))}>
-                              <CopyIcon size={12} />
-                            </button>
-                          </div>
-                        ))}
+                    <div class="cx-order-side">
+                      <span class="cx-amount num">{money(s.paymentMethod, s.pointsSpent, s.retailCents)}</span>
+                      <div class="cx-actions">
+                        <button
+                          type="button"
+                          class="btn btn-soft btn-sm"
+                          disabled={busyId === s.providerOrderId}
+                          onClick={() => checkSmm(s.providerOrderId)}
+                        >
+                          <RefreshIcon size={13} />
+                          <span>{L(lang, { fa: 'بررسی وضعیت', en: 'Check status', ar: 'تحقق من الحالة', ru: 'Проверить', tr: 'Durumu kontrol et' })}</span>
+                        </button>
+                        {s.refillAllowed && (
+                          <button type="button" class="btn btn-emerald btn-sm" disabled={busyId === s.providerOrderId} onClick={() => manageSmm(s.providerOrderId, 'refill')}>
+                            {L(lang, { fa: 'جبران ریزش', en: 'Refill', ar: 'تعويض النقص', ru: 'Докрутить', tr: 'Telafi iste' })}
+                          </button>
+                        )}
+                        {s.cancelAllowed && (
+                          <button type="button" class="btn btn-danger btn-sm" disabled={busyId === s.providerOrderId} onClick={() => manageSmm(s.providerOrderId, 'cancel')}>
+                            {L(lang, { fa: 'لغو سفارش', en: 'Cancel order', ar: 'إلغاء الطلب', ru: 'Отменить', tr: 'Siparişi iptal et' })}
+                          </button>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 ))}
               </div>
             </section>
           )}
-          {filteredVn.length > 0 && (
-            <section class="card">
-              <h2 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>
-                {tr(lang, 'vn_title')} ({filteredVn.length})
-              </h2>
-              <div class="list-stack">
-                {filteredVn.map((o) => {
-                  const phone = `+${o.phoneNumber.replace(/^\+/, '')}`;
-                  const isActive = o.status === 'WAIT_CODE' || o.status === 'WAIT_RESEND' || o.status === 'OK';
-                  return (
-                    <div key={o.activationId} class="item-row">
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <strong style={{ fontSize: '15px' }} dir="ltr">{phone}</strong>
-                          <button type="button" class="btn btn-soft btn-sm" onClick={() => copyText(phone, L(lang, { fa: 'شماره کپی شد', en: 'Number copied', ar: 'تم نسخ الرقم', ru: 'Номер скопирован', tr: 'Numara kopyalandı' }))}>
-                            <CopyIcon size={12} />
-                          </button>
-                          <span class={`badge ${o.status === 'OK' || o.status === 'COMPLETE' ? 'badge-live' : o.status === 'CANCEL' ? 'badge-danger' : 'badge-sky'}`}>
-                            {o.status}
-                          </span>
+
+          {showDigital && filteredDigital.length > 0 && (
+            <section class="card cx-section">
+              {sectionHead(<MonitorIcon size={16} />, tr(lang, 'digital_title'), filteredDigital.length)}
+              <div class="cx-stack is-tight">
+                {filteredDigital.map((d) => (
+                  <div key={d.providerOrderId} class="cx-order is-block">
+                    <div class="cx-order-row">
+                      <div class="cx-order-main">
+                        <div class="cx-order-title">
+                          <span>{d.productName}</span>
+                          <StatusBadge lang={lang} status={d.status} />
                         </div>
-                        <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', marginTop: '4px' }}>
-                          {o.serviceName} · {o.countryName} ·{' '}
-                          {o.paymentMethod === 'points'
-                            ? `${o.pointsSpent} ${tr(lang, 'pts')}`
-                            : formatMoneyCents(o.retailCents, currency, afnPerUsd, lang)}
+                        <div class="cx-order-sub">
+                          <bdi class="num" dir="ltr">#{d.providerOrderId.slice(0, 10)}</bdi> · <span class="num">×{d.quantity}</span> ·{' '}
+                          <span class="num">{money(d.paymentMethod, d.pointsSpent, d.retailCents)}</span>
+                          {d.createdAt ? <> · <span class="num">{formatWhen(d.createdAt, lang)}</span></> : null}
                         </div>
-                        {o.smsCode && (
-                          <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '8px', background: 'var(--emerald-soft)', color: 'var(--emerald)', fontWeight: 900 }}>
-                            <span>OTP: <span dir="ltr">{o.smsCode}</span></span>
-                            <button type="button" class="btn btn-soft btn-sm" onClick={() => copyText(o.smsCode!, L(lang, { fa: 'کد OTP کپی شد', en: 'OTP copied', ar: 'تم نسخ رمز OTP', ru: 'OTP-код скопирован', tr: 'OTP kopyalandı' }))}>
-                              <CopyIcon size={12} />
-                            </button>
+                      </div>
+                      {d.status !== 'delivered' && (
+                        <button type="button" class="btn btn-soft btn-sm" disabled={busyId === d.providerOrderId} onClick={() => checkDigital(d.providerOrderId)}>
+                          <RefreshIcon size={13} />
+                          <span>{L(lang, { fa: 'بررسی تحویل', en: 'Check delivery', ar: 'تحقق من التسليم', ru: 'Проверить доставку', tr: 'Teslimatı kontrol et' })}</span>
+                        </button>
+                      )}
+                    </div>
+                    {d.deliveredKeys.length > 0 && (
+                      <div class="cx-vault">
+                        <div class="cx-vault-label">
+                          {L(lang, { fa: 'اطلاعات حساب', en: 'Your credentials', ar: 'بيانات الدخول', ru: 'Данные доступа', tr: 'Giriş bilgileri' })}
+                        </div>
+                        {d.deliveredKeys.map((k, idx) => (
+                          <div key={idx} class="cx-vault-row">
+                            <bdi class="cx-vault-key mono" dir="ltr">{k}</bdi>
+                            <CopyButton text={k} label={L(lang, { fa: 'کپی اطلاعات', en: 'Copy', ar: 'نسخ', ru: 'Копировать', tr: 'Kopyala' })} />
                           </div>
-                        )}
+                        ))}
                       </div>
-
-                      {isActive && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                          <button type="button" class="btn btn-soft btn-sm" disabled={busyId === o.activationId} onClick={() => checkVn(o.activationId)}>
-                            <RefreshIcon size={13} />
-                            <span>{tr(lang, 'refresh')}</span>
-                          </button>
-                          {o.smsCode && (
-                            <>
-                              <button type="button" class="btn btn-soft btn-sm" disabled={busyId === o.activationId} onClick={() => vnAction(o.activationId, 3)}>
-                                {L(lang, { fa: 'پیامک بعدی', en: 'Next SMS', ar: 'SMS التالية', ru: 'Следующее SMS', tr: 'Sonraki SMS' })}
-                              </button>
-                              <button type="button" class="btn btn-emerald btn-sm" disabled={busyId === o.activationId} onClick={() => vnAction(o.activationId, 6)}>
-                                {L(lang, { fa: 'تکمیل', en: 'Complete', ar: 'إنهاء', ru: 'Завершить', tr: 'Tamamla' })}
-                              </button>
-                            </>
-                          )}
-                          {!o.smsCode && (
-                            <button type="button" class="btn btn-danger btn-sm" disabled={busyId === o.activationId} onClick={() => vnAction(o.activationId, 8)}>
-                              {L(lang, { fa: 'لغو و بازگشت وجه', en: 'Cancel & Refund', ar: 'إلغاء واسترداد', ru: 'Отменить и вернуть средства', tr: 'İptal et ve iade al' })}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {filteredSmm.length > 0 && (
-            <section class="card">
-              <h2 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>
-                {tr(lang, 'social_title')} ({filteredSmm.length})
-              </h2>
-              <div class="list-stack">
-                {filteredSmm.map((s) => (
-                  <div key={s.providerOrderId} class="item-row">
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <strong dir="ltr">#{s.providerOrderId}</strong>
-                        <span class="badge badge-sky">{s.status}</span>
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: '13.5px', marginTop: '3px' }}>
-                        {isFa ? s.serviceNameFa : s.serviceNameEn}
-                      </div>
-                      <div style={{ fontSize: '12px', color: 'var(--ink-3)', marginTop: '2px', wordBreak: 'break-all' }} dir="ltr">
-                        {s.link} · ×{s.quantity.toLocaleString()}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-                      <strong style={{ fontSize: '13px' }}>
-                        {s.paymentMethod === 'points'
-                          ? `${s.pointsSpent} ${tr(lang, 'pts')}`
-                          : formatMoneyCents(s.retailCents, currency, afnPerUsd, lang)}
-                      </strong>
-                      <button type="button" class="btn btn-soft btn-sm" disabled={busyId === s.providerOrderId} onClick={() => checkSmm(s.providerOrderId)}>
-                        <RefreshIcon size={13} />
-                      </button>
-                      {s.refillAllowed && (
-                        <button type="button" class="btn btn-emerald btn-sm" disabled={busyId === s.providerOrderId} onClick={() => manageSmm(s.providerOrderId, 'refill')}>
-                          {L(lang, { fa: 'جبران', en: 'Refill', ar: 'تعويض', ru: 'Восстановить', tr: 'Telafi' })}
-                        </button>
-                      )}
-                      {s.cancelAllowed && (
-                        <button type="button" class="btn btn-danger btn-sm" disabled={busyId === s.providerOrderId} onClick={() => manageSmm(s.providerOrderId, 'cancel')}>
-                          {L(lang, { fa: 'لغو', en: 'Cancel', ar: 'إلغاء', ru: 'Отменить', tr: 'İptal' })}
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -403,4 +444,3 @@ export function OrdersPage() {
     </div>
   );
 }
-

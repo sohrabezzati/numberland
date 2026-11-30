@@ -1,5 +1,5 @@
 /*
- * Telegram Mini App ergonomics layer (loaded last).
+ * Telegram Mini App ergonomics layer.
  * - Uses Telegram's stable viewport height (--app-height) and safe-area insets (--safe-top/bottom),
  *   both maintained by src/telegram.ts → initViewport().
  * - 44px minimum touch targets and 16px inputs on touch screens (prevents iOS focus-zoom).
@@ -11,6 +11,9 @@
   --safe-top: 0px;
   --safe-bottom: 0px;
   --touch-min: 44px;
+  /* Effective bottom inset: Telegram's reported inset or the device's, whichever is larger. */
+  --inset-bottom: max(var(--safe-bottom), env(safe-area-inset-bottom, 0px));
+  --inset-top: max(var(--safe-top), env(safe-area-inset-top, 0px));
 }
 
 html,
@@ -22,32 +25,41 @@ body.scroll-locked {
   overflow: hidden;
   touch-action: none;
 }
+/* …but scrolling inside the open dialog keeps working. */
+body.scroll-locked .sheet-backdrop,
+body.scroll-locked .sheet-panel {
+  touch-action: pan-y;
+}
 
 /* Viewport: Telegram's stable height instead of 100vh (which jumps with browser chrome). */
 .panel-shell {
-  min-height: var(--app-height);
+  min-block-size: var(--app-height);
 }
 .panel-sidebar {
-  height: var(--app-height);
+  block-size: var(--app-height);
 }
 
 /* Top bar clears Telegram's fullscreen header / notch. */
 .panel-topbar {
-  padding-top: var(--safe-top);
+  padding-block-start: var(--safe-top);
   box-sizing: content-box;
 }
 
 /* Sheets & modals: fit the visible viewport (keyboard-aware via --app-height), scroll inside. */
 .sheet-panel {
-  max-height: calc(var(--app-height) - 24px - var(--safe-top));
+  max-block-size: calc(var(--app-height) - 24px - var(--safe-top));
 }
-.sheet-panel > :not(.sheet-head) {
+.sheet-panel > :not(.sheet-head):not(.sheet-grabber):not(.sheet-foot) {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+.sheet-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
 
-/* Language select styled as a pill. */
+/* Language select styled as a pill: visible badge, invisible native <select> on top. */
 .pill-select {
   position: relative;
   cursor: pointer;
@@ -62,11 +74,18 @@ body.scroll-locked {
   padding: 0;
   cursor: pointer;
 }
+.pill-select.pill-select-overlay select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+}
 .pill-select select:focus-visible {
   outline: none;
 }
 .pill-select:focus-within {
-  outline: 2px solid var(--sky-500);
+  outline: 2px solid var(--focus-ring, var(--sky-500));
   outline-offset: 2px;
 }
 
@@ -76,7 +95,7 @@ body.scroll-locked {
   color: var(--ink);
 }
 
-/* Loading placeholder used by lazy pages. */
+/* Loading placeholder (shimmer). Compose with .skeleton-text / .skeleton-card in components.css. */
 .skeleton {
   background: linear-gradient(
     90deg,
@@ -86,6 +105,9 @@ body.scroll-locked {
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+html[dir='rtl'] .skeleton {
+  animation-direction: reverse;
 }
 @keyframes skeleton-shimmer {
   from {
@@ -108,16 +130,16 @@ body.scroll-locked {
 
 @media (max-width: 900px) {
   .panel-content {
-    padding-bottom: calc(92px + var(--safe-bottom) + env(safe-area-inset-bottom, 0px));
+    padding-block-end: calc(92px + var(--inset-bottom));
   }
   .mobile-bottom-nav {
-    padding-bottom: calc(8px + max(var(--safe-bottom), env(safe-area-inset-bottom, 0px)));
+    padding-block-end: calc(6px + var(--inset-bottom));
   }
   .mobile-nav-btn {
-    min-height: var(--touch-min);
+    min-block-size: 52px;
   }
   .toast-banner {
-    top: calc(12px + var(--safe-top));
+    inset-block-start: calc(12px + var(--safe-top));
   }
 }
 
@@ -130,14 +152,20 @@ body.scroll-locked {
   }
   .cmd-trigger {
     flex: 1 1 auto;
-    max-width: none;
+    max-inline-size: none;
   }
   .topbar-actions {
     gap: 6px;
   }
   .sheet-panel {
-    max-height: calc(var(--app-height) - var(--safe-top));
-    padding-bottom: max(var(--safe-bottom), env(safe-area-inset-bottom, 0px));
+    max-block-size: calc(var(--app-height) - var(--safe-top) - 12px);
+    padding-block-end: var(--inset-bottom);
+  }
+}
+
+@media (max-width: 400px) {
+  .cmd-trigger {
+    flex: 0 0 auto;
   }
 }
 
@@ -145,20 +173,29 @@ body.scroll-locked {
 @media (pointer: coarse) {
   .btn,
   .btn-sm {
-    min-height: var(--touch-min);
+    min-block-size: var(--touch-min);
   }
   .btn-sm {
     font-size: 13px;
   }
   .icon-btn {
-    width: 42px;
-    height: 42px;
+    inline-size: 42px;
+    block-size: 42px;
   }
   .pill-control {
-    height: 40px;
+    block-size: 40px;
+  }
+  .cur-opt {
+    block-size: 32px;
+  }
+  .balance-pill {
+    block-size: 42px;
   }
   .chip-btn {
-    min-height: 40px;
+    min-block-size: 40px;
+  }
+  .seg-btn {
+    min-block-size: 40px;
   }
   .input,
   .select,
@@ -168,6 +205,11 @@ body.scroll-locked {
   }
   .input,
   .select {
-    height: var(--touch-min);
+    block-size: var(--touch-min);
+  }
+  /* No sticky hover states on touch. */
+  .service-card:hover,
+  .digital-card:hover {
+    box-shadow: var(--shadow-xs);
   }
 }

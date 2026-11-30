@@ -1,10 +1,13 @@
+import type { ComponentChildren } from 'preact';
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api, isTelegramMiniApp } from '../../api/client';
-import { tr, L, fmtNum, formatMoneyCents } from '../../i18n';
-import { openExternalLink, openInvoice, setClosingConfirmation, subscribe, tgApp } from '../../telegram';
+import { tr, L, fmtNum, formatMoneyCents, formatMoneyUsd } from '../../i18n';
+import { haptic, openExternalLink, openInvoice, setClosingConfirmation, subscribe, tgApp } from '../../telegram';
 import { PaymentSheet, type DepositOrderData } from '../../components/PaymentSheet';
-import { CopyIcon, GiftIcon, PlusIcon, ArrowUpRightIcon, CloseIcon } from '../../components/Icons';
+import type { LangCode } from '../../types';
+import { GiftIcon, PlusIcon, ArrowUpRightIcon, CloseIcon, StarIcon, WalletIcon } from '../../components/Icons';
+import { CopyButton, EmptyState, fmtDateTime, useCopy } from './commerceUi';
 
 interface HesabSessionData {
   orderId: number;
@@ -13,6 +16,32 @@ interface HesabSessionData {
   amountCents: number;
   amountAfn: number;
   expiresAt?: string | null;
+}
+
+/** Human labels for ledger entry types (wallet & points). Unknown types fall back to the raw value. */
+function txTypeLabel(type: string, lang: LangCode): string {
+  switch (type) {
+    case 'deposit':
+      return L(lang, { fa: 'افزایش موجودی', en: 'Top-up', ar: 'شحن الرصيد', ru: 'Пополнение', tr: 'Bakiye yükleme' });
+    case 'purchase':
+      return L(lang, { fa: 'خرید', en: 'Purchase', ar: 'شراء', ru: 'Покупка', tr: 'Satın alma' });
+    case 'refund':
+      return L(lang, { fa: 'بازگشت وجه', en: 'Refund', ar: 'استرداد', ru: 'Возврат', tr: 'İade' });
+    case 'admin_credit':
+      return L(lang, { fa: 'واریز توسط پشتیبانی', en: 'Credit from support', ar: 'إضافة من الدعم', ru: 'Зачисление от поддержки', tr: 'Destek tarafından eklendi' });
+    case 'admin_debit':
+      return L(lang, { fa: 'کسر توسط پشتیبانی', en: 'Debit by support', ar: 'خصم من الدعم', ru: 'Списание поддержкой', tr: 'Destek tarafından düşüldü' });
+    case 'referral_reward':
+      return L(lang, { fa: 'پاداش دعوت', en: 'Referral reward', ar: 'مكافأة الإحالة', ru: 'Бонус за приглашение', tr: 'Davet ödülü' });
+    case 'referral_welcome':
+      return L(lang, { fa: 'هدیه خوش‌آمدگویی', en: 'Welcome bonus', ar: 'مكافأة الترحيب', ru: 'Приветственный бонус', tr: 'Hoş geldin bonusu' });
+    case 'promo':
+    case 'promo_code':
+    case 'gift':
+      return L(lang, { fa: 'کد هدیه', en: 'Gift code', ar: 'رمز هدية', ru: 'Подарочный код', tr: 'Hediye kodu' });
+    default:
+      return type;
+  }
 }
 
 export function WalletPage() {
@@ -30,6 +59,9 @@ export function WalletPage() {
 
   const [starsBusy, setStarsBusy] = useState(false);
   const paymentSectionRef = useRef<HTMLDivElement>(null);
+  const topupRef = useRef<HTMLElement>(null);
+  const inviteRef = useRef<HTMLElement>(null);
+  const { copiedId, copy } = useCopy();
 
   const wallet = bootstrap?.wallet;
   const referral = bootstrap?.referral;
@@ -37,7 +69,6 @@ export function WalletPage() {
   const starsPerUsd = bootstrap?.config?.starsPerUsd || 50;
   // The bot's deep link (t.me/<bot>?start=ref_<id>) is what actually attributes referrals.
   const inviteLink = referral?.inviteLink || '';
-  const previewAfn = Math.round(Math.max(0, Number(amountUsd) || 0) * afnPerUsd);
   const previewStars = Math.max(1, Math.round(Math.max(0, Number(amountUsd) || 0) * starsPerUsd));
   const inTg = isTelegramMiniApp();
 
@@ -258,12 +289,8 @@ export function WalletPage() {
 
   const copyInvite = async () => {
     if (!inviteLink) return;
-    try {
-      await navigator.clipboard.writeText(inviteLink);
-      showToast(L(lang, { fa: 'لینک دعوت کپی شد', en: 'Invite link copied', ar: 'تم نسخ رابط الدعوة', ru: 'Ссылка-приглашение скопирована', tr: 'Davet bağlantısı kopyalandı' }), 'success');
-    } catch {
-      showToast(inviteLink, 'info');
-    }
+    const ok = await copy(inviteLink, 'invite');
+    if (!ok) showToast(inviteLink, 'info');
   };
 
   const shareInvite = () => {
@@ -281,215 +308,369 @@ export function WalletPage() {
     else window.open(url, '_blank', 'noopener');
   };
 
+  const pts = tr(lang, 'pts');
+  const notConfigured = L(lang, { fa: 'غیرفعال', en: 'Unavailable', ar: 'غير متاح', ru: 'Недоступно', tr: 'Kullanılamıyor' });
+  const amountNum = Number(amountUsd) || 0;
+  const amountTooLow = amountNum < 1;
+  const afnPreview = formatMoneyUsd(amountNum, 'AFN', afnPerUsd, lang);
+  const afnUnit = L(lang, { fa: 'افغانی', en: 'AFN', ar: 'AFN', ru: 'AFN', tr: 'AFN' });
+  const walletTx = bootstrap?.transactions || [];
+  const pointTx = referral?.pointTransactions || [];
+  const scrollTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  type MethodCard = {
+    key: string;
+    show: boolean;
+    enabled: boolean;
+    disabled: boolean;
+    onClick: () => void;
+    icon: ComponentChildren;
+    accent: string;
+    title: string;
+    sub: string;
+    meta?: string;
+  };
+  const methodCards: MethodCard[] = [
+    {
+      key: 'hesabpay',
+      show: true,
+      enabled: Boolean(methods.hesabpay),
+      disabled: creating || !methods.hesabpay,
+      onClick: startHesabPay,
+      icon: <WalletIcon size={19} />,
+      accent: 'is-emerald',
+      title: L(lang, { fa: 'حساب‌پی', en: 'HesabPay', ar: 'HesabPay', ru: 'HesabPay', tr: 'HesabPay' }),
+      sub: L(lang, { fa: 'کیف پول حساب‌پی، اف‌پی و کارت بانکی', en: 'HesabPay wallet, AfPay & bank cards', ar: 'محفظة HesabPay وAfPay والبطاقات البنكية', ru: 'Кошелёк HesabPay, AfPay и банковские карты', tr: 'HesabPay cüzdanı, AfPay ve banka kartları' }),
+      meta: afnPreview,
+    },
+    {
+      key: 'stars',
+      show: inTg && methods.stars !== false,
+      enabled: true,
+      disabled: creating || starsBusy,
+      onClick: startStars,
+      icon: <StarIcon size={18} />,
+      accent: 'is-amber',
+      title: L(lang, { fa: 'تلگرام استارز', en: 'Telegram Stars', ar: 'نجوم تيليجرام', ru: 'Telegram Stars', tr: 'Telegram Stars' }),
+      sub: L(lang, { fa: 'پرداخت سریع داخل تلگرام · ۱ تا ۵۰۰ دلار', en: 'Pay right inside Telegram · $1–$500', ar: 'ادفع داخل تيليجرام مباشرة · من 1 إلى 500 دولار', ru: 'Оплата прямо в Telegram · $1–$500', tr: 'Doğrudan Telegram içinde öde · 1–500 $' }),
+      meta: `⭐ ${fmtNum(previewStars)}`,
+    },
+    {
+      key: 'binance',
+      show: true,
+      enabled: Boolean(methods.binance),
+      disabled: creating || !methods.binance,
+      onClick: () => createDeposit('binance'),
+      icon: <span class="cm-method-glyph">B</span>,
+      accent: 'is-amber',
+      title: 'Binance Pay',
+      sub: L(lang, { fa: 'پرداخت از حساب بایننس شما', en: 'Pay from your Binance account', ar: 'ادفع من حسابك في Binance', ru: 'Оплата с вашего аккаунта Binance', tr: 'Binance hesabından öde' }),
+    },
+    {
+      key: 'usdt_bep20',
+      show: true,
+      enabled: Boolean(methods.usdt_bep20),
+      disabled: creating || !methods.usdt_bep20,
+      onClick: () => createDeposit('usdt_bep20'),
+      icon: <span class="cm-method-glyph">₮</span>,
+      accent: 'is-emerald',
+      title: 'USDT · BEP20',
+      sub: L(lang, { fa: 'انتقال در شبکه BNB Smart Chain', en: 'Transfer on BNB Smart Chain', ar: 'تحويل عبر شبكة BNB Smart Chain', ru: 'Перевод в сети BNB Smart Chain', tr: 'BNB Smart Chain ağında transfer' }),
+    },
+    {
+      key: 'usdc_bep20',
+      show: true,
+      enabled: Boolean(methods.usdc_bep20),
+      disabled: creating || !methods.usdc_bep20,
+      onClick: () => createDeposit('usdc_bep20'),
+      icon: <span class="cm-method-glyph">$</span>,
+      accent: 'is-sky',
+      title: 'USDC · BEP20',
+      sub: L(lang, { fa: 'انتقال در شبکه BNB Smart Chain', en: 'Transfer on BNB Smart Chain', ar: 'تحويل عبر شبكة BNB Smart Chain', ru: 'Перевод в сети BNB Smart Chain', tr: 'BNB Smart Chain ağında transfer' }),
+    },
+  ];
+
   return (
-    <div>
+    <div class="wallet-page">
       <div class="page-header">
         <div>
           <h1>{tr(lang, 'nav_wallet')}</h1>
-          <p>{L(lang, { fa: 'شارژ آنی کیف پول با حساب‌پی و کریپتو، اعمال کد هدیه و کسب امتیاز رایگان', en: 'Top up with HesabPay or Crypto, redeem gift codes, and earn free Referral Points', ar: 'اشحن عبر HesabPay أو العملات الرقمية، واستخدم رموز الهدايا، واكسب نقاط إحالة مجانية', ru: 'Пополняйте через HesabPay или криптовалюту, активируйте подарочные коды и получайте бесплатные реферальные баллы', tr: 'HesabPay veya kripto ile bakiye yükleyin, hediye kodlarını kullanın ve ücretsiz referans puanı kazanın' })}</p>
+          <p>
+            {L(lang, {
+              fa: 'افزایش موجودی، اعمال کد هدیه و کسب امتیاز با دعوت از دوستان',
+              en: 'Top up, redeem gift codes and earn points by inviting friends',
+              ar: 'اشحن رصيدك، واستخدم رموز الهدايا، واكسب نقاطًا بدعوة أصدقائك',
+              ru: 'Пополняйте баланс, активируйте коды и получайте баллы за друзей',
+              tr: 'Bakiye yükle, hediye kodu kullan, arkadaşlarını davet ederek puan kazan',
+            })}
+          </p>
         </div>
       </div>
 
-      <div class="balance-hero">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
-          <div>
-            <div style={{ fontSize: '12.5px', opacity: 0.78, fontWeight: 600 }}>{L(lang, { fa: 'موجودی کیف پول', en: 'Wallet Balance', ar: 'رصيد المحفظة', ru: 'Баланс кошелька', tr: 'Cüzdan Bakiyesi' })}</div>
-            <div style={{ fontSize: '30px', fontWeight: 900, marginTop: '4px' }}>
-              {formatMoneyCents(wallet?.balanceCents ?? 0, currency, afnPerUsd, lang)}
-            </div>
-            <div style={{ fontSize: '12.5px', opacity: 0.78, marginTop: '4px' }} dir="ltr">
-              ${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} USD · 1 USD = {afnPerUsd} AFG
-            </div>
+      <div class="cm-hero-grid">
+        <section class="balance-hero cm-hero-card" aria-labelledby="wallet-balance-label">
+          <div id="wallet-balance-label" class="cm-hero-label">
+            <WalletIcon size={15} />
+            <span>{L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance', ar: 'رصيد المحفظة', ru: 'Баланс', tr: 'Cüzdan bakiyesi' })}</span>
           </div>
+          <div class="cm-hero-value cm-num" dir="auto">
+            {formatMoneyCents(wallet?.balanceCents ?? 0, currency, afnPerUsd, lang)}
+          </div>
+          <div class="cm-hero-sub cm-num" dir="ltr">
+            ${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} USD · 1 USD = {fmtNum(afnPerUsd)} AFG
+          </div>
+          <button type="button" class="btn cm-hero-btn" onClick={() => scrollTo(topupRef.current)}>
+            <PlusIcon size={15} />
+            <span>{tr(lang, 'topup_balance')}</span>
+          </button>
+        </section>
 
-          <div style={{ padding: '14px 18px', borderRadius: '14px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}>
-            <div style={{ fontSize: '12px', opacity: 0.8 }}>{L(lang, { fa: 'امتیاز دعوت', en: 'Referral Points', ar: 'نقاط الإحالة', ru: 'Реферальные баллы', tr: 'Referans Puanları' })}</div>
-            <div style={{ fontSize: '22px', fontWeight: 900, marginTop: '2px' }}>
-              {(wallet?.pointsBalance ?? 0).toLocaleString()} {tr(lang, 'pts')}
-            </div>
-            <div style={{ fontSize: '11.5px', opacity: 0.75 }}>
-              {referral?.pointsPerUsd ?? 100} {tr(lang, 'pts')} = $1.00
-            </div>
+        <section class="card cm-hero-card is-points" aria-labelledby="wallet-points-label">
+          <div id="wallet-points-label" class="cm-hero-label">
+            <GiftIcon size={15} />
+            <span>{L(lang, { fa: 'امتیاز دعوت', en: 'Referral points', ar: 'نقاط الإحالة', ru: 'Реферальные баллы', tr: 'Davet puanları' })}</span>
           </div>
-        </div>
+          <div class="cm-hero-value cm-num" dir="auto">
+            {fmtNum(wallet?.pointsBalance ?? 0)} {pts}
+          </div>
+          <div class="cm-hero-sub">
+            <bdi class="cm-num" dir="ltr">
+              {fmtNum(referral?.pointsPerUsd ?? 100)} {pts} = $1.00
+            </bdi>{' '}
+            ·{' '}
+            {L(lang, { fa: 'قابل خرج برای همه خدمات', en: 'spend on any service', ar: 'تُستخدم لأي خدمة', ru: 'на любые услуги', tr: 'tüm hizmetlerde geçerli' })}
+          </div>
+          <button type="button" class="btn btn-emerald cm-hero-btn" onClick={() => scrollTo(inviteRef.current)}>
+            <ArrowUpRightIcon size={15} />
+            <span>{L(lang, { fa: 'دعوت از دوستان', en: 'Invite friends', ar: 'ادعُ أصدقاءك', ru: 'Пригласить друзей', tr: 'Arkadaşlarını davet et' })}</span>
+          </button>
+        </section>
       </div>
 
-      <div class="two-col" style={{ marginBottom: '16px' }}>
-        <section class="card">
-          <h2 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800 }}>
-            {tr(lang, 'topup_balance')}
-          </h2>
+      <div class="two-col cm-wallet-grid">
+        <section class="card cm-scroll-target" ref={topupRef} aria-labelledby="wallet-topup-title">
+          <h2 id="wallet-topup-title" class="cm-card-title">{tr(lang, 'topup_balance')}</h2>
 
-          <div class="chip-strip">
-            {[2, 5, 10, 25, 50].map((v) => (
-              <button key={v} type="button" class={`chip-btn ${amountUsd === v ? 'active' : ''}`} onClick={() => setAmountUsd(v)}>
-                ${v}
-              </button>
-            ))}
+          <div class="field cm-field">
+            <label for="wallet-amount">{L(lang, { fa: 'مبلغ (دلار)', en: 'Amount (USD)', ar: 'المبلغ (بالدولار)', ru: 'Сумма (USD)', tr: 'Tutar (USD)' })}</label>
+            <div class="cm-presets" role="group" aria-label={L(lang, { fa: 'مبلغ‌های پیشنهادی', en: 'Quick amounts', ar: 'مبالغ سريعة', ru: 'Быстрый выбор', tr: 'Hızlı tutarlar' })}>
+              {[2, 5, 10, 25, 50].map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  class={`chip-btn cm-num ${amountUsd === v ? 'active' : ''}`}
+                  aria-pressed={amountUsd === v}
+                  dir="ltr"
+                  onClick={() => {
+                    haptic('selection');
+                    setAmountUsd(v);
+                  }}
+                >
+                  ${v}
+                </button>
+              ))}
+            </div>
+            <div class="cm-amount-input" dir="ltr">
+              <span class="cm-amount-prefix" aria-hidden="true">$</span>
+              <input
+                id="wallet-amount"
+                class={`input cm-num ${amountTooLow ? 'is-invalid' : ''}`}
+                type="number"
+                dir="ltr"
+                inputMode="decimal"
+                min={1}
+                step="0.5"
+                value={amountUsd}
+                aria-invalid={amountTooLow}
+                aria-describedby="wallet-amount-msg"
+                onInput={(e) => setAmountUsd(Number((e.target as HTMLInputElement).value) || 0)}
+              />
+            </div>
+            <div id="wallet-amount-msg" class={`cm-field-msg ${amountTooLow ? 'is-error' : ''}`}>
+              {amountTooLow ? (
+                L(lang, { fa: 'حداقل مبلغ ۱ دلار است.', en: 'The minimum is $1.00.', ar: 'الحد الأدنى 1.00 دولار.', ru: 'Минимум — $1.00.', tr: 'En az 1,00 $ olmalı.' })
+              ) : (
+                <>
+                  ≈ <bdi class="cm-num" dir="auto">{afnPreview}</bdi>
+                </>
+              )}
+            </div>
           </div>
 
-          <div class="field">
-            <label>
-              {L(lang, { fa: `مبلغ دلخواه (دلار USD ≈ ${previewAfn.toLocaleString()} افغانی)`, en: `Custom Amount (USD ≈ ${previewAfn.toLocaleString()} AFG)`, ar: `مبلغ مخصص (USD ≈ ${previewAfn.toLocaleString()} AFG)`, ru: `Своя сумма (USD ≈ ${previewAfn.toLocaleString()} AFG)`, tr: `Özel Tutar (USD ≈ ${previewAfn.toLocaleString()} AFG)` })}
-            </label>
-            <input
-              class="input"
-              type="number"
-              dir="ltr"
-              min={1}
-              step="0.5"
-              value={amountUsd}
-              onInput={(e) => setAmountUsd(Number((e.target as HTMLInputElement).value) || 0)}
-            />
-          </div>
-
-          <div class="list-stack" style={{ gap: '8px' }}>
-            <button
-              type="button"
-              class="btn btn-emerald"
-              style={{ height: '44px' }}
-              disabled={creating || !methods.hesabpay}
-              onClick={startHesabPay}
-            >
-              <PlusIcon size={15} />
-              <span>
-                {L(lang, { fa: `حساب‌پی · اف‌پی و کارت بانکی (${previewAfn.toLocaleString()} افغانی)`, en: `HesabPay · AfPay & Cards (${previewAfn.toLocaleString()} AFN)`, ar: `HesabPay · AfPay والبطاقات (${previewAfn.toLocaleString()} AFN)`, ru: `HesabPay · AfPay и карты (${previewAfn.toLocaleString()} AFN)`, tr: `HesabPay · AfPay ve Kartlar (${previewAfn.toLocaleString()} AFN)` })}
-                {methods.hesabpay ? '' : ` (${L(lang, { fa: 'تنظیم نشده', en: 'Not configured', ar: 'غير مُعد', ru: 'Не настроено', tr: 'Yapılandırılmadı' })})`}
-              </span>
-            </button>
-
-            {inTg && methods.stars !== false && (
-              <button type="button" class="btn btn-primary" style={{ height: '44px' }} disabled={creating || starsBusy} onClick={startStars}>
-                <PlusIcon size={15} />
-                <span dir="auto">
-                  {L(lang, { fa: 'تلگرام استارز', en: 'Telegram Stars', ar: 'نجوم تيليجرام', ru: 'Telegram Stars', tr: 'Telegram Stars' })} · ⭐ {fmtNum(previewStars)}
-                </span>
-              </button>
-            )}
-
-            <button type="button" class="btn btn-navy" disabled={creating || !methods.binance} onClick={() => createDeposit('binance')}>
-              <PlusIcon size={15} />
-              <span>Binance Pay {methods.binance ? '' : `(${L(lang, { fa: 'تنظیم نشده', en: 'Not configured', ar: 'غير مُعد', ru: 'Не настроено', tr: 'Yapılandırılmadı' })})`}</span>
-            </button>
-            <button type="button" class="btn btn-primary" disabled={creating || !methods.usdt_bep20} onClick={() => createDeposit('usdt_bep20')}>
-              <PlusIcon size={15} />
-              <span>USDT (BEP20) {methods.usdt_bep20 ? '' : `(${L(lang, { fa: 'تنظیم نشده', en: 'Not configured', ar: 'غير مُعد', ru: 'Не настроено', tr: 'Yapılandırılmadı' })})`}</span>
-            </button>
-            <button type="button" class="btn btn-soft" disabled={creating || !methods.usdc_bep20} onClick={() => createDeposit('usdc_bep20')}>
-              <PlusIcon size={15} />
-              <span>USDC (BEP20) {methods.usdc_bep20 ? '' : `(${L(lang, { fa: 'تنظیم نشده', en: 'Not configured', ar: 'غير مُعد', ru: 'Не настроено', tr: 'Yapılandırılmadı' })})`}</span>
-            </button>
+          <div class="cm-method-head">{L(lang, { fa: 'روش پرداخت را انتخاب کنید', en: 'Choose a payment method', ar: 'اختر طريقة الدفع', ru: 'Выберите способ оплаты', tr: 'Ödeme yöntemini seç' })}</div>
+          <div class="cm-methods" aria-busy={creating || starsBusy}>
+            {methodCards
+              .filter((m) => m.show)
+              .map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  class={`cm-method ${m.enabled ? '' : 'is-off'}`}
+                  disabled={m.disabled}
+                  onClick={() => {
+                    haptic('light');
+                    m.onClick();
+                  }}
+                >
+                  <span class={`cm-method-icon ${m.accent}`} aria-hidden="true">
+                    {m.icon}
+                  </span>
+                  <span class="cm-method-text">
+                    <span class="cm-method-title" dir="auto">{m.title}</span>
+                    <span class="cm-method-sub">{m.sub}</span>
+                  </span>
+                  {m.enabled ? (
+                    m.meta ? (
+                      <span class="cm-method-meta cm-num" dir="auto">
+                        {m.meta}
+                      </span>
+                    ) : (
+                      <span class="cm-method-chevron icon-dir" aria-hidden="true">
+                        ›
+                      </span>
+                    )
+                  ) : (
+                    <span class="badge badge-muted">{notConfigured}</span>
+                  )}
+                </button>
+              ))}
           </div>
         </section>
 
-        <div class="list-stack" style={{ gap: '16px' }}>
-          <section class="card">
-            <h2 style={{ margin: '0 0 10px', fontSize: '16px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div class="cm-side-stack">
+          <section class="card" aria-labelledby="wallet-promo-title">
+            <h2 id="wallet-promo-title" class="cm-card-title has-icon">
               <GiftIcon size={18} />
-              <span>{tr(lang, 'redeem_now')}</span>
+              <span>{L(lang, { fa: 'کد هدیه دارید؟', en: 'Have a gift code?', ar: 'لديك رمز هدية؟', ru: 'Есть подарочный код?', tr: 'Hediye kodun mu var?' })}</span>
             </h2>
-            <form onSubmit={redeemPromo} style={{ display: 'flex', gap: '8px' }}>
+            <form class="cm-inline-form" onSubmit={redeemPromo}>
               <input
-                class="input"
+                class="input cm-code-input"
                 dir="ltr"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellcheck={false}
+                aria-label={tr(lang, 'redeem_now')}
                 placeholder={tr(lang, 'promo_placeholder')}
                 value={promoCode}
                 onInput={(e) => setPromoCode((e.target as HTMLInputElement).value.toUpperCase())}
               />
-              <button type="submit" class="btn btn-navy" disabled={redeeming}>
-                {L(lang, { fa: 'اعمال', en: 'Apply', ar: 'تطبيق', ru: 'Применить', tr: 'Uygula' })}
+              <button type="submit" class="btn btn-navy" disabled={redeeming || !promoCode.trim()}>
+                {redeeming
+                  ? L(lang, { fa: 'در حال اعمال…', en: 'Applying…', ar: 'جارٍ التطبيق…', ru: 'Применяем…', tr: 'Uygulanıyor…' })
+                  : L(lang, { fa: 'اعمال', en: 'Apply', ar: 'تطبيق', ru: 'Применить', tr: 'Uygula' })}
               </button>
             </form>
           </section>
 
-          <section class="card">
-            <h2 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: 800 }}>
-              {L(lang, { fa: 'دعوت از دوستان و کسب امتیاز', en: 'Invite & Earn Free Points', ar: 'ادعُ أصدقاءك واكسب نقاطًا مجانية', ru: 'Приглашайте друзей и получайте баллы', tr: 'Davet Et ve Ücretsiz Puan Kazan' })}
+          <section class="card cm-scroll-target" ref={inviteRef} aria-labelledby="wallet-invite-title">
+            <h2 id="wallet-invite-title" class="cm-card-title">
+              {L(lang, { fa: 'دوستانت را دعوت کن، امتیاز بگیر', en: 'Invite friends, earn points', ar: 'ادعُ أصدقاءك واكسب النقاط', ru: 'Приглашайте друзей — получайте баллы', tr: 'Arkadaşlarını davet et, puan kazan' })}
             </h2>
-            <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--ink-3)', lineHeight: 1.6 }}>
-              {L(lang, { fa: `برای هر دوست جدید ${referral?.rewardPoints ?? 50} امتیاز بگیر و دوستت هم ${referral?.welcomePoints ?? 25} امتیاز خوش‌آمدگویی می‌گیرد.`, en: `Earn ${referral?.rewardPoints ?? 50} pts per friend; your friend gets ${referral?.welcomePoints ?? 25} welcome pts!`, ar: `اكسب ${referral?.rewardPoints ?? 50} نقطة عن كل صديق، ويحصل صديقك على ${referral?.welcomePoints ?? 25} نقطة ترحيبية!`, ru: `Получайте ${referral?.rewardPoints ?? 50} баллов за каждого друга, а друг получит ${referral?.welcomePoints ?? 25} приветственных баллов!`, tr: `Her arkadaşın için ${referral?.rewardPoints ?? 50} puan kazan; arkadaşın da ${referral?.welcomePoints ?? 25} hoş geldin puanı alır!` })}
+            <p class="cm-hint">
+              {L(lang, {
+                fa: `برای هر دوست ${fmtNum(referral?.rewardPoints ?? 50)} امتیاز بگیر؛ دوستت هم ${fmtNum(referral?.welcomePoints ?? 25)} امتیاز هدیه می‌گیرد.`,
+                en: `Get ${fmtNum(referral?.rewardPoints ?? 50)} pts for every friend who joins — they get ${fmtNum(referral?.welcomePoints ?? 25)} welcome pts too.`,
+                ar: `احصل على ${fmtNum(referral?.rewardPoints ?? 50)} نقطة عن كل صديق ينضم، ويحصل هو على ${fmtNum(referral?.welcomePoints ?? 25)} نقطة ترحيبية.`,
+                ru: `${fmtNum(referral?.rewardPoints ?? 50)} баллов за каждого друга, а он получит ${fmtNum(referral?.welcomePoints ?? 25)} приветственных баллов.`,
+                tr: `Katılan her arkadaşın için ${fmtNum(referral?.rewardPoints ?? 50)} puan kazan; arkadaşın da ${fmtNum(referral?.welcomePoints ?? 25)} hoş geldin puanı alır.`,
+              })}
             </p>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-              <input class="input" dir="ltr" readOnly value={inviteLink} />
-              <button
-                type="button"
-                class="btn btn-emerald"
-                disabled={!inviteLink}
-                aria-label={L(lang, { fa: 'کپی لینک دعوت', en: 'Copy invite link', ar: 'نسخ رابط الدعوة', ru: 'Копировать ссылку', tr: 'Davet bağlantısını kopyala' })}
-                onClick={copyInvite}
-              >
-                <CopyIcon size={15} />
-              </button>
+            <div class="cm-invite-row">
+              <input
+                class="input cm-ltr-input"
+                dir="ltr"
+                readOnly
+                aria-label={L(lang, { fa: 'لینک دعوت شما', en: 'Your invite link', ar: 'رابط دعوتك', ru: 'Ваша ссылка-приглашение', tr: 'Davet bağlantın' })}
+                value={inviteLink}
+                onFocus={(e) => (e.target as HTMLInputElement).select()}
+              />
+              <CopyButton
+                lang={lang}
+                iconOnly
+                copied={copiedId === 'invite'}
+                ariaLabel={L(lang, { fa: 'کپی لینک دعوت', en: 'Copy invite link', ar: 'نسخ رابط الدعوة', ru: 'Копировать ссылку', tr: 'Davet bağlantısını kopyala' })}
+                onCopy={copyInvite}
+              />
               {inTg && (
                 <button
                   type="button"
-                  class="btn btn-navy"
+                  class="btn btn-navy cm-square-btn"
                   disabled={!inviteLink}
-                  aria-label={L(lang, { fa: 'اشتراک‌گذاری', en: 'Share', ar: 'مشاركة', ru: 'Поделиться', tr: 'Paylaş' })}
+                  aria-label={L(lang, { fa: 'اشتراک‌گذاری در تلگرام', en: 'Share on Telegram', ar: 'مشاركة في تيليجرام', ru: 'Поделиться в Telegram', tr: 'Telegram’da paylaş' })}
                   onClick={shareInvite}
                 >
-                  <ArrowUpRightIcon size={15} />
+                  <ArrowUpRightIcon size={16} />
                 </button>
               )}
             </div>
-            <div style={{ display: 'flex', gap: '16px', fontSize: '12.5px', color: 'var(--ink-2)', fontWeight: 700 }}>
-              <span>{L(lang, { fa: 'دعوت‌ها', en: 'Referrals', ar: 'الإحالات', ru: 'Приглашения', tr: 'Davetler' })}: {referral?.referralCount ?? 0}</span>
-              <span>{L(lang, { fa: 'کل امتیاز کسب‌شده', en: 'Earned', ar: 'المكتسب', ru: 'Заработано', tr: 'Kazanılan' })}: {(referral?.totalEarnedFromReferrals ?? 0).toLocaleString()} {tr(lang, 'pts')}</span>
-            </div>
+            <dl class="cm-stats is-compact">
+              <div class="cm-stat">
+                <dt>{L(lang, { fa: 'دعوت‌ها', en: 'Friends joined', ar: 'الأصدقاء المنضمون', ru: 'Приглашено', tr: 'Katılan arkadaş' })}</dt>
+                <dd class="cm-num" dir="ltr">{fmtNum(referral?.referralCount ?? 0)}</dd>
+              </div>
+              <div class="cm-stat">
+                <dt>{L(lang, { fa: 'امتیاز کسب‌شده', en: 'Points earned', ar: 'النقاط المكتسبة', ru: 'Заработано баллов', tr: 'Kazanılan puan' })}</dt>
+                <dd class="cm-num" dir="ltr">{fmtNum(referral?.totalEarnedFromReferrals ?? 0)}</dd>
+              </div>
+            </dl>
           </section>
         </div>
       </div>
 
-      <div ref={paymentSectionRef} style={{ scrollMarginTop: 'calc(72px + var(--safe-top))' }} />
+      <div ref={paymentSectionRef} class="cm-scroll-target" />
 
       {hesabSession && (
-        <section class="card" style={{ marginBottom: '16px', borderColor: 'var(--emerald)', background: 'var(--surface)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+        <section class="card cm-hesab" aria-labelledby="hesab-title">
+          <div class="cm-hesab-head">
             <div>
-              <h2 style={{ margin: 0, fontSize: '16.5px', fontWeight: 900 }}>
-                {L(lang, { fa: `درگاه پرداخت حساب‌پی · سفارش #${hesabSession.orderId}`, en: `HesabPay Checkout · Order #${hesabSession.orderId}`, ar: `الدفع عبر HesabPay · الطلب #${hesabSession.orderId}`, ru: `Оплата HesabPay · Заказ #${hesabSession.orderId}`, tr: `HesabPay Ödeme · Sipariş #${hesabSession.orderId}` })}
+              <h2 id="hesab-title" class="cm-card-title is-flush">
+                {L(lang, { fa: 'پرداخت با حساب‌پی', en: 'HesabPay checkout', ar: 'الدفع عبر HesabPay', ru: 'Оплата через HesabPay', tr: 'HesabPay ile ödeme' })}{' '}
+                <bdi class="cm-num cm-muted" dir="ltr">#{hesabSession.orderId}</bdi>
               </h2>
-              <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', marginTop: '3px' }}>
-                {L(lang, { fa: 'پرداخت امن با کیف پول حساب‌پی، اف‌پی و کارت‌های بانکی · اعتبار ۱۵ دقیقه', en: 'Pay via HesabPay wallet, AfPay, or cards · Valid for 15 minutes', ar: 'ادفع عبر محفظة HesabPay أو AfPay أو البطاقات · صالح لمدة 15 دقيقة', ru: 'Оплата через кошелёк HesabPay, AfPay или карту · Действует 15 минут', tr: 'HesabPay cüzdanı, AfPay veya kartla ödeyin · 15 dakika geçerli' })}
-              </div>
+              <p class="cm-hint is-flush">
+                {L(lang, { fa: 'با کیف پول حساب‌پی، اف‌پی یا کارت بانکی پرداخت کنید · اعتبار ۱۵ دقیقه', en: 'Pay with HesabPay wallet, AfPay or a bank card · valid for 15 minutes', ar: 'ادفع بمحفظة HesabPay أو AfPay أو بطاقة بنكية · صالح لمدة 15 دقيقة', ru: 'Оплатите кошельком HesabPay, AfPay или картой · действует 15 минут', tr: 'HesabPay cüzdanı, AfPay veya banka kartıyla öde · 15 dakika geçerli' })}
+              </p>
             </div>
-            <button type="button" class="icon-btn" aria-label="Close" onClick={() => setHesabSession(null)}>
+            <button type="button" class="icon-btn" aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })} onClick={() => setHesabSession(null)}>
               <CloseIcon size={15} />
             </button>
           </div>
 
-          <div class="item-row" style={{ background: 'var(--emerald-soft)', borderColor: 'transparent', marginBottom: '14px' }}>
+          <div class="cm-due">
             <div>
-              <div style={{ fontSize: '12px', color: 'var(--ink-2)', fontWeight: 700 }}>{L(lang, { fa: 'مبلغ قابل پرداخت', en: 'Total Due', ar: 'المبلغ المستحق', ru: 'К оплате', tr: 'Ödenecek Tutar' })}</div>
-              <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--emerald)' }}>
-                {hesabSession.amountAfn.toLocaleString()} {L(lang, { fa: 'افغانی', en: 'AFN', ar: 'AFN', ru: 'AFN', tr: 'AFN' })}
+              <div class="cm-total-label">{L(lang, { fa: 'مبلغ قابل پرداخت', en: 'Amount due', ar: 'المبلغ المستحق', ru: 'К оплате', tr: 'Ödenecek tutar' })}</div>
+              <div class="cm-due-value cm-num" dir="auto">
+                {fmtNum(hesabSession.amountAfn)} {afnUnit}
               </div>
-              <div style={{ fontSize: '12px', color: 'var(--ink-2)' }} dir="ltr">
+              <div class="cm-total-sub cm-num" dir="ltr">
                 = ${(hesabSession.amountCents / 100).toFixed(2)} USD
               </div>
             </div>
-            <button
-              type="button"
-              class="btn btn-navy"
-              style={{ height: '44px', padding: '0 22px' }}
-              onClick={() => openHesabCheckout(hesabSession.checkoutUrl)}
-            >
-              <span>{L(lang, { fa: 'ورود به درگاه حساب‌پی', en: 'Open HesabPay Checkout', ar: 'فتح صفحة دفع HesabPay', ru: 'Перейти к оплате HesabPay', tr: 'HesabPay Ödemesini Aç' })}</span>
+            <button type="button" class="btn btn-navy cm-due-btn" onClick={() => openHesabCheckout(hesabSession.checkoutUrl)}>
+              <span>{L(lang, { fa: 'رفتن به درگاه حساب‌پی', en: 'Continue to HesabPay', ar: 'المتابعة إلى HesabPay', ru: 'Перейти к оплате', tr: 'HesabPay’e devam et' })}</span>
               <ArrowUpRightIcon size={15} />
             </button>
           </div>
 
-          <form onSubmit={verifyHesabManual} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+          <form class="cm-inline-form is-wrap" onSubmit={verifyHesabManual}>
+            <label class="cm-field-label" for="hesab-tx">
+              {L(lang, { fa: 'پرداخت کردید ولی موجودی شارژ نشد؟ شناسه تراکنش را وارد کنید', en: 'Paid but balance not updated? Enter the transaction ID', ar: 'دفعت ولم يُحدَّث رصيدك؟ أدخل رقم المعاملة', ru: 'Оплатили, а баланс не пополнился? Введите ID транзакции', tr: 'Ödedin ama bakiye güncellenmedi mi? İşlem kimliğini gir' })}
+            </label>
             <input
-              class="input"
-              style={{ flex: '1 1 240px' }}
+              id="hesab-tx"
+              class="input cm-ltr-input cm-num"
               dir="ltr"
-              placeholder={L(lang, { fa: 'پس از پرداخت در صورت نیاز شناسه تراکنش حساب‌پی را وارد کنید…', en: 'Optional: paste HesabPay Transaction ID to verify immediately…', ar: 'اختياري: الصق معرّف معاملة HesabPay للتحقق فورًا…', ru: 'Необязательно: вставьте ID транзакции HesabPay для мгновенной проверки…', tr: 'İsteğe bağlı: hemen doğrulamak için HesabPay işlem kimliğini yapıştırın…' })}
+              autoComplete="off"
+              spellcheck={false}
+              placeholder={L(lang, { fa: 'شناسه تراکنش حساب‌پی', en: 'HesabPay transaction ID', ar: 'رقم معاملة HesabPay', ru: 'ID транзакции HesabPay', tr: 'HesabPay işlem kimliği' })}
               value={hesabTxId}
               onInput={(e) => setHesabTxId((e.target as HTMLInputElement).value)}
             />
             <button type="submit" class="btn btn-primary" disabled={verifyingHesab || !hesabTxId.trim()}>
-              {verifyingHesab ? L(lang, { fa: 'در حال بررسی…', en: 'Verifying…', ar: 'جارٍ التحقق…', ru: 'Проверка…', tr: 'Doğrulanıyor…' }) : L(lang, { fa: 'تایید تراکنش', en: 'Verify Payment', ar: 'تأكيد الدفع', ru: 'Подтвердить платёж', tr: 'Ödemeyi Doğrula' })}
+              {verifyingHesab
+                ? L(lang, { fa: 'در حال بررسی…', en: 'Verifying…', ar: 'جارٍ التحقق…', ru: 'Проверяем…', tr: 'Doğrulanıyor…' })
+                : L(lang, { fa: 'تایید پرداخت', en: 'Verify payment', ar: 'تأكيد الدفع', ru: 'Проверить платёж', tr: 'Ödemeyi doğrula' })}
             </button>
           </form>
         </section>
@@ -497,52 +678,84 @@ export function WalletPage() {
 
       <PaymentSheet key={activeDeposit?.orderId ?? 'none'} order={activeDeposit} onClose={() => setActiveDeposit(null)} />
 
-      <div class="two-col" style={{ marginTop: '16px' }}>
-        <section class="card">
-          <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
-            {L(lang, { fa: 'تاریخچه تراکنش‌های کیف پول', en: 'Wallet Ledger', ar: 'سجل المحفظة', ru: 'История кошелька', tr: 'Cüzdan Hareketleri' })}
+      <div class="two-col cm-ledgers">
+        <section class="card" aria-labelledby="ledger-wallet-title">
+          <h3 id="ledger-wallet-title" class="cm-card-title is-sm">
+            {L(lang, { fa: 'تراکنش‌های کیف پول', en: 'Wallet activity', ar: 'حركات المحفظة', ru: 'Операции по балансу', tr: 'Cüzdan hareketleri' })}
           </h3>
-          {(bootstrap?.transactions || []).length === 0 ? (
-            <div class="empty-box">{L(lang, { fa: 'تراکنشی ثبت نشده است.', en: 'No wallet transactions yet.', ar: 'لا توجد معاملات في المحفظة بعد.', ru: 'Операций по кошельку пока нет.', tr: 'Henüz cüzdan işlemi yok.' })}</div>
+          {walletTx.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<WalletIcon size={20} />}
+              title={L(lang, { fa: 'هنوز تراکنشی ندارید', en: 'No transactions yet', ar: 'لا توجد معاملات بعد', ru: 'Операций пока нет', tr: 'Henüz işlem yok' })}
+              body={L(lang, { fa: 'پس از اولین شارژ، تراکنش‌ها اینجا نمایش داده می‌شوند.', en: 'Your top-ups and purchases will show up here.', ar: 'ستظهر عمليات الشحن والمشتريات هنا.', ru: 'Здесь появятся пополнения и покупки.', tr: 'Yüklemelerin ve satın alımların burada görünür.' })}
+              action={{ label: tr(lang, 'topup_balance'), onClick: () => scrollTo(topupRef.current) }}
+            />
           ) : (
-            <div class="list-stack" style={{ gap: '8px' }}>
-              {(bootstrap?.transactions || []).slice(0, 10).map((tx) => (
-                <div key={tx.id} class="item-row" style={{ padding: '10px 12px' }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '13px' }}>{tx.note || tx.type}</div>
-                    <div style={{ fontSize: '11.5px', color: 'var(--ink-3)' }}>{tx.type}</div>
-                  </div>
-                  <strong style={{ color: tx.amountCents >= 0 ? 'var(--emerald)' : 'var(--danger)' }}>
-                    {tx.amountCents >= 0 ? '+' : ''}
-                    {formatMoneyCents(tx.amountCents, currency, afnPerUsd, lang)}
-                  </strong>
-                </div>
-              ))}
-            </div>
+            <ul class="cm-ledger">
+              {walletTx.slice(0, 10).map((tx) => {
+                const plus = tx.amountCents >= 0;
+                const type = txTypeLabel(tx.type, lang);
+                return (
+                  <li key={tx.id} class="cm-ledger-row">
+                    <span class={`cm-ledger-dot ${plus ? 'is-in' : 'is-out'}`} aria-hidden="true">
+                      {plus ? '+' : '−'}
+                    </span>
+                    <div class="cm-ledger-text">
+                      <div class="cm-ledger-title" dir="auto">{tx.note || type}</div>
+                      <div class="cm-ledger-sub">
+                        {tx.note ? <span>{type}</span> : null}
+                        {tx.createdAt ? <span class="cm-num">{fmtDateTime(tx.createdAt, lang)}</span> : null}
+                      </div>
+                    </div>
+                    <strong class={`cm-ledger-amount cm-num ${plus ? 'is-in' : 'is-out'}`} dir="auto">
+                      {plus ? '+' : ''}
+                      {formatMoneyCents(tx.amountCents, currency, afnPerUsd, lang)}
+                    </strong>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
 
-        <section class="card">
-          <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
-            {L(lang, { fa: 'تاریخچه امتیازها', en: 'Points Ledger', ar: 'سجل النقاط', ru: 'История баллов', tr: 'Puan Hareketleri' })}
+        <section class="card" aria-labelledby="ledger-points-title">
+          <h3 id="ledger-points-title" class="cm-card-title is-sm">
+            {L(lang, { fa: 'تاریخچه امتیازها', en: 'Points activity', ar: 'سجل النقاط', ru: 'История баллов', tr: 'Puan hareketleri' })}
           </h3>
-          {(referral?.pointTransactions || []).length === 0 ? (
-            <div class="empty-box">{L(lang, { fa: 'تراکنش امتیازی ثبت نشده است.', en: 'No points activity yet.', ar: 'لا يوجد نشاط للنقاط بعد.', ru: 'Операций с баллами пока нет.', tr: 'Henüz puan hareketi yok.' })}</div>
+          {pointTx.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<GiftIcon size={20} />}
+              title={L(lang, { fa: 'هنوز امتیازی نگرفته‌اید', en: 'No points yet', ar: 'لا توجد نقاط بعد', ru: 'Баллов пока нет', tr: 'Henüz puan yok' })}
+              body={L(lang, { fa: 'دوستانت را دعوت کن تا اولین امتیازت را بگیری.', en: 'Invite a friend to earn your first points.', ar: 'ادعُ صديقًا لتحصل على أولى نقاطك.', ru: 'Пригласите друга, чтобы получить первые баллы.', tr: 'İlk puanlarını kazanmak için bir arkadaşını davet et.' })}
+              action={{ label: L(lang, { fa: 'دعوت از دوستان', en: 'Invite friends', ar: 'ادعُ أصدقاءك', ru: 'Пригласить друзей', tr: 'Arkadaşlarını davet et' }), onClick: () => scrollTo(inviteRef.current) }}
+            />
           ) : (
-            <div class="list-stack" style={{ gap: '8px' }}>
-              {(referral?.pointTransactions || []).slice(0, 10).map((tx) => (
-                <div key={tx.id} class="item-row" style={{ padding: '10px 12px' }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '13px' }}>{tx.note || tx.type}</div>
-                    <div style={{ fontSize: '11.5px', color: 'var(--ink-3)' }}>{tx.type}</div>
-                  </div>
-                  <strong style={{ color: tx.amountPoints >= 0 ? 'var(--emerald)' : 'var(--danger)' }}>
-                    {tx.amountPoints >= 0 ? '+' : ''}
-                    {tx.amountPoints.toLocaleString()} {tr(lang, 'pts')}
-                  </strong>
-                </div>
-              ))}
-            </div>
+            <ul class="cm-ledger">
+              {pointTx.slice(0, 10).map((tx) => {
+                const plus = tx.amountPoints >= 0;
+                const type = txTypeLabel(tx.type, lang);
+                return (
+                  <li key={tx.id} class="cm-ledger-row">
+                    <span class={`cm-ledger-dot ${plus ? 'is-in' : 'is-out'}`} aria-hidden="true">
+                      {plus ? '+' : '−'}
+                    </span>
+                    <div class="cm-ledger-text">
+                      <div class="cm-ledger-title" dir="auto">{tx.note || type}</div>
+                      <div class="cm-ledger-sub">
+                        {tx.note ? <span>{type}</span> : null}
+                        {tx.createdAt ? <span class="cm-num">{fmtDateTime(tx.createdAt, lang)}</span> : null}
+                      </div>
+                    </div>
+                    <strong class={`cm-ledger-amount cm-num ${plus ? 'is-in' : 'is-out'}`} dir="auto">
+                      {plus ? '+' : ''}
+                      {fmtNum(tx.amountPoints)} {pts}
+                    </strong>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
       </div>

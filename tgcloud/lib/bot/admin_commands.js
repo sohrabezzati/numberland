@@ -6,9 +6,10 @@
  * update was fully handled.
  */
 import { api } from 'sdk';
-import { usdToCents, centsToUsdString, blockUser, unblockUser, listBlockedUsers, getMarkupPercent, setMarkupPercent, getStarsPerUsd, setStarsPerUsd, getPayInfo, setPayInfo, getPaymentAddresses, setPaymentAddress, setBinanceApiCredentials, getAfnPerUsd, setAfnPerUsd, setProSmmApiKey, getSmmMarkupPercent, setSmmMarkupPercent, setProdSellerApiKey, setDigitalMarkupPercent, getWallet, creditWallet, debitWalletAtomic, creditPoints, debitPointsAtomic, getReferralRewardPoints, setReferralRewardPoints, getReferralWelcomePoints, setReferralWelcomePoints, getPointsPerUsd, setPointsPerUsd, setServicePointsOverride, clearServicePointsOverride, listServicePointsOverrides, claimPaymentReceipt, releasePaymentReceipt, paymentReceiptKey, findStarsCredit } from '../store.js';
+import { usdToCents, centsToUsdString, blockUser, unblockUser, listBlockedUsers, getMarkupPercent, setMarkupPercent, getStarsPerUsd, setStarsPerUsd, getPayInfo, setPayInfo, getPaymentAddresses, setPaymentAddress, setBinanceApiCredentials, getAfnPerUsd, setAfnPerUsd, setProSmmApiKey, getSmmMarkupPercent, setSmmMarkupPercent, setProdSellerApiKey, setDigitalMarkupPercent, getWallet, creditWallet, debitWalletAtomic, creditPoints, debitPointsAtomic, getReferralRewardPoints, setReferralRewardPoints, getReferralWelcomePoints, setReferralWelcomePoints, getPointsPerUsd, setPointsPerUsd, setServicePointsOverride, clearServicePointsOverride, listServicePointsOverrides, claimPaymentReceipt, releasePaymentReceipt, paymentReceiptKey, findStarsCredit, getUserLang } from '../store.js';
 import { findService } from '../catalog.js';
 import { escapeHtml, sendHtml, buildMainMenuKeyboard } from '../ui.js';
+import { t } from '../i18n.js';
 import { runPlatformStatsAction, runAdminUsersAction } from '../actions.js';
 import { syncBotCommands } from '../commands.js';
 import { createProSmmClient, syncSmmCatalog } from '../prosmm.js';
@@ -23,7 +24,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
 
   if (command === '/stats') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can view profit statistics.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const wallet = await getWallet(userId);
@@ -33,7 +34,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
 
   if (command === '/users') {
     if (!access.isOwner) {
-      await sendHtml(chatId, 'Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const page = Math.max(0, (Number(args[0]) || 1) - 1);
@@ -43,13 +44,13 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
 
   if (command === '/addbalance') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can credit user wallets.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const targetId = Number(args[0]);
     const amountUsd = Number(args[1]);
     if (!targetId || Number.isNaN(targetId) || !Number.isFinite(amountUsd) || amountUsd <= 0) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/addbalance &lt;user_id&gt; &lt;amount_usd&gt; [note]</code>');
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/addbalance &lt;user_id&gt; &lt;amount_usd&gt; [note]</code>' }));
       return;
     }
     const amountCents = usdToCents(amountUsd);
@@ -62,13 +63,22 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     });
     await sendHtml(
       chatId,
-      `✅ Credited <code>+${escapeHtml(centsToUsdString(amountCents))}</code> to user <code>${targetId}</code>.\n💰 New balance: <code>${escapeHtml(centsToUsdString(wallet.balanceCents))}</code>`
+      t(lang, 'admin_credited', {
+        amt: escapeHtml(centsToUsdString(amountCents)),
+        id: targetId,
+        bal: escapeHtml(centsToUsdString(wallet.balanceCents)),
+      })
     );
     if (targetId !== userId) {
       try {
+        const targetLang = await getUserLang(targetId);
         await sendHtml(
           targetId,
-          `💳 <b>Wallet Credited!</b>\n\n➕ <b>Amount:</b> <code>+${escapeHtml(centsToUsdString(amountCents))}</code>\n📝 <b>Note:</b> ${escapeHtml(note)}\n💰 <b>New Balance:</b> <code>${escapeHtml(centsToUsdString(wallet.balanceCents))}</code>`
+          t(targetLang, 'admin_user_wallet_credited', {
+            amt: escapeHtml(centsToUsdString(amountCents)),
+            note: escapeHtml(note),
+            bal: escapeHtml(centsToUsdString(wallet.balanceCents)),
+          })
         );
       } catch {
         // User may not have started chat yet
@@ -79,13 +89,13 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
 
   if (command === '/deductbalance') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can debit user wallets.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const targetId = Number(args[0]);
     const amountUsd = Number(args[1]);
     if (!targetId || Number.isNaN(targetId) || !Number.isFinite(amountUsd) || amountUsd <= 0) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/deductbalance &lt;user_id&gt; &lt;amount_usd&gt; [note]</code>');
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/deductbalance &lt;user_id&gt; &lt;amount_usd&gt; [note]</code>' }));
       return;
     }
     const amountCents = usdToCents(amountUsd);
@@ -99,44 +109,41 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     if (!res.ok) {
       await sendHtml(
         chatId,
-        `⚠️ User <code>${targetId}</code> only has <code>${escapeHtml(centsToUsdString(res.wallet?.balanceCents || 0))}</code> (cannot deduct <code>${escapeHtml(centsToUsdString(amountCents))}</code>).`
+        t(lang, 'admin_debit_insufficient', {
+          id: targetId,
+          bal: escapeHtml(centsToUsdString(res.wallet?.balanceCents || 0)),
+          amt: escapeHtml(centsToUsdString(amountCents)),
+        })
       );
       return;
     }
     await sendHtml(
       chatId,
-      `✅ Deducted <code>-${escapeHtml(centsToUsdString(amountCents))}</code> from user <code>${targetId}</code>.\n💰 New balance: <code>${escapeHtml(centsToUsdString(res.wallet.balanceCents))}</code>`
+      t(lang, 'admin_deducted', {
+        amt: escapeHtml(centsToUsdString(amountCents)),
+        id: targetId,
+        bal: escapeHtml(centsToUsdString(res.wallet.balanceCents)),
+      })
     );
     return;
   }
 
   if (command === '/setpay') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can configure payment addresses.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const [method, ...rest] = args;
     const addr = rest.join(' ').trim();
     if (!method || !addr) {
-      await sendHtml(
-        chatId,
-        [
-          '⚠️ <b>Usage:</b> <code>/setpay &lt;method&gt; &lt;address_or_uid&gt;</code>',
-          '',
-          '<b>Supported methods:</b>',
-          '• <code>/setpay binance 1188044071</code>',
-          '• <code>/setpay bep20 0xYourBscWalletAddress</code> (sets both USDT & USDC BEP20)',
-          '• <code>/setpay usdt_bep20 0x...</code>',
-          '• <code>/setpay usdc_bep20 0x...</code>',
-        ].join('\n')
-      );
+      await sendHtml(chatId, t(lang, 'admin_setpay_help'));
       return;
     }
     try {
       await setPaymentAddress(method, addr);
       await sendHtml(
         chatId,
-        `✅ Saved <b>${escapeHtml(method.toUpperCase())}</b> address:\n<code>${escapeHtml(addr)}</code>`
+        t(lang, 'admin_setpay_saved', { method: escapeHtml(method.toUpperCase()), addr: escapeHtml(addr) })
       );
     } catch (err) {
       await sendHtml(chatId, `⚠️ ${escapeHtml(err.message)}`);
@@ -146,44 +153,39 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
 
   if (command === '/setbinanceapi') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can set Binance API credentials.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const [bKey, bSecret] = args;
     if (!bKey || !bSecret) {
-      await sendHtml(
-        chatId,
-        '⚠️ <b>Usage:</b> <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code>\n<i>Enables automatic verification of Binance Pay Order IDs. Your message is deleted immediately.</i>'
-      );
+      await sendHtml(chatId, t(lang, 'admin_binance_help'));
       return;
     }
     try {
       await api.deleteMessage({ chat_id: chatId, message_id: message.message_id });
     } catch {}
     await setBinanceApiCredentials(bKey, bSecret);
-    await sendHtml(
-      chatId,
-      '✅ <b>Binance Pay API credentials saved!</b>\nBinance Pay Order IDs will now be verified automatically.'
-    );
+    await sendHtml(chatId, t(lang, 'admin_binance_saved'));
     return;
   }
 
   if (command === '/synccommands') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const res = await syncBotCommands();
     await sendHtml(
       chatId,
-      `✅ <b>Bot Menu & Command Center Synced!</b>\n• Menu Button: <code>Commands</code>\n• Commands: <code>${res.userCommandCount}</code> (localized in EN, FA, AR, RU, TR)${res.ownerSynced ? '\n• Owner admin commands added to your private menu.' : ''}`
+      t(lang, 'admin_sync_done', { n: res.userCommandCount }) +
+        (res.ownerSynced ? `\n${t(lang, 'admin_sync_owner_line')}` : '')
     );
     return;
   }
 
   if (command === '/payconfig') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const a = await getPaymentAddresses();
@@ -191,12 +193,12 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     await sendHtml(
       chatId,
       [
-        '⚙️ <b>Payment Configuration</b>',
+        t(lang, 'admin_payconfig_title'),
         '',
-        `⭐ <b>Telegram Stars (XTR):</b> <code>${rate} Stars = $1.00</code> (Auto-Verified)`,
-        `🟡 <b>Binance Pay UID:</b> ${a.binance ? `<code>${escapeHtml(a.binance)}</code>` : '<i>Not set</i>'} ${a.binanceApiKey ? '(Auto-Verify ON)' : '(Admin Review)'}`,
-        `🟢 <b>USDT (BEP20):</b> ${a.usdt_bep20 ? `<code>${escapeHtml(a.usdt_bep20)}</code>` : '<i>Not set</i>'} (Auto-Verify ON)`,
-        `🔵 <b>USDC (BEP20):</b> ${a.usdc_bep20 ? `<code>${escapeHtml(a.usdc_bep20)}</code>` : '<i>Not set</i>'} (Auto-Verify ON)`,
+        t(lang, 'admin_payconfig_stars', { rate }),
+        `🟡 <b>Binance Pay UID:</b> ${a.binance ? `<code>${escapeHtml(a.binance)}</code>` : t(lang, 'admin_not_set')} ${t(lang, a.binanceApiKey ? 'admin_mode_auto' : 'admin_mode_review')}`,
+        `🟢 <b>USDT (BEP20):</b> ${a.usdt_bep20 ? `<code>${escapeHtml(a.usdt_bep20)}</code>` : t(lang, 'admin_not_set')} ${t(lang, 'admin_mode_auto')}`,
+        `🔵 <b>USDC (BEP20):</b> ${a.usdc_bep20 ? `<code>${escapeHtml(a.usdc_bep20)}</code>` : t(lang, 'admin_not_set')} ${t(lang, 'admin_mode_auto')}`,
       ].join('\n')
     );
     return;
@@ -205,7 +207,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
   // Official Telegram Stars Refund (required for Telegram Bot Payments compliance)
   if (command === '/refundstar') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can issue Telegram Stars refunds.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const targetUserId = Number(args[0]);
@@ -213,7 +215,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     if (!targetUserId || Number.isNaN(targetUserId) || !chargeId) {
       await sendHtml(
         chatId,
-        '⚠️ <b>Usage:</b> <code>/refundstar &lt;user_id&gt; &lt;telegram_payment_charge_id&gt;</code>'
+        t(lang, 'admin_usage', { usage: '<code>/refundstar &lt;user_id&gt; &lt;telegram_payment_charge_id&gt;</code>' })
       );
       return;
     }
@@ -221,7 +223,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     // otherwise the user keeps both the Stars and the balance.
     const credit = await findStarsCredit(chargeId);
     if (!credit || credit.userId !== targetUserId || credit.amountCents <= 0) {
-      await sendHtml(chatId, '❌ <b>Refund Failed:</b> no wallet credit found for this user and charge ID.');
+      await sendHtml(chatId, t(lang, 'admin_refund_no_credit'));
       return;
     }
     const locked = await claimPaymentReceipt({
@@ -231,7 +233,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
       amountCents: credit.amountCents,
     });
     if (!locked) {
-      await sendHtml(chatId, '⚠️ This Stars charge has already been refunded (or a refund is in progress).');
+      await sendHtml(chatId, t(lang, 'admin_refund_already'));
       return;
     }
     const clawback = await debitWalletAtomic({
@@ -245,7 +247,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
       await releasePaymentReceipt('stars_refund', chargeId);
       await sendHtml(
         chatId,
-        `❌ <b>Refund Failed:</b> user wallet balance is below the credited <code>${escapeHtml(centsToUsdString(credit.amountCents))}</code> (already spent).`
+        t(lang, 'admin_refund_spent', { amt: escapeHtml(centsToUsdString(credit.amountCents)) })
       );
       return;
     }
@@ -256,7 +258,11 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
       });
       await sendHtml(
         chatId,
-        `✅ <b>Telegram Stars Refund Issued!</b>\n👤 User: <code>${targetUserId}</code>\n🧾 Charge ID: <code>${escapeHtml(chargeId)}</code>\n💳 Wallet debited: <code>${escapeHtml(centsToUsdString(credit.amountCents))}</code>`
+        t(lang, 'admin_refund_done', {
+          id: targetUserId,
+          charge: escapeHtml(chargeId),
+          amt: escapeHtml(centsToUsdString(credit.amountCents)),
+        })
       );
     } catch (err) {
       // Telegram refused — give the wallet credit back and unlock.
@@ -268,14 +274,14 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
         note: 'Stars refund failed — wallet credit restored',
       });
       await releasePaymentReceipt('stars_refund', chargeId);
-      await sendHtml(chatId, `❌ <b>Refund Failed:</b> <code>${escapeHtml(err.description || err.message)}</code>`);
+      await sendHtml(chatId, t(lang, 'admin_refund_failed', { err: escapeHtml(err.description || err.message) }));
     }
     return;
   }
 
   if (command === '/setpayinfo') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can configure payment details.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const info = rawText.replace(/^\/setpayinfo(?:@\S+)?\s*/i, '').trim();
@@ -284,10 +290,10 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
       await sendHtml(
         chatId,
         [
-          '🟡 <b>Current Binance Pay / Crypto Deposit Info:</b>',
-          current ? escapeHtml(current) : '<i>Not configured yet.</i>',
+          t(lang, 'admin_payinfo_current'),
+          current ? escapeHtml(current) : t(lang, 'admin_not_configured'),
           '',
-          'To update, send:\n<code>/setpayinfo Binance Pay ID: 123456789 | USDT (TRC20): T...</code>',
+          t(lang, 'admin_payinfo_hint'),
         ].join('\n')
       );
       return;
@@ -295,42 +301,42 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     await setPayInfo(info);
     await sendHtml(
       chatId,
-      `✅ <b>Binance Pay / Crypto deposit details updated!</b>\n\n${escapeHtml(info)}`
+      t(lang, 'admin_payinfo_saved', { info: escapeHtml(info) })
     );
     return;
   }
 
   if (command === '/setstarsrate') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can change the Stars rate.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     if (!args[0]) {
       const current = await getStarsPerUsd();
       await sendHtml(
         chatId,
-        `⭐ <b>Current Stars Rate:</b> <code>${current} Stars = $1.00 USD</code>\n\nTo change, send <code>/setstarsrate &lt;stars_per_usd&gt;</code>.`
+        t(lang, 'admin_stars_rate_current', { rate: current })
       );
       return;
     }
     const rate = Number(args[0]);
     if (!Number.isFinite(rate) || rate < 1 || rate > 10000) {
-      await sendHtml(chatId, '⚠️ Please enter a valid number of Stars per $1 USD (e.g. <code>50</code>).');
+      await sendHtml(chatId, t(lang, 'admin_stars_rate_invalid'));
       return;
     }
     await setStarsPerUsd(rate);
-    await sendHtml(chatId, `✅ <b>Telegram Stars rate updated:</b> <code>${Math.round(rate)} ⭐ = $1.00 USD</code>`);
+    await sendHtml(chatId, t(lang, 'admin_stars_rate_saved', { rate: Math.round(rate) }));
     return;
   }
 
   if (command === '/setdigitalkey') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const newKey = args[0]?.trim();
     if (!newKey) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/setdigitalkey psk_YOUR_PRODSELLER_KEY</code>');
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/setdigitalkey psk_YOUR_PRODSELLER_KEY</code>' }));
       return;
     }
     try {
@@ -339,7 +345,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     try {
       const bal = await createProdSellerClient(newKey).getBalance();
       if (!bal.ok) {
-        await sendHtml(chatId, `❌ <b>ProdSeller Key Rejected:</b> <code>${escapeHtml(bal.error)}</code>`);
+        await sendHtml(chatId, t(lang, 'admin_prodseller_rejected', { err: escapeHtml(bal.error) }));
         return;
       }
       await setProdSellerApiKey(newKey);
@@ -347,42 +353,42 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
       await sendHtml(
         chatId,
         [
-          '✅ <b>ProdSeller API Key Verified &amp; Saved!</b>',
-          `💰 <b>Balance:</b> <code>$${bal.balance.toFixed(2)}</code> (${escapeHtml(bal.membership || 'standard')})`,
-          `📦 <b>Live Products:</b> <code>${list.ok ? list.products.length : 0}</code>`,
+          t(lang, 'admin_prodseller_saved'),
+          t(lang, 'admin_balance_tier_line', { bal: bal.balance.toFixed(2), tier: escapeHtml(bal.membership || 'standard') }),
+          t(lang, 'admin_live_products_line', { n: list.ok ? list.products.length : 0 }),
           '',
-          '<i>Your secret key message was deleted for security.</i>',
+          t(lang, 'admin_key_deleted_note'),
         ].join('\n')
       );
     } catch (err) {
-      await sendHtml(chatId, `⚠️ <b>ProdSeller Error:</b> <code>${escapeHtml(err.message)}</code>`);
+      await sendHtml(chatId, t(lang, 'admin_prodseller_error', { err: escapeHtml(err.message) }));
     }
     return;
   }
 
   if (command === '/setdigitalmarkup') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const pct = Number(args[0]);
     if (!Number.isFinite(pct) || pct < 0 || pct > 500) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/setdigitalmarkup 25</code>');
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/setdigitalmarkup 25</code>' }));
       return;
     }
     await setDigitalMarkupPercent(pct);
-    await sendHtml(chatId, `✅ Digital Accounts markup set to <b>${pct}%</b>.`);
+    await sendHtml(chatId, t(lang, 'admin_digital_markup_saved', { pct }));
     return;
   }
 
   if (command === '/setsmmkey') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const newKey = args[0]?.trim();
     if (!newKey) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/setsmmkey YOUR_PROSMM_API_KEY</code>');
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/setsmmkey YOUR_PROSMM_API_KEY</code>' }));
       return;
     }
     try {
@@ -391,7 +397,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     try {
       const bal = await createProSmmClient(newKey).getBalance();
       if (!bal.ok) {
-        await sendHtml(chatId, `❌ <b>ProSMM Key Rejected:</b> <code>${escapeHtml(bal.error)}</code>`);
+        await sendHtml(chatId, t(lang, 'admin_prosmm_rejected', { err: escapeHtml(bal.error) }));
         return;
       }
       await setProSmmApiKey(newKey);
@@ -399,105 +405,105 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
       await sendHtml(
         chatId,
         [
-          '✅ <b>ProSMM API Key Verified &amp; Saved!</b>',
-          `💰 <b>ProSMM Balance:</b> <code>$${escapeHtml(bal.balance)} ${escapeHtml(bal.currency)}</code>`,
-          `📦 <b>Catalog Synced:</b> <code>${syncRes.count}</code> services (EN + FA)`,
+          t(lang, 'admin_prosmm_saved'),
+          t(lang, 'admin_prosmm_balance_line', { bal: escapeHtml(bal.balance), cur: escapeHtml(bal.currency) }),
+          t(lang, 'admin_catalog_synced_line', { n: syncRes.count }),
           '',
-          '<i>Your secret key message was deleted for security.</i>',
+          t(lang, 'admin_key_deleted_note'),
         ].join('\n')
       );
     } catch (err) {
-      await sendHtml(chatId, `⚠️ <b>ProSMM Error:</b> <code>${escapeHtml(err.message)}</code>`);
+      await sendHtml(chatId, t(lang, 'admin_prosmm_error', { err: escapeHtml(err.message) }));
     }
     return;
   }
 
   if (command === '/setsmmmarkup') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     if (!args[0]) {
       const current = await getSmmMarkupPercent();
       await sendHtml(
         chatId,
-        `📈 <b>Current SMM Markup:</b> <code>+${current}%</code>\n\nUsage: <code>/setsmmmarkup &lt;percent&gt;</code> (e.g. <code>/setsmmmarkup 25</code>)`
+        t(lang, 'admin_smm_markup_current', { pct: current })
       );
       return;
     }
     const pct = Number(args[0]);
     if (!Number.isFinite(pct) || pct < 0 || pct > 500) {
-      await sendHtml(chatId, '⚠️ Enter a valid percentage between <code>0</code> and <code>500</code>.');
+      await sendHtml(chatId, t(lang, 'admin_pct_invalid'));
       return;
     }
     await setSmmMarkupPercent(pct);
-    await sendHtml(chatId, `✅ <b>SMM markup updated to +${pct}%</b>.`);
+    await sendHtml(chatId, t(lang, 'admin_smm_markup_saved', { pct }));
     return;
   }
 
   if (command === '/syncsmm') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
-    await sendHtml(chatId, '⏳ Syncing ProSMM English &amp; Persian catalog…');
+    await sendHtml(chatId, t(lang, 'admin_sync_smm_progress'));
     const res = await syncSmmCatalog({ force: true });
     if (res.ok) {
       await sendHtml(
         chatId,
-        `✅ <b>ProSMM Catalog Synced!</b>\n• Total Services: <code>${res.count}</code>\n• Persian Translations: <code>${res.faCount || 0}</code>`
+        t(lang, 'admin_sync_smm_done', { n: res.count, fa: res.faCount || 0 })
       );
     } else {
-      await sendHtml(chatId, `❌ <b>Sync Failed:</b> <code>${escapeHtml(res.error || 'Unknown error')}</code>`);
+      await sendHtml(chatId, t(lang, 'admin_sync_failed', { err: escapeHtml(res.error || t(lang, 'admin_unknown_error')) }));
     }
     return;
   }
 
   if (command === '/setafgrate') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     if (!args[0]) {
       const current = await getAfnPerUsd();
       await sendHtml(
         chatId,
-        `💱 <b>Current AFG Rate:</b> <code>$1.00 = ${current} AFG</code>\n\nUsage: <code>/setafgrate &lt;afg_per_usd&gt;</code> (e.g. <code>/setafgrate 70</code>)`
+        t(lang, 'admin_afg_current', { rate: current })
       );
       return;
     }
     const rate = Number(args[0]);
     if (!Number.isFinite(rate) || rate <= 0 || rate > 10000) {
-      await sendHtml(chatId, '⚠️ Enter a valid AFG rate per $1 USD (e.g. <code>70</code>).');
+      await sendHtml(chatId, t(lang, 'admin_afg_invalid'));
       return;
     }
     await setAfnPerUsd(rate);
-    await sendHtml(chatId, `✅ <b>AFG exchange rate updated:</b> <code>$1.00 = ${rate} AFG</code>.`);
+    await sendHtml(chatId, t(lang, 'admin_afg_saved', { rate }));
     return;
   }
 
   if (command === '/setmarkup') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can change the price markup.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     if (!args[0]) {
       const current = await getMarkupPercent();
       await sendHtml(
         chatId,
-        `📈 <b>Current Reseller Commission:</b> <code>+${current}%</code>\n\nTo change it, send <code>/setmarkup &lt;percent&gt;</code> (e.g. <code>/setmarkup 20</code>).`
+        t(lang, 'admin_markup_current', { pct: current })
       );
       return;
     }
     const pct = Number(args[0]);
     if (!Number.isFinite(pct) || pct < 0 || pct > 500) {
-      await sendHtml(chatId, '⚠️ Please enter a valid percentage between <code>0</code> and <code>500</code>.');
+      await sendHtml(chatId, t(lang, 'admin_pct_invalid'));
       return;
     }
     await setMarkupPercent(pct);
     await sendHtml(
       chatId,
-      `<b>Commission updated to +${pct}%</b>`,
+      t(lang, 'admin_markup_saved', { pct }),
       buildMainMenuKeyboard(true, null, lang)
     );
     return;
@@ -505,107 +511,104 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
 
   if (command === '/setrefpoints') {
     if (!access.isOwner) {
-      await sendHtml(chatId, 'Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     if (!args[0]) {
       const current = await getReferralRewardPoints();
       await sendHtml(
         chatId,
-        `<b>Referral Reward:</b> <code>${current} pts</code> per invite\n\nUsage: <code>/setrefpoints &lt;points&gt;</code>`
+        t(lang, 'admin_refpoints_current', { pts: current })
       );
       return;
     }
     const pts = Math.round(Number(args[0]));
     if (!Number.isFinite(pts) || pts < 0 || pts > 100000) {
-      await sendHtml(chatId, 'Enter a valid number of points (e.g. <code>10</code>).');
+      await sendHtml(chatId, t(lang, 'admin_points_invalid', { ex: '10' }));
       return;
     }
     await setReferralRewardPoints(pts);
-    await sendHtml(chatId, `<b>Referral reward updated:</b> <code>+${pts} pts</code> per new friend.`);
+    await sendHtml(chatId, t(lang, 'admin_refpoints_saved', { pts }));
     return;
   }
 
   if (command === '/setrefbonus') {
     if (!access.isOwner) {
-      await sendHtml(chatId, 'Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     if (!args[0]) {
       const current = await getReferralWelcomePoints();
       await sendHtml(
         chatId,
-        `<b>Invited Friend Welcome Bonus:</b> <code>${current} pts</code>\n\nUsage: <code>/setrefbonus &lt;points&gt;</code>`
+        t(lang, 'admin_refbonus_current', { pts: current })
       );
       return;
     }
     const pts = Math.round(Number(args[0]));
     if (!Number.isFinite(pts) || pts < 0 || pts > 100000) {
-      await sendHtml(chatId, 'Enter a valid number of points (e.g. <code>5</code> or <code>0</code>).');
+      await sendHtml(chatId, t(lang, 'admin_points_invalid', { ex: '5' }));
       return;
     }
     await setReferralWelcomePoints(pts);
-    await sendHtml(chatId, `<b>Friend welcome bonus updated:</b> <code>+${pts} pts</code>.`);
+    await sendHtml(chatId, t(lang, 'admin_refbonus_saved', { pts }));
     return;
   }
 
   if (command === '/setpointsrate') {
     if (!access.isOwner) {
-      await sendHtml(chatId, 'Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     if (!args[0]) {
       const current = await getPointsPerUsd();
       await sendHtml(
         chatId,
-        `<b>Dynamic Points Rate:</b> <code>${current} pts = $1.00</code>\n\nUsage: <code>/setpointsrate &lt;points_per_usd&gt;</code>`
+        t(lang, 'admin_pointsrate_current', { rate: current })
       );
       return;
     }
     const rate = Math.round(Number(args[0]));
     if (!Number.isFinite(rate) || rate < 1 || rate > 100000) {
-      await sendHtml(chatId, 'Enter a valid rate (e.g. <code>100</code> for 100 pts = $1.00).');
+      await sendHtml(chatId, t(lang, 'admin_pointsrate_invalid'));
       return;
     }
     await setPointsPerUsd(rate);
-    await sendHtml(chatId, `<b>Points rate updated:</b> <code>${rate} pts = $1.00</code>.`);
+    await sendHtml(chatId, t(lang, 'admin_pointsrate_saved', { rate }));
     return;
   }
 
   if (command === '/setservicepoints') {
     if (!access.isOwner) {
-      await sendHtml(chatId, 'Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const svcCode = String(args[0] || '').trim().toLowerCase();
     const rawVal = String(args[1] || '').trim().toLowerCase();
     if (!svcCode || !rawVal) {
-      await sendHtml(
-        chatId,
-        '<b>Usage:</b>\n<code>/setservicepoints &lt;service_code&gt; &lt;points&gt;</code>\n<code>/setservicepoints &lt;service_code&gt; clear</code>\n\nExample: <code>/setservicepoints tg 120</code>'
-      );
+      await sendHtml(chatId, t(lang, 'admin_svcpoints_help'));
       return;
     }
     const known = findService(svcCode);
     const label = known ? `${known.name} (${known.code})` : svcCode;
     if (rawVal === 'clear' || rawVal === 'reset' || rawVal === '0') {
       await clearServicePointsOverride(svcCode);
-      await sendHtml(chatId, `<b>Custom points cleared</b> for <b>${escapeHtml(label)}</b>. Using dynamic USD rate.`);
+      await sendHtml(chatId, t(lang, 'admin_svcpoints_cleared', { label: escapeHtml(label) }));
       return;
     }
     const pts = Math.round(Number(rawVal));
     if (!Number.isFinite(pts) || pts <= 0 || pts > 1000000) {
-      await sendHtml(chatId, 'Enter a positive number of points (or <code>clear</code>).');
+      await sendHtml(chatId, t(lang, 'admin_svcpoints_invalid'));
       return;
     }
     await setServicePointsOverride(svcCode, pts);
-    await sendHtml(chatId, `<b>Service points set:</b> <b>${escapeHtml(label)}</b> = <code>${pts} pts</code>.`);
+    await sendHtml(chatId, t(lang, 'admin_svcpoints_saved', { label: escapeHtml(label), pts }));
     return;
   }
 
   if (command === '/servicepoints') {
     if (!access.isOwner) {
-      await sendHtml(chatId, 'Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const [rate, reward, welcome, overrides] = await Promise.all([
@@ -618,23 +621,23 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     const overrideLines = entries.length
       ? entries.map(([code, pts]) => {
           const s = findService(code);
-          return `• <b>${escapeHtml(s ? s.name : code)}</b> (<code>${escapeHtml(code)}</code>): <code>${pts} pts</code>`;
+          return t(lang, 'admin_points_override_line', { name: escapeHtml(s ? s.name : code), code: escapeHtml(code), pts });
         })
-      : ['<i>No custom service overrides set (all services use dynamic rate).</i>'];
+      : [t(lang, 'admin_points_no_overrides')];
     await sendHtml(
       chatId,
       [
-        '<b>Points &amp; Referral Config</b>',
+        t(lang, 'admin_points_cfg_title'),
         '',
         '<blockquote>' +
           [
-            `Referral Reward: <code>+${reward} pts</code>`,
-            `Friend Bonus: <code>+${welcome} pts</code>`,
-            `Dynamic Rate: <code>${rate} pts = $1.00</code>`,
+            t(lang, 'admin_points_cfg_reward', { pts: reward }),
+            t(lang, 'admin_points_cfg_bonus', { pts: welcome }),
+            t(lang, 'admin_points_cfg_rate', { rate }),
           ].join('\n') +
           '</blockquote>',
         '',
-        '<b>Custom Service Overrides</b>',
+        t(lang, 'admin_points_overrides_hdr'),
         ...overrideLines,
       ].join('\n')
     );
@@ -643,14 +646,14 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
 
   if (command === '/addpoints' || command === '/deductpoints') {
     if (!access.isOwner) {
-      await sendHtml(chatId, 'Owner only.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const targetId = Number(args[0]);
     const pts = Math.round(Number(args[1]));
     const note = args.slice(2).join(' ').trim() || (command === '/addpoints' ? 'Admin points credit' : 'Admin points debit');
     if (!targetId || !Number.isFinite(pts) || pts <= 0) {
-      await sendHtml(chatId, `<b>Usage:</b> <code>${command} &lt;user_id&gt; &lt;points&gt; [note]</code>`);
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: `<code>${command} &lt;user_id&gt; &lt;points&gt; [note]</code>` }));
       return;
     }
     if (command === '/addpoints') {
@@ -662,7 +665,7 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
       });
       await sendHtml(
         chatId,
-        `<b>Points Credited</b>\nUser: <code>${targetId}</code>\nAdded: <code>+${pts} pts</code>\nNew Balance: <code>${Number(w?.pointsBalance || 0)} pts</code>`
+        t(lang, 'admin_points_credited', { id: targetId, pts, bal: Number(w?.pointsBalance || 0) })
       );
     } else {
       const res = await debitPointsAtomic({
@@ -674,13 +677,13 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
       if (!res.ok) {
         await sendHtml(
           chatId,
-          `Insufficient points. User <code>${targetId}</code> only has <code>${Number(res.wallet?.pointsBalance || 0)} pts</code>.`
+          t(lang, 'admin_points_insufficient', { id: targetId, bal: Number(res.wallet?.pointsBalance || 0) })
         );
         return;
       }
       await sendHtml(
         chatId,
-        `<b>Points Deducted</b>\nUser: <code>${targetId}</code>\nDeducted: <code>-${pts} pts</code>\nNew Balance: <code>${Number(res.wallet?.pointsBalance || 0)} pts</code>`
+        t(lang, 'admin_points_deducted', { id: targetId, pts, bal: Number(res.wallet?.pointsBalance || 0) })
       );
     }
     return;
@@ -688,50 +691,50 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
 
   if (command === '/block') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can block users.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const targetId = Number(args[0]);
     if (!targetId || Number.isNaN(targetId)) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/block &lt;telegram_user_id&gt; [reason]</code>');
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/block &lt;telegram_user_id&gt; [reason]</code>' }));
       return;
     }
     if (targetId === userId) {
-      await sendHtml(chatId, '⚠️ You cannot block yourself as the platform owner.');
+      await sendHtml(chatId, t(lang, 'admin_block_self'));
       return;
     }
     const reason = args.slice(1).join(' ') || 'Blocked by owner';
     await blockUser(targetId, reason);
     await sendHtml(
       chatId,
-      `🚫 Blocked user <code>${targetId}</code> (<b>${escapeHtml(reason)}</b>).`
+      t(lang, 'admin_blocked', { id: targetId, reason: escapeHtml(reason) })
     );
     return;
   }
 
   if (command === '/unblock') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can unblock users.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const targetId = Number(args[0]);
     if (!targetId || Number.isNaN(targetId)) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/unblock &lt;telegram_user_id&gt;</code>');
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/unblock &lt;telegram_user_id&gt;</code>' }));
       return;
     }
     await unblockUser(targetId);
-    await sendHtml(chatId, `✅ Unblocked user <code>${targetId}</code>.`);
+    await sendHtml(chatId, t(lang, 'admin_unblocked', { id: targetId }));
     return;
   }
 
   if (command === '/blocked') {
     if (!access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can view blocked users.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
     const users = await listBlockedUsers();
     if (users.length === 0) {
-      await sendHtml(chatId, '✅ No users are currently blocked.', buildMainMenuKeyboard(true));
+      await sendHtml(chatId, t(lang, 'admin_no_blocked'), buildMainMenuKeyboard(true, null, lang));
       return;
     }
     const lines = users.map(
@@ -739,8 +742,8 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     );
     await sendHtml(
       chatId,
-      ['🚫 <b>Blocked Users</b>', '', ...lines].join('\n'),
-      buildMainMenuKeyboard(true)
+      [t(lang, 'admin_blocked_title'), '', ...lines].join('\n'),
+      buildMainMenuKeyboard(true, null, lang)
     );
     return;
   }

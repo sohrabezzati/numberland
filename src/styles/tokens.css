@@ -1,9 +1,25 @@
+/*
+ * YekTap design tokens.
+ *
+ * Surface / elevation hierarchy (lowest → highest):
+ *   --canvas            app background
+ *   --surface           cards, bars, list rows on canvas
+ *   --surface-inset     wells inside a surface (inputs, inset rows, segmented tracks) — alias of --surface-2
+ *   --surface-elevated  sheets, popovers, toasts (paired with --shadow-lg / --shadow-popover)
+ *
+ * Typographic scale: --fs-display → --fs-title (page title) → --fs-section (section header)
+ *   → --fs-card (card title) → --fs-body → --fs-meta → --fs-micro.
+ * Spacing scale: --space-1 … --space-10 (4px grid). Radius scale: --radius-xs … --radius-xl, --radius-pill.
+ */
 :root,
 html[data-theme='light'] {
+  color-scheme: light;
+
   --canvas: #f6f9fc;
   --surface: #ffffff;
   --surface-2: #eef4f9;
   --surface-hover: #e5eef6;
+  --surface-elevated: #ffffff;
   --hairline: #e2eaf1;
   --hairline-strong: #cdd9e5;
   --ink: #0b141d;
@@ -26,21 +42,30 @@ html[data-theme='light'] {
   --amber-soft: rgba(217, 119, 6, 0.14);
   --danger: #be123c;
   --danger-soft: rgba(190, 18, 60, 0.11);
+  /* Solid fills that carry white text at ≥4.5:1 in both themes. */
+  --danger-solid: #be123c;
+  --accent-solid: #0369a1;
+  --accent-solid-hover: #075985;
   --backdrop: rgba(11, 20, 29, 0.45);
 
   --shadow-xs: 0 1px 2px rgba(11, 20, 29, 0.04);
   --shadow-sm: 0 6px 20px rgba(11, 20, 29, 0.05);
   --shadow-md: 0 14px 36px rgba(11, 20, 29, 0.08);
+  --shadow-lg: 0 24px 60px rgba(11, 20, 29, 0.16), 0 2px 6px rgba(11, 20, 29, 0.05);
+  --shadow-popover: 0 16px 40px rgba(11, 20, 29, 0.14), 0 0 0 1px rgba(11, 20, 29, 0.04);
   --radius-sm: 11px;
   --radius-md: 16px;
   --radius-lg: 22px;
 }
 
 html[data-theme='dark'] {
+  color-scheme: dark;
+
   --canvas: #0b1120;
   --surface: #111827;
   --surface-2: #192234;
   --surface-hover: #222e44;
+  --surface-elevated: #162033;
   --hairline: rgba(148, 163, 184, 0.14);
   --hairline-strong: rgba(148, 163, 184, 0.24);
   --ink: #f8fafc;
@@ -63,11 +88,99 @@ html[data-theme='dark'] {
   --amber-soft: rgba(245, 158, 11, 0.18);
   --danger: #fb7185;
   --danger-soft: rgba(244, 63, 94, 0.18);
+  --danger-solid: #e11d48;
+  --accent-solid: #0369a1;
+  --accent-solid-hover: #0284c7;
   --backdrop: rgba(2, 6, 23, 0.72);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 6px 22px rgba(0, 0, 0, 0.32);
   --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.44);
+  --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(148, 163, 184, 0.1);
+  --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(148, 163, 184, 0.12);
+}
+
+/*
+ * Telegram theme fidelity: when running inside Telegram and our theme matches Telegram's colour
+ * scheme, src/telegram.ts adds `tg-native` to <html>. Backgrounds then follow the user's Telegram
+ * palette (the SDK exposes --tg-theme-* on <html>); ink stays ours so contrast remains AA.
+ */
+html.tg-native[data-theme='light'] {
+  --canvas: var(--tg-theme-secondary-bg-color, #f6f9fc);
+  --surface: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+  --surface-elevated: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+}
+html.tg-native[data-theme='dark'] {
+  --canvas: var(--tg-theme-secondary-bg-color, #0b1120);
+  --surface: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #111827));
+  --surface-elevated: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #162033));
+  --surface-2: color-mix(in srgb, var(--surface) 88%, #ffffff);
+  --surface-hover: color-mix(in srgb, var(--surface) 80%, #ffffff);
+}
+
+/* Theme-independent scales. */
+:root {
+  --surface-inset: var(--surface-2);
+
+  /* Semantic status (aliases of the palette, for badges / alerts / dots). */
+  --success: var(--emerald);
+  --success-soft: var(--emerald-soft);
+  --warning: var(--amber);
+  --warning-soft: var(--amber-soft);
+  --info: var(--sky-600);
+  --info-soft: var(--sky-100);
+  --accent: var(--sky-600);
+  --accent-soft: var(--sky-50);
+  --accent-line: var(--sky-200);
+  --focus-ring: var(--sky-500);
+
+  /* Spacing (4px grid). */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Radius. */
+  --radius-xs: 8px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* Type scale. */
+  --fs-display: 26px;
+  --fs-title: 22px;
+  --fs-section: 17px;
+  --fs-card: 15px;
+  --fs-body: 14px;
+  --fs-meta: 12.5px;
+  --fs-micro: 11px;
+  --lh-tight: 1.25;
+  --lh-snug: 1.4;
+  --lh-body: 1.6;
+  --fw-regular: 500;
+  --fw-medium: 600;
+  --fw-semibold: 700;
+  --fw-bold: 800;
+  --fw-black: 900;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Motion. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 280ms;
+
+  /* Layering. */
+  --z-topbar: 30;
+  --z-nav: 40;
+  --z-popover: 50;
+  --z-sheet: 60;
+  --z-toast: 95;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -78,31 +191,49 @@ html, body {
   background: var(--canvas);
   color: var(--ink);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: var(--fs-body);
+  line-height: var(--lh-snug);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html[dir='rtl'], html[dir='rtl'] body {
   font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/* Cyrillic isn't in Plus Jakarta Sans — use the platform UI face for a clean, consistent Russian. */
+html[lang='ru'], html[lang='ru'] body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
 button, input, select, textarea { font-family: inherit; }
 button { cursor: pointer; color: inherit; }
 a { color: inherit; text-decoration: none; }
 
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--sky-500);
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
+::selection { background: var(--sky-200); color: var(--ink); }
+
+/* Direction from content: digits/$ amounts render LTR, "350 افغانی" keeps RTL word order. */
 .ltr-num {
-  direction: ltr;
-  unicode-bidi: isolate;
+  unicode-bidi: plaintext;
   font-variant-numeric: tabular-nums;
 }
 
 .sr-only {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -112,4 +243,3 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     scroll-behavior: auto !important;
   }
 }
-

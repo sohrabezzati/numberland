@@ -96,7 +96,7 @@ export default async function (cb) {
   const lang = await getUserLang(userId, cb.from?.language_code);
 
   if (!access.authorized) {
-    await safeAnswerCallback(cb.id, '⛔ Restricted', true);
+    await safeAnswerCallback(cb.id, t(lang, 'bot_toast_restricted'), true);
     return;
   }
 
@@ -171,17 +171,14 @@ export default async function (cb) {
   if (data === 'menu:vn') {
     if (userId) await clearUserState(userId);
     await safeAnswerCallback(cb.id);
-    const isFa = lang === 'fa';
     await editHtml(
       chatId,
       messageId,
-      isFa
-        ? '<b>📱 شماره‌های مجازی</b>\nدریافت فوری کد پیامک (OTP) از ۱۹۸ کشور و بیش از ۶۰۰ سرویس.\n\nروش خرید را انتخاب کنید:'
-        : '<b>📱 Virtual Numbers</b>\nInstant OTP &amp; SMS verification across 198 countries and 600+ apps.\n\nChoose how to browse:',
+      t(lang, 'bot_vn_title'),
       {
         inline_keyboard: [
           [
-            { text: isFa ? '⚡ انتخاب بر اساس سرویس' : '⚡ Buy by Service', callback_data: 'menu:smart' },
+            { text: t(lang, 'bot_btn_buy_by_service'), callback_data: 'menu:smart' },
             { text: t(lang, 'btn_by_country'), callback_data: 'menu:countries' },
           ],
           [{ text: t(lang, 'btn_orders'), callback_data: 'menu:orders' }],
@@ -195,13 +192,10 @@ export default async function (cb) {
   if (data === 'menu:all_orders') {
     if (userId) await clearUserState(userId);
     await safeAnswerCallback(cb.id);
-    const isFa = lang === 'fa';
     await editHtml(
       chatId,
       messageId,
-      isFa
-        ? '<b>📦 سفارش‌های من</b>\nبخش مورد نظر را انتخاب کنید:'
-        : '<b>📦 My Orders</b>\nSelect a service to view your orders:',
+      t(lang, 'bot_all_orders_title'),
       {
         inline_keyboard: [
           [
@@ -209,7 +203,7 @@ export default async function (cb) {
             { text: t(lang, 'btn_smm_orders'), callback_data: 'smm:orders' },
           ],
           [
-            { text: isFa ? '💻 اکانت‌های دیجیتال من' : '💻 My Digital Accounts', callback_data: 'dig:orders' },
+            { text: t(lang, 'bot_btn_digital_orders'), callback_data: 'dig:orders' },
           ],
           [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
         ],
@@ -286,10 +280,8 @@ export default async function (cb) {
     await editHtml(
       chatId,
       messageId,
-      lang === 'fa'
-        ? '<b>🔎 جستجوی سرویس SMM</b>\n\nنام سرویس، دسته‌بندی یا شماره سرویس را به فارسی یا انگلیسی بنویسید (مثلاً <code>ممبر تلگرام</code> یا <code>Instagram</code> یا <code>4905</code>):'
-        : '<b>🔎 Search SMM Services</b>\n\nType any service name, category, or ID in English or Persian (e.g. <code>Telegram Members</code>, <code>Instagram</code>, or <code>4905</code>):',
-      { inline_keyboard: [[{ text: lang === 'fa' ? '‹ بازگشت' : '‹ Back', callback_data: 'menu:smm' }]] }
+      t(lang, 'bot_smm_search_prompt'),
+      { inline_keyboard: [[{ text: t(lang, 'bot_btn_back'), callback_data: 'menu:smm' }]] }
     );
     return;
   }
@@ -305,7 +297,7 @@ export default async function (cb) {
     const [, , svcStr, qtyStr] = data.split(':');
     const st = userId ? await getUserState(userId) : null;
     if (!st || !st.link) {
-      await safeAnswerCallback(cb.id, 'Session expired. Please select service again.', true);
+      await safeAnswerCallback(cb.id, t(lang, 'bot_toast_session_expired_svc'), true);
       return;
     }
     await safeAnswerCallback(cb.id);
@@ -325,10 +317,10 @@ export default async function (cb) {
     const method = data === 'smm:pay:points' ? 'points' : 'wallet';
     const st = userId ? await getUserState(userId) : null;
     if (!st || st.mode !== 'smm_confirm' || !st.serviceId || !st.link || !st.quantity) {
-      await safeAnswerCallback(cb.id, 'Session expired. Please start again.', true);
+      await safeAnswerCallback(cb.id, t(lang, 'bot_toast_session_expired'), true);
       return;
     }
-    await safeAnswerCallback(cb.id, lang === 'fa' ? 'در حال ثبت سفارش…' : 'Placing order…');
+    await safeAnswerCallback(cb.id, t(lang, 'bot_toast_placing_order'));
     await runPlaceSmmOrderAction({
       chatId,
       userId,
@@ -351,7 +343,7 @@ export default async function (cb) {
   if (data.startsWith('smm:chk:')) {
     const orderId = data.slice('smm:chk:'.length);
     const res = await runCheckSmmOrderAction(chatId, userId, orderId, messageId, lang, access.isOwner);
-    await safeAnswerCallback(cb.id, res ? `Status: ${res.status}` : 'Error');
+    await safeAnswerCallback(cb.id, res ? t(lang, 'bot_toast_status', { status: res.status }) : t(lang, 'bot_toast_error'));
     return;
   }
 
@@ -359,14 +351,18 @@ export default async function (cb) {
     const orderId = data.slice('smm:refill:'.length);
     const apiKey = await getProSmmApiKey();
     if (!apiKey) {
-      await safeAnswerCallback(cb.id, 'ProSMM not configured', true);
+      await safeAnswerCallback(cb.id, t(lang, 'bot_toast_smm_unavailable'), true);
       return;
     }
     try {
       const res = await createProSmmClient(apiKey).createRefill(orderId);
-      await safeAnswerCallback(cb.id, res.ok ? `♻️ Refill #${res.refillId}` : res.error || 'Refill failed', !res.ok);
+      await safeAnswerCallback(
+        cb.id,
+        res.ok ? t(lang, 'bot_toast_refill', { id: res.refillId }) : res.error || t(lang, 'bot_toast_refill_failed'),
+        !res.ok
+      );
     } catch (err) {
-      await safeAnswerCallback(cb.id, err.message || 'Error', true);
+      await safeAnswerCallback(cb.id, err.message || t(lang, 'bot_toast_error'), true);
     }
     return;
   }
@@ -375,17 +371,21 @@ export default async function (cb) {
     const orderId = data.slice('smm:cancel:'.length);
     const apiKey = await getProSmmApiKey();
     if (!apiKey) {
-      await safeAnswerCallback(cb.id, 'ProSMM not configured', true);
+      await safeAnswerCallback(cb.id, t(lang, 'bot_toast_smm_unavailable'), true);
       return;
     }
     try {
       const res = await createProSmmClient(apiKey).cancelOrder(orderId);
-      await safeAnswerCallback(cb.id, res.ok ? 'Cancel requested' : res.error || 'Cancel failed', !res.ok);
+      await safeAnswerCallback(
+        cb.id,
+        res.ok ? t(lang, 'bot_toast_cancel_requested') : res.error || t(lang, 'bot_toast_cancel_failed'),
+        !res.ok
+      );
       if (res.ok) {
         await runCheckSmmOrderAction(chatId, userId, orderId, messageId, lang, access.isOwner);
       }
     } catch (err) {
-      await safeAnswerCallback(cb.id, err.message || 'Error', true);
+      await safeAnswerCallback(cb.id, err.message || t(lang, 'bot_toast_error'), true);
     }
     return;
   }
@@ -412,9 +412,7 @@ export default async function (cb) {
     await editHtml(
       chatId,
       messageId,
-      lang === 'fa'
-        ? '<b>شارژ کیف پول</b>\n\nمبلغ دلاری مورد نظر را انتخاب کنید یا تایپ نمایید (مثلاً <code>10</code>):'
-        : '<b>Top Up Wallet</b>\n\nChoose an amount below or type a custom USD amount (e.g. <code>10</code>):',
+      t(lang, 'bot_topup_prompt'),
       buildTopUpAmountKeyboard(lang)
     );
     return;
@@ -430,9 +428,11 @@ export default async function (cb) {
       chatId,
       messageId,
       [
-        lang === 'fa' ? '<b>انتخاب روش پرداخت</b>' : '<b>Payment Method</b>',
+        t(lang, 'bot_paymethod_title'),
         '',
-        `${lang === 'fa' ? 'مبلغ' : 'Amount'}: <code>${escapeHtml(centsToUsdString(amountCents))}</code>`,
+        t(lang, 'bot_topup_amount_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
+        '',
+        t(lang, 'bot_paymethod_hint'),
       ].join('\n'),
       buildPaymentMethodsKeyboard({ amountCents, starsPerUsd, lang })
     );
@@ -442,11 +442,11 @@ export default async function (cb) {
   if (data.startsWith('paytop:')) {
     const [, method, centsStr] = data.split(':');
     const amountCents = Number(centsStr) || 0;
-    await safeAnswerCallback(cb.id, 'Creating payment order…');
+    await safeAnswerCallback(cb.id, t(lang, 'bot_toast_creating_order'));
     if (amountCents < 100) return;
 
     if (method === 'stars') {
-      await runSendStarsInvoiceAction(chatId, userId, amountCents / 100);
+      await runSendStarsInvoiceAction(chatId, userId, amountCents / 100, null, null, lang);
       return;
     }
 
@@ -463,10 +463,10 @@ export default async function (cb) {
   // Service Checkout: check live price & wallet balance -> pay from wallet OR pay exact service price
   if (data.startsWith('chkout:')) {
     const [, serviceCode, countryId] = data.split(':');
-    await safeAnswerCallback(cb.id, 'Checking live price…');
+    await safeAnswerCallback(cb.id, t(lang, 'bot_toast_checking_price'));
     const { apiKey, baseUrl } = await getApiConfig();
     if (!apiKey) {
-      await editHtml(chatId, messageId, '⚠️ Platform gateway is not configured yet.');
+      await editHtml(chatId, messageId, t(lang, 'bot_gateway_not_configured'));
       return;
     }
     const client = createProviderClient(apiKey, baseUrl);
@@ -479,8 +479,8 @@ export default async function (cb) {
       await editHtml(
         chatId,
         messageId,
-        '⚠️ This service is currently out of stock for the selected country.',
-        { inline_keyboard: [[{ text: '🌍 Back', callback_data: `pickctry:${countryId}` }]] }
+        t(lang, 'bot_out_of_stock'),
+        { inline_keyboard: [[{ text: t(lang, 'bot_btn_back_country'), callback_data: `pickctry:${countryId}` }]] }
       );
       return;
     }
@@ -506,11 +506,11 @@ export default async function (cb) {
   if (data.startsWith('paysvc:')) {
     const [, method, serviceCode, countryId, centsStr] = data.split(':');
     const amountCents = Number(centsStr) || 0;
-    await safeAnswerCallback(cb.id, 'Creating payment order…');
+    await safeAnswerCallback(cb.id, t(lang, 'bot_toast_creating_order'));
     if (amountCents <= 0) return;
 
     if (method === 'stars') {
-      await runSendStarsInvoiceAction(chatId, userId, amountCents / 100, serviceCode, countryId);
+      await runSendStarsInvoiceAction(chatId, userId, amountCents / 100, serviceCode, countryId, lang);
       return;
     }
 
@@ -531,10 +531,10 @@ export default async function (cb) {
     if (userId) await clearUserState(userId);
     // Ownership guard: callback_data is client-controlled, so only the deposit's owner may cancel it.
     if (depId && userId) await resolveDepositRequest(depId, 'expired', { userId });
-    await safeAnswerCallback(cb.id, 'Payment order cancelled');
+    await safeAnswerCallback(cb.id, t(lang, 'bot_toast_order_cancelled'));
     await sendHtml(
       chatId,
-      lang === 'fa' ? '❌ سفارش پرداخت لغو شد.' : '❌ Payment order cancelled.',
+      t(lang, 'bot_pay_order_cancelled'),
       buildMainMenuKeyboard(access.isOwner, null, lang)
     );
     return;
@@ -548,8 +548,8 @@ export default async function (cb) {
 
   if (data.startsWith('topup:stars:')) {
     const usd = Number(data.slice('topup:stars:'.length));
-    await safeAnswerCallback(cb.id, 'Sending Telegram Stars invoice...');
-    await runSendStarsInvoiceAction(chatId, userId, usd);
+    await safeAnswerCallback(cb.id, t(lang, 'bot_toast_sending_invoice'));
+    await runSendStarsInvoiceAction(chatId, userId, usd, null, null, lang);
     return;
   }
 
@@ -565,14 +565,14 @@ export default async function (cb) {
   // Owner 1-tap approval / rejection for Binance & Crypto deposits
   if (data.startsWith('dep:approve:') || data.startsWith('dep:reject:')) {
     if (!access.isOwner) {
-      await safeAnswerCallback(cb.id, '⛔ Owner only.', true);
+      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_owner_only'), true);
       return;
     }
     const isApprove = data.startsWith('dep:approve:');
     const depId = Number(data.split(':')[2]);
     const dep = await getDepositRequest(depId);
     if (!dep) {
-      await safeAnswerCallback(cb.id, 'Deposit request not found.', true);
+      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_dep_not_found'), true);
       return;
     }
     let updatedWallet = null;
@@ -582,8 +582,8 @@ export default async function (cb) {
         await safeAnswerCallback(
           cb.id,
           approval.reason === 'duplicate_tx'
-            ? '⛔ This TxID was already credited on another order.'
-            : `Already ${dep.status}.`,
+            ? t(lang, 'admin_toast_dup_tx')
+            : t(lang, 'admin_toast_already', { status: dep.status }),
           true
         );
         return;
@@ -592,34 +592,34 @@ export default async function (cb) {
     } else {
       const resolved = await resolveDepositRequest(depId, 'rejected');
       if (!resolved) {
-        await safeAnswerCallback(cb.id, `Already ${dep.status}.`, true);
+        await safeAnswerCallback(cb.id, t(lang, 'admin_toast_already', { status: dep.status }), true);
         return;
       }
     }
 
     if (isApprove) {
-      await safeAnswerCallback(cb.id, 'Deposit approved & credited!');
+      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_dep_approved'));
       await editHtml(
         chatId,
         messageId,
-        [
-          `✅ <b>Deposit #${dep.id} Approved</b>`,
-          `👤 <b>User:</b> <code>${dep.userId}</code>`,
-          `💵 <b>Credited:</b> <code>+${escapeHtml(centsToUsdString(dep.amountCents))}</code>`,
-          `💰 <b>User New Balance:</b> <code>${escapeHtml(centsToUsdString(updatedWallet.balanceCents))}</code>`,
-        ].join('\n')
+        t(lang, 'admin_dep_approved_msg', {
+          id: dep.id,
+          user: dep.userId,
+          amt: escapeHtml(centsToUsdString(dep.amountCents)),
+          bal: escapeHtml(centsToUsdString(updatedWallet.balanceCents)),
+        })
       );
       await notifyDepositApproved(dep, updatedWallet);
     } else {
-      await safeAnswerCallback(cb.id, 'Deposit rejected.');
+      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_dep_rejected'));
       await editHtml(
         chatId,
         messageId,
-        [
-          `❌ <b>Deposit #${dep.id} Rejected</b>`,
-          `👤 <b>User:</b> <code>${dep.userId}</code>`,
-          `💵 <b>Amount:</b> <code>${escapeHtml(centsToUsdString(dep.amountCents))}</code>`,
-        ].join('\n')
+        t(lang, 'admin_dep_rejected_msg', {
+          id: dep.id,
+          user: dep.userId,
+          amt: escapeHtml(centsToUsdString(dep.amountCents)),
+        })
       );
       await notifyDepositRejected(dep);
     }
@@ -628,7 +628,7 @@ export default async function (cb) {
 
   if (data === 'act:stats') {
     if (!access.isOwner) {
-      await safeAnswerCallback(cb.id, 'Owner only.', true);
+      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_owner_only'), true);
       return;
     }
     await safeAnswerCallback(cb.id);
@@ -639,7 +639,7 @@ export default async function (cb) {
 
   if (data.startsWith('act:users:')) {
     if (!access.isOwner) {
-      await safeAnswerCallback(cb.id, 'Owner only.', true);
+      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_owner_only'), true);
       return;
     }
     const page = Number(data.slice('act:users:'.length)) || 0;
@@ -769,7 +769,7 @@ export default async function (cb) {
     await editHtml(
       chatId,
       messageId,
-      `📚 <b>All Services (${ALL_SERVICES.length.toLocaleString()})</b>`,
+      t(lang, 'bot_all_services_title', { n: ALL_SERVICES.length.toLocaleString() }),
       buildServiceSelectionKeyboard(ALL_SERVICES, page, 'all', lang)
     );
     return;
@@ -838,7 +838,7 @@ export default async function (cb) {
 
   if (data === 'act:balance') {
     if (!access.isOwner) {
-      await safeAnswerCallback(cb.id, 'Owner only.', true);
+      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_owner_only'), true);
       return;
     }
     await safeAnswerCallback(cb.id);
@@ -867,7 +867,7 @@ export default async function (cb) {
     const activationId = data.slice(4);
     const res = await runCheckStatusAction(chatId, userId, activationId, messageId, lang, access.isOwner);
     const toast = !res
-      ? 'Error'
+      ? t(lang, 'bot_toast_error')
       : res.state === 'OK'
         ? `✅ ${res.code}`
         : res.state === 'WAIT_CODE'
@@ -884,7 +884,7 @@ export default async function (cb) {
     if (res && res.ok) {
       await safeAnswerCallback(cb.id, '✅');
     } else {
-      await safeAnswerCallback(cb.id, res?.error || res?.raw || 'Error', true);
+      await safeAnswerCallback(cb.id, res?.error || res?.raw || t(lang, 'bot_toast_error'), true);
     }
     return;
   }

@@ -2,76 +2,159 @@ import { useState } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { SERVICE_REGISTRY } from '../../data/servicesRegistry';
 import { tr, L } from '../../i18n';
+import { LangSwitcher } from './LangSwitcher';
 import {
   BoltIcon,
   SunIcon,
   MoonIcon,
-  GlobeIcon,
   ServiceCategoryIcon,
   ChevronDownIcon,
   ArrowUpRightIcon,
   CheckIcon,
+  LockIcon,
+  WalletIcon,
+  ShieldIcon,
 } from '../../components/Icons';
 
 export function LandingPage() {
-  const { user, lang, theme, setLang, toggleTheme, navigate } = useStore();
+  const { user, lang, theme, toggleTheme, navigate } = useStore();
   const [selectedId, setSelectedId] = useState(SERVICE_REGISTRY[0].id);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const selectedSvc = SERVICE_REGISTRY.find((s) => s.id === selectedId) || SERVICE_REGISTRY[0];
-  const isFa = lang === 'fa';
 
   const metrics = [
-    { val: L(lang, { fa: '+۳٬۰۰۰', en: '3,000+', ar: '+3,000', ru: '3000+', tr: '3.000+' }), lbl: L(lang, { fa: 'سرویس شبکه‌های اجتماعی', en: 'Social Media Services', ar: 'خدمة لوسائل التواصل الاجتماعي', ru: 'Услуг для соцсетей', tr: 'Sosyal medya hizmeti' }) },
-    { val: L(lang, { fa: '۱۹۸ کشور', en: '198 Countries', ar: '198 دولة', ru: '198 стран', tr: '198 ülke' }), lbl: L(lang, { fa: 'شماره مجازی و +۶۰۰ اپ', en: 'Virtual Numbers & 600+ Apps', ar: 'أرقام افتراضية وأكثر من 600 تطبيق', ru: 'Виртуальные номера и 600+ приложений', tr: 'Sanal numaralar ve 600+ uygulama' }) },
-    { val: L(lang, { fa: 'افغانی / دلار', en: 'AFG & USD', ar: 'أفغاني / دولار', ru: 'AFG и USD', tr: 'AFG ve USD' }), lbl: L(lang, { fa: 'قیمت‌گذاری زنده و شفاف', en: 'Live Dual-Currency Pricing', ar: 'أسعار مباشرة بعملتين', ru: 'Актуальные цены в двух валютах', tr: 'Canlı çift para birimli fiyatlar' }) },
-    { val: '24/7', lbl: L(lang, { fa: 'تحویل آنی و خودکار', en: 'Instant Automated Delivery', ar: 'تسليم فوري وتلقائي', ru: 'Мгновенная автоматическая доставка', tr: 'Anında otomatik teslimat' }) },
+    {
+      val: '3,000+',
+      lbl: L(lang, { fa: 'سرویس شبکه‌های اجتماعی', en: 'Social media services', ar: 'خدمة للتواصل الاجتماعي', ru: 'услуг для соцсетей', tr: 'sosyal medya hizmeti' }),
+    },
+    {
+      val: '198',
+      lbl: L(lang, { fa: 'کشور برای شماره مجازی', en: 'Countries for virtual numbers', ar: 'دولة للأرقام الافتراضية', ru: 'стран для виртуальных номеров', tr: 'ülkede sanal numara' }),
+    },
+    {
+      val: 'AFG · USD',
+      lbl: L(lang, { fa: 'قیمت زنده به افغانی و دلار', en: 'Live prices in two currencies', ar: 'أسعار مباشرة بعملتين', ru: 'актуальные цены в двух валютах', tr: 'iki para biriminde canlı fiyat' }),
+    },
+    {
+      val: '24/7',
+      lbl: L(lang, { fa: 'تحویل خودکار و آنی', en: 'Instant automated delivery', ar: 'تسليم فوري وتلقائي', ru: 'мгновенная автовыдача', tr: 'anında otomatik teslimat' }),
+    },
+  ];
+
+  const trust = [
+    {
+      icon: <LockIcon size={15} />,
+      txt: L(lang, { fa: 'بدون نصب اپ؛ در تلگرام یا مرورگر', en: 'No app to install — Telegram or browser', ar: 'بلا تطبيق — عبر تيليجرام أو المتصفح', ru: 'Без установки — в Telegram или браузере', tr: 'Uygulama yok — Telegram’da veya tarayıcıda' }),
+    },
+    {
+      icon: <ShieldIcon size={15} />,
+      txt: L(lang, { fa: 'بازگشت خودکار وجه اگر سفارش انجام نشود', en: 'Automatic refund if an order fails', ar: 'استرداد تلقائي إذا تعذّر تنفيذ الطلب', ru: 'Автовозврат, если заказ не выполнен', tr: 'Sipariş başarısız olursa otomatik iade' }),
+    },
+    {
+      icon: <WalletIcon size={15} />,
+      txt: L(lang, { fa: 'پرداخت با کیف پول یا امتیاز دعوت', en: 'Pay from your wallet or with referral points', ar: 'ادفع من المحفظة أو بنقاط الدعوة', ru: 'Оплата с кошелька или реферальными баллами', tr: 'Cüzdandan veya davet puanıyla öde' }),
+    },
   ];
 
   const steps = [
     {
-      num: L(lang, { fa: '۱', en: '1', ar: '1', ru: '1', tr: '1' }),
-      title: L(lang, { fa: 'حساب بساز و وارد پنل شو', en: 'Create your account', ar: 'أنشئ حسابك', ru: 'Создайте аккаунт', tr: 'Hesabınızı oluşturun' }),
-      desc: L(lang, { fa: 'در کمتر از ۳۰ ثانیه با ایمیل یا شماره موبایل ثبت‌نام کن. بدون نیاز به اپلیکیشن جداگانه.', en: 'Sign up in 30 seconds with Email or Phone — works seamlessly on desktop and mobile web.', ar: 'سجّل خلال 30 ثانية بالبريد الإلكتروني أو رقم الهاتف — يعمل بسلاسة على الكمبيوتر ومتصفح الجوال.', ru: 'Регистрация за 30 секунд по email или телефону — удобно и на компьютере, и в мобильном браузере.', tr: 'E-posta veya telefonla 30 saniyede kaydolun — masaüstünde ve mobil web\'de sorunsuz çalışır.' }),
+      title: L(lang, { fa: 'حساب بساز', en: 'Create your account', ar: 'أنشئ حسابك', ru: 'Создайте аккаунт', tr: 'Hesabını oluştur' }),
+      desc: L(lang, {
+        fa: 'در کمتر از یک دقیقه با ایمیل یا شماره موبایل ثبت‌نام کن؛ روی موبایل و کامپیوتر یکسان کار می‌کند.',
+        en: 'Sign up in under a minute with your email or phone. Works the same on mobile and desktop.',
+        ar: 'سجّل في أقل من دقيقة بالبريد الإلكتروني أو رقم الهاتف. يعمل بالطريقة نفسها على الجوال والكمبيوتر.',
+        ru: 'Регистрация меньше чем за минуту по email или телефону. Одинаково удобно на телефоне и компьютере.',
+        tr: 'E-posta veya telefonla bir dakikadan kısa sürede kaydol. Mobilde ve masaüstünde aynı şekilde çalışır.',
+      }),
     },
     {
-      num: L(lang, { fa: '۲', en: '2', ar: '2', ru: '2', tr: '2' }),
-      title: L(lang, { fa: 'کیف پول را شارژ کن یا امتیاز بگیر', en: 'Top up or earn points', ar: 'اشحن رصيدك أو اكسب النقاط', ru: 'Пополните баланс или заработайте баллы', tr: 'Bakiye yükleyin veya puan kazanın' }),
-      desc: L(lang, { fa: 'با بایننس‌پی، تتر BEP20 یا کد هدیه و دعوت دوستان موجودی بگیر و سفارش ثبت کن.', en: 'Fund your wallet via Binance Pay, USDT/USDC BEP20, gift codes, or free Referral Points.', ar: 'موّل محفظتك عبر Binance Pay أو USDT/USDC على شبكة BEP20 أو أكواد الهدايا أو نقاط الإحالة المجانية.', ru: 'Пополняйте кошелёк через Binance Pay, USDT/USDC BEP20, подарочные коды или бесплатные реферальные баллы.', tr: 'Cüzdanınıza Binance Pay, USDT/USDC BEP20, hediye kodları veya ücretsiz davet puanlarıyla bakiye yükleyin.' }),
+      title: L(lang, { fa: 'کیف پول را شارژ کن', en: 'Top up your wallet', ar: 'اشحن محفظتك', ru: 'Пополните кошелёк', tr: 'Cüzdanına bakiye yükle' }),
+      desc: L(lang, {
+        fa: 'با حساب‌پی، بایننس‌پی یا تتر/USDC شبکه BEP20 شارژ کن — یا با دعوت دوستان و کد هدیه امتیاز رایگان بگیر.',
+        en: 'Pay with HesabPay, Binance Pay or USDT/USDC on BEP20 — or collect free points from referrals and gift codes.',
+        ar: 'ادفع عبر HesabPay أو Binance Pay أو USDT/USDC على شبكة BEP20 — أو اجمع نقاطاً مجانية من الدعوات وأكواد الهدايا.',
+        ru: 'Пополняйте через HesabPay, Binance Pay или USDT/USDC в сети BEP20 — или получайте бесплатные баллы за приглашения и подарочные коды.',
+        tr: 'HesabPay, Binance Pay veya BEP20 ağında USDT/USDC ile öde — ya da davetler ve hediye kodlarıyla ücretsiz puan topla.',
+      }),
     },
     {
-      num: L(lang, { fa: '۳', en: '3', ar: '3', ru: '3', tr: '3' }),
-      title: L(lang, { fa: 'سرویس دلخواهت را آنی دریافت کن', en: 'Instant automated delivery', ar: 'تسليم فوري وتلقائي', ru: 'Мгновенная автоматическая доставка', tr: 'Anında otomatik teslimat' }),
-      desc: L(lang, { fa: 'کد OTP شماره مجازی یا رشد شبکه‌های اجتماعی به‌صورت لحظه‌ای در پنل نمایش داده می‌شود.', en: 'Receive live OTP codes or track Social Media growth orders directly inside your panel.', ar: 'استلم رموز OTP مباشرةً أو تابع طلبات نمو وسائل التواصل الاجتماعي من داخل لوحتك.', ru: 'Получайте OTP-коды в реальном времени и отслеживайте заказы на продвижение в соцсетях прямо в панели.', tr: 'Canlı OTP kodlarını alın veya sosyal medya büyüme siparişlerinizi doğrudan panelinizden takip edin.' }),
+      title: L(lang, { fa: 'سفارش بده و فوری تحویل بگیر', en: 'Order and get it instantly', ar: 'اطلب واستلم فوراً', ru: 'Заказывайте и получайте сразу', tr: 'Sipariş ver, anında al' }),
+      desc: L(lang, {
+        fa: 'کد تأیید شماره مجازی، کلید اکانت دیجیتال و پیشرفت سفارش‌های شبکه‌های اجتماعی را لحظه‌ای در پنل ببین.',
+        en: 'See virtual-number codes, digital account keys and social media order progress live in your panel.',
+        ar: 'تابع رموز الأرقام الافتراضية ومفاتيح الحسابات الرقمية وتقدّم طلبات التواصل الاجتماعي مباشرةً في لوحتك.',
+        ru: 'Коды для виртуальных номеров, ключи цифровых аккаунтов и прогресс заказов для соцсетей — в панели в реальном времени.',
+        tr: 'Sanal numara kodlarını, dijital hesap anahtarlarını ve sosyal medya sipariş durumunu panelinde canlı takip et.',
+      }),
     },
   ];
 
   const faqs = [
     {
-      q: L(lang, { fa: 'چگونه کیف پول یک‌تپ را شارژ کنم؟', en: 'How do I top up my YekTap wallet?', ar: 'كيف أشحن محفظة YekTap؟', ru: 'Как пополнить кошелёк YekTap?', tr: 'YekTap cüzdanıma nasıl bakiye yüklerim?' }),
-      a: L(lang, { fa: 'از بخش کیف پول می‌توانید با Binance Pay یا تتر/USDC شبکه BEP20 پرداخت کنید؛ سیستم پس از ثبت شناسه تراکنش به‌صورت خودکار تایید و شارژ می‌کند.', en: 'Open the Wallet tab and choose Binance Pay, USDT BEP20, or USDC BEP20. Once you submit your TxID or Order ID, our verifier credits your wallet automatically.', ar: 'افتح تبويب المحفظة واختر Binance Pay أو USDT BEP20 أو USDC BEP20. بمجرد إرسال TxID أو رقم الطلب، يشحن نظام التحقق محفظتك تلقائيًا.', ru: 'Откройте вкладку «Кошелёк» и выберите Binance Pay, USDT BEP20 или USDC BEP20. После отправки TxID или номера заказа система проверки автоматически зачислит средства.', tr: 'Cüzdan sekmesini açın ve Binance Pay, USDT BEP20 veya USDC BEP20\'yi seçin. TxID veya sipariş numaranızı gönderdiğinizde doğrulama sistemimiz bakiyenizi otomatik olarak yükler.' }),
+      q: L(lang, { fa: 'چطور کیف پول یک‌تپ را شارژ کنم؟', en: 'How do I top up my YekTap wallet?', ar: 'كيف أشحن محفظة YekTap؟', ru: 'Как пополнить кошелёк YekTap?', tr: 'YekTap cüzdanıma nasıl bakiye yüklerim?' }),
+      a: L(lang, {
+        fa: 'در بخش کیف پول، حساب‌پی، بایننس‌پی یا تتر/USDC شبکه BEP20 را انتخاب کن؛ داخل تلگرام، پرداخت با Stars هم در دسترس است. پس از ثبت شناسه تراکنش، پرداخت به‌طور خودکار بررسی و موجودی شارژ می‌شود.',
+        en: 'Open Wallet and choose HesabPay, Binance Pay or USDT/USDC (BEP20); inside Telegram you can also pay with Stars. Once you submit the transaction ID, the payment is verified and credited automatically.',
+        ar: 'افتح المحفظة واختر HesabPay أو Binance Pay أو USDT/USDC (BEP20)؛ وداخل تيليجرام يمكنك الدفع بـ Stars أيضاً. بعد إرسال معرّف المعاملة، نتحقق من الدفعة ونضيفها إلى رصيدك تلقائياً.',
+        ru: 'Откройте «Кошелёк» и выберите HesabPay, Binance Pay или USDT/USDC (BEP20); в Telegram доступна и оплата Stars. После отправки ID транзакции платёж проверяется и зачисляется автоматически.',
+        tr: 'Cüzdan’ı aç ve HesabPay, Binance Pay veya USDT/USDC (BEP20) seç; Telegram içinde Stars ile de ödeyebilirsin. İşlem kimliğini gönderdiğinde ödeme otomatik doğrulanır ve bakiyene eklenir.',
+      }),
     },
     {
-      q: L(lang, { fa: 'آیا بدون شارژ کیف پول هم می‌توانم سفارش بدهم؟', en: 'Can I place orders without depositing money?', ar: 'هل يمكنني الطلب دون إيداع أموال؟', ru: 'Можно ли делать заказы без пополнения?', tr: 'Para yatırmadan sipariş verebilir miyim?' }),
-      a: L(lang, { fa: 'بله! با اشتراک‌گذاری لینک دعوت خود یا اعمال کدهای هدیه، امتیاز دریافت می‌کنید و می‌توانید مستقیماً با امتیاز دعوت، شماره مجازی یا خدمات شبکه‌های اجتماعی بخرید.', en: 'Yes! Share your referral link or redeem gift codes to collect Referral Points and pay for both Social Media and Virtual Numbers directly with points.', ar: 'نعم! شارك رابط الإحالة الخاص بك أو استخدم أكواد الهدايا لجمع نقاط الإحالة والدفع بها مباشرةً مقابل خدمات التواصل الاجتماعي والأرقام الافتراضية.', ru: 'Да! Делитесь реферальной ссылкой или активируйте подарочные коды, чтобы собирать реферальные баллы и оплачивать ими услуги для соцсетей и виртуальные номера.', tr: 'Evet! Davet bağlantınızı paylaşın veya hediye kodlarını kullanarak davet puanı toplayın; hem sosyal medya hizmetlerini hem de sanal numaraları doğrudan puanla ödeyin.' }),
+      q: L(lang, { fa: 'بدون شارژ کیف پول هم می‌توانم سفارش بدهم؟', en: 'Can I order without topping up?', ar: 'هل يمكنني الطلب دون شحن الرصيد؟', ru: 'Можно ли заказывать без пополнения?', tr: 'Bakiye yüklemeden sipariş verebilir miyim?' }),
+      a: L(lang, {
+        fa: 'بله. با اشتراک‌گذاری لینک دعوت یا ثبت کد هدیه امتیاز جمع کن و شماره مجازی یا خدمات شبکه‌های اجتماعی را مستقیم با امتیاز بخر.',
+        en: 'Yes. Share your referral link or redeem gift codes to collect points, then pay for virtual numbers or social media services with them.',
+        ar: 'نعم. شارك رابط الدعوة أو استخدم أكواد الهدايا لجمع النقاط، ثم ادفع بها مقابل الأرقام الافتراضية أو خدمات التواصل الاجتماعي.',
+        ru: 'Да. Делитесь реферальной ссылкой или активируйте подарочные коды, чтобы копить баллы, и оплачивайте ими виртуальные номера и услуги для соцсетей.',
+        tr: 'Evet. Davet bağlantını paylaş veya hediye kodu kullanarak puan topla; sanal numaraları ve sosyal medya hizmetlerini bu puanlarla öde.',
+      }),
     },
     {
-      q: L(lang, { fa: 'سرویس‌هایی که برچسب «به‌زودی» دارند چه زمانی فعال می‌شوند؟', en: 'When do "Soon" categories launch?', ar: 'متى تُطلق الفئات التي تحمل وسم «قريبًا»؟', ru: 'Когда запустятся категории с пометкой «Скоро»?', tr: '"Yakında" etiketli kategoriler ne zaman açılacak?' }),
-      a: L(lang, { fa: 'اشتراک پریمیوم، حساب‌های دیجیتال و افزودن کردیت سیم‌کارت در حال اتصال نهایی به درگاه‌ها هستند و به محض فعال‌سازی از طریق اعلان پنل اطلاع‌رسانی می‌شوند.', en: 'Premium Subscriptions, Digital Accounts, and SIM Credit Top-Up are queued for activation and will appear live in your panel with an in-app notification.', ar: 'الاشتراكات المميزة والحسابات الرقمية وشحن رصيد الشريحة في قائمة التفعيل، وستظهر مباشرةً في لوحتك مع إشعار داخل التطبيق.', ru: 'Премиум-подписки, цифровые аккаунты и пополнение баланса SIM уже в очереди на запуск — они появятся в вашей панели вместе с уведомлением.', tr: 'Premium abonelikler, dijital hesaplar ve SIM kontör yükleme etkinleştirme sırasında; panelinizde uygulama içi bildirimle birlikte yayına girecek.' }),
+      q: L(lang, { fa: 'اگر شماره مجازی پیامک دریافت نکند چه می‌شود؟', en: 'What if a virtual number gets no SMS?', ar: 'ماذا لو لم يصل SMS إلى الرقم الافتراضي؟', ru: 'Что если на номер не пришло SMS?', tr: 'Sanal numaraya SMS gelmezse ne olur?' }),
+      a: L(lang, {
+        fa: 'تا وقتی کدی دریافت نشده، می‌توانی از بخش سفارش‌ها شماره را لغو کنی؛ مبلغ یا امتیاز فوراً به حسابت برمی‌گردد.',
+        en: 'As long as no code has arrived, cancel the number from Orders and your balance or points come back instantly.',
+        ar: 'ما دام لم يصل أي رمز، يمكنك إلغاء الرقم من صفحة الطلبات ويُعاد رصيدك أو نقاطك فوراً.',
+        ru: 'Пока код не пришёл, номер можно отменить в разделе «Заказы» — деньги или баллы вернутся сразу.',
+        tr: 'Kod gelmediği sürece numarayı Siparişler’den iptal edebilirsin; bakiyen veya puanın anında geri yüklenir.',
+      }),
     },
     {
-      q: L(lang, { fa: 'اگر شماره مجازی پیامک دریافت نکند چه می‌شود؟', en: 'What if a virtual number does not receive an SMS?', ar: 'ماذا لو لم يستقبل الرقم الافتراضي رسالة SMS؟', ru: 'Что если на виртуальный номер не пришло SMS?', tr: 'Sanal numaraya SMS gelmezse ne olur?' }),
-      a: L(lang, { fa: 'با یک کلیک سفارش را لغو کنید تا مبلغ یا امتیاز شما به‌صورت خودکار و فوری به حساب بازگردد.', en: 'Cancel the activation with one click in Orders and your wallet balance or referral points are refunded instantly.', ar: 'ألغِ التفعيل بنقرة واحدة من صفحة الطلبات وسيُعاد رصيد محفظتك أو نقاط الإحالة فورًا.', ru: 'Отмените активацию одним нажатием в разделе «Заказы» — средства или реферальные баллы вернутся мгновенно.', tr: 'Siparişler bölümünden tek tıkla aktivasyonu iptal edin; cüzdan bakiyeniz veya davet puanlarınız anında iade edilir.' }),
+      q: L(lang, { fa: 'اگر سفارشم انجام نشود، پولم چه می‌شود؟', en: 'What happens to my money if an order fails?', ar: 'ماذا يحدث لأموالي إذا فشل الطلب؟', ru: 'Что будет с деньгами, если заказ не выполнится?', tr: 'Sipariş başarısız olursa param ne olur?' }),
+      a: L(lang, {
+        fa: 'اگر ارائه‌دهنده نتواند سفارش را انجام دهد، مبلغ به‌طور خودکار به کیف پولت برمی‌گردد. سفارش‌های ناقص شبکه‌های اجتماعی هم به نسبت بخش انجام‌نشده بازپرداخت می‌شوند.',
+        en: 'If the provider can’t complete your order, the charge goes straight back to your wallet. Partially delivered social media orders are refunded for the undelivered part.',
+        ar: 'إذا تعذّر على المزوّد تنفيذ طلبك، يعود المبلغ تلقائياً إلى محفظتك. وتُسترد قيمة الجزء غير المنفّذ من طلبات التواصل الاجتماعي الجزئية.',
+        ru: 'Если поставщик не смог выполнить заказ, сумма автоматически возвращается на кошелёк. За частично выполненные заказы для соцсетей возвращается невыполненная часть.',
+        tr: 'Sağlayıcı siparişi tamamlayamazsa tutar otomatik olarak cüzdanına döner. Kısmen tamamlanan sosyal medya siparişlerinde teslim edilmeyen kısım iade edilir.',
+      }),
+    },
+    {
+      q: L(lang, { fa: 'سرویس‌های «به‌زودی» کی فعال می‌شوند؟', en: 'When will “Soon” services go live?', ar: 'متى تتوفّر الخدمات الموسومة «قريباً»؟', ru: 'Когда заработают сервисы с пометкой «Скоро»?', tr: '“Yakında” hizmetler ne zaman açılacak?' }),
+      a: L(lang, {
+        fa: 'اشتراک‌های پریمیوم و شارژ سیم‌کارت در مرحلهٔ نهایی اتصال هستند. به محض فعال شدن، از طریق اعلان پنل خبرت می‌کنیم.',
+        en: 'Premium subscriptions and SIM credit are in final integration. We’ll let you know with an in-app notification the moment they go live.',
+        ar: 'الاشتراكات المميزة وشحن رصيد الشريحة في مرحلة الربط النهائية، وسنبلغك بإشعار داخل التطبيق فور تفعيلها.',
+        ru: 'Премиум-подписки и пополнение SIM на финальном этапе подключения. Как только они заработают, мы пришлём уведомление в панели.',
+        tr: 'Premium abonelikler ve SIM kontör yükleme son entegrasyon aşamasında. Yayına girdiğinde uygulama içi bildirimle haber vereceğiz.',
+      }),
     },
   ];
 
+  const ctaTarget = user ? '/panel' : '/login';
+
   return (
     <div class="landing-page">
+      <a class="landing-skip" href="#main">
+        {L(lang, { fa: 'رفتن به محتوا', en: 'Skip to content', ar: 'انتقل إلى المحتوى', ru: 'К содержимому', tr: 'İçeriğe geç' })}
+      </a>
       <header class="landing-header">
         <div class="landing-header-inner">
           <a
             href="/"
-            style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
+            class="landing-brand"
             onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -80,222 +163,260 @@ export function LandingPage() {
             <span class="brand-mark">
               <BoltIcon size={20} />
             </span>
-            <span>
+            <span class="landing-brand-text">
               <span class="brand-title">{tr(lang, 'brand')}</span>
               <span class="brand-sub">{tr(lang, 'brand_sub')}</span>
             </span>
           </a>
 
-          <nav class="landing-nav" aria-label="Landing sections">
+          <nav class="landing-nav" aria-label={L(lang, { fa: 'بخش‌های صفحه', en: 'Page sections', ar: 'أقسام الصفحة', ru: 'Разделы страницы', tr: 'Sayfa bölümleri' })}>
             <a href="#services">{tr(lang, 'services_nav')}</a>
             <a href="#how">{tr(lang, 'how_nav')}</a>
             <a href="#faq">{tr(lang, 'faq_nav')}</a>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button type="button" class="pill-control" onClick={() => setLang(isFa ? 'en' : 'fa')}>
-              <GlobeIcon size={14} />
-              <span>{isFa ? 'EN' : 'فارسی'}</span>
-            </button>
-            <button type="button" class="icon-btn" aria-label="Toggle theme" onClick={toggleTheme}>
+          <div class="landing-header-actions">
+            <LangSwitcher />
+            <button
+              type="button"
+              class="icon-btn landing-icon-btn"
+              aria-label={theme === 'dark' ? L(lang, { fa: 'حالت روشن', en: 'Light mode', ar: 'الوضع الفاتح', ru: 'Светлая тема', tr: 'Açık tema' }) : L(lang, { fa: 'حالت تیره', en: 'Dark mode', ar: 'الوضع الداكن', ru: 'Тёмная тема', tr: 'Koyu tema' })}
+              onClick={toggleTheme}
+            >
               {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
             <button
               type="button"
-              class="landing-cta-dark"
-              onClick={() => navigate(user ? '/panel' : '/login')}
+              class="landing-cta-dark landing-header-cta"
+              aria-label={user ? tr(lang, 'open_panel') : tr(lang, 'sign_in')}
+              onClick={() => navigate(ctaTarget)}
             >
-              <span>{tr(lang, 'open_panel')}</span>
+              <span aria-hidden="true">{user ? tr(lang, 'open_panel') : tr(lang, 'sign_in')}</span>
               <ArrowUpRightIcon size={15} />
             </button>
           </div>
         </div>
       </header>
 
-      <main>
-      <section class="landing-hero">
-        <div class="eyebrow-pill">
-          <BoltIcon size={13} />
-          <span>{tr(lang, 'hero_eyebrow')}</span>
-        </div>
-
-        <h1>{tr(lang, 'hero_h1')}</h1>
-        <p>{tr(lang, 'hero_p')}</p>
-
-        <div class="landing-hero-actions">
-          <button
-            type="button"
-            class="landing-cta-dark"
-            style={{ minHeight: '46px', padding: '0 24px', fontSize: '14.5px' }}
-            onClick={() => navigate(user ? '/panel' : '/login')}
-          >
-            <span>{tr(lang, 'hero_cta_primary')}</span>
-            <ArrowUpRightIcon size={16} />
-          </button>
-          <button
-            type="button"
-            class="landing-cta-soft"
-            onClick={() => navigate(user ? '/panel' : '/register')}
-          >
-            {user ? (L(lang, { fa: 'رفتن به سفارش‌ها', en: 'Go to Orders', ar: 'الذهاب إلى الطلبات', ru: 'Перейти к заказам', tr: 'Siparişlere git' })) : tr(lang, 'hero_cta_secondary')}
-          </button>
-        </div>
-
-        <div class="landing-metrics">
-          {metrics.map((m) => (
-            <div key={m.lbl} class="landing-metric-card">
-              <div class="landing-metric-val">{m.val}</div>
-              <div class="landing-metric-lbl">{m.lbl}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="services" class="landing-section">
-        <div class="landing-section-head">
-          <div class="eyebrow-pill" style={{ marginBottom: '12px' }}>
-            {tr(lang, 'showcase_eyebrow')}
+      <main id="main">
+        <section class="landing-hero" aria-labelledby="landing-hero-title">
+          <div class="eyebrow-pill">
+            <BoltIcon size={13} />
+            <span>{tr(lang, 'hero_eyebrow')}</span>
           </div>
-          <h2>{tr(lang, 'showcase_h2')}</h2>
-          <p>{tr(lang, 'showcase_sub')}</p>
-        </div>
 
-        <div class="landing-cat-grid">
-          {SERVICE_REGISTRY.map((svc) => (
-            <button
-              key={svc.id}
-              type="button"
-              class={`landing-cat-card ${selectedId === svc.id ? 'selected' : ''}`}
-              onClick={() => setSelectedId(svc.id)}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                <span class={`svc-icon-box accent-${svc.accent}`}>
-                  <ServiceCategoryIcon id={svc.id} size={22} />
-                </span>
-                <span class={`badge ${svc.soon ? 'badge-soon' : 'badge-live'}`}>
-                  {svc.soon ? tr(lang, 'soon') : tr(lang, 'live_now')}
-                </span>
-              </div>
-              <div>
-                <div style={{ fontSize: '15px', fontWeight: 900, marginBottom: '4px' }}>{svc.title(lang)}</div>
-                <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', lineHeight: 1.6 }}>{svc.shortDesc(lang)}</div>
-              </div>
+          <h1 id="landing-hero-title">{tr(lang, 'hero_h1')}</h1>
+          <p class="landing-hero-lead">{tr(lang, 'hero_p')}</p>
+
+          <div class="landing-hero-actions">
+            <button type="button" class="landing-cta-dark landing-cta-lg" onClick={() => navigate(ctaTarget)}>
+              <span>{tr(lang, 'hero_cta_primary')}</span>
+              <ArrowUpRightIcon size={16} />
             </button>
-          ))}
-        </div>
-
-        <div class="landing-preview-drawer">
-          <div style={{ flex: '1 1 320px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-              <strong style={{ fontSize: '17px' }}>{selectedSvc.title(lang)}</strong>
-              <span class={`badge ${selectedSvc.soon ? 'badge-soon' : 'badge-live'}`}>
-                {selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'live_now')}
-              </span>
-            </div>
-            <p style={{ margin: '0 0 12px', fontSize: '13.5px', color: 'var(--ink-2)' }}>
-              {selectedSvc.soon ? selectedSvc.soonNote?.(lang) : selectedSvc.shortDesc(lang)}
-            </p>
-            <div class="chip-strip" style={{ marginBottom: 0 }}>
-              {selectedSvc.previewItems(lang).map((item) => (
-                <span key={item} class="badge badge-muted" style={{ padding: '6px 11px', fontSize: '12px' }}>
-                  <CheckIcon size={12} />
-                  <span>{item}</span>
-                </span>
-              ))}
-            </div>
+            <button type="button" class="landing-cta-soft landing-cta-lg" onClick={() => navigate(user ? '/panel/orders' : '/register')}>
+              {user
+                ? L(lang, { fa: 'رفتن به سفارش‌ها', en: 'Go to orders', ar: 'الذهاب إلى الطلبات', ru: 'Перейти к заказам', tr: 'Siparişlere git' })
+                : tr(lang, 'hero_cta_secondary')}
+            </button>
           </div>
 
-          <button
-            type="button"
-            class="landing-cta-dark"
-            disabled={selectedSvc.soon}
-            style={{ opacity: selectedSvc.soon ? 0.6 : 1 }}
-            onClick={() => navigate(user ? selectedSvc.route : '/register')}
-          >
-            <span>{selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'view_service')}</span>
-            {!selectedSvc.soon && <ArrowUpRightIcon size={15} />}
-          </button>
-        </div>
-      </section>
+          <ul class="landing-trust" role="list">
+            {trust.map((t) => (
+              <li key={t.txt}>
+                <span class="landing-trust-icon" aria-hidden="true">{t.icon}</span>
+                <span>{t.txt}</span>
+              </li>
+            ))}
+          </ul>
 
-      <section id="how" class="landing-section">
-        <div class="landing-section-head">
-          <h2>{tr(lang, 'how_nav')}</h2>
-          <p>{L(lang, { fa: 'تنها سه قدم ساده تا دریافت سرویس دیجیتال مورد نظرت.', en: 'Three simple steps from sign-up to instant delivery.', ar: 'ثلاث خطوات بسيطة من التسجيل حتى التسليم الفوري.', ru: 'Три простых шага от регистрации до мгновенной доставки.', tr: 'Kayıttan anında teslimata üç basit adım.' })}</p>
-        </div>
-        <div class="steps-grid">
-          {steps.map((st) => (
-            <div key={st.num} class="card">
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  background: 'var(--sky-100)',
-                  color: 'var(--sky-600)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 900,
-                  marginBottom: '12px',
-                }}
-              >
-                {st.num}
+          <dl class="landing-metrics">
+            {metrics.map((m) => (
+              <div key={m.val} class="landing-metric-card">
+                <dt class="landing-metric-lbl">{m.lbl}</dt>
+                <dd class="landing-metric-val" dir="ltr">{m.val}</dd>
               </div>
-              <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: 800 }}>{st.title}</h3>
-              <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--ink-3)', lineHeight: 1.7 }}>{st.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </dl>
+        </section>
 
-      <section id="faq" class="landing-section">
-        <div class="landing-section-head">
-          <h2>{tr(lang, 'faq_nav')}</h2>
-        </div>
-        <div class="faq-list">
-          {faqs.map((item, idx) => (
-            <div key={idx} class="faq-item">
+        <section id="services" class="landing-section" aria-labelledby="landing-services-title">
+          <div class="landing-section-head">
+            <div class="eyebrow-pill landing-eyebrow-tight">{tr(lang, 'showcase_eyebrow')}</div>
+            <h2 id="landing-services-title">{tr(lang, 'showcase_h2')}</h2>
+            <p>{tr(lang, 'showcase_sub')}</p>
+          </div>
+
+          <div class="landing-cat-grid">
+            {SERVICE_REGISTRY.map((svc, i) => (
               <button
+                key={svc.id}
                 type="button"
-                class="faq-q"
-                aria-expanded={openFaq === idx}
-                onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
+                class={`landing-cat-card ${i < 2 ? 'is-featured' : ''} ${selectedId === svc.id ? 'selected' : ''} ${svc.soon ? 'is-soon' : ''}`}
+                aria-pressed={selectedId === svc.id}
+                aria-controls="landing-preview"
+                onClick={() => setSelectedId(svc.id)}
               >
-                <span>{item.q}</span>
-                <span style={{ transform: openFaq === idx ? 'rotate(180deg)' : 'none', transition: 'transform 0.16s ease' }}>
-                  <ChevronDownIcon size={16} />
+                <span class="landing-cat-top">
+                  <span class={`svc-icon-box accent-${svc.accent}`}>
+                    <ServiceCategoryIcon id={svc.id} size={22} />
+                  </span>
+                  <span class={`badge ${svc.soon ? 'badge-soon' : 'badge-live'}`}>
+                    {svc.soon ? tr(lang, 'soon') : tr(lang, 'live_now')}
+                  </span>
+                </span>
+                <span class="landing-cat-body">
+                  <span class="landing-cat-title">{svc.title(lang)}</span>
+                  <span class="landing-cat-desc">{svc.shortDesc(lang)}</span>
                 </span>
               </button>
-              {openFaq === idx && <div class="faq-a">{item.a}</div>}
+            ))}
+          </div>
+
+          <div id="landing-preview" class="landing-preview-drawer" aria-live="polite">
+            <div class="landing-preview-main">
+              <div class="landing-preview-head">
+                <span class={`svc-icon-box accent-${selectedSvc.accent}`}>
+                  <ServiceCategoryIcon id={selectedSvc.id} size={20} />
+                </span>
+                <strong class="landing-preview-title">{selectedSvc.title(lang)}</strong>
+                <span class={`badge ${selectedSvc.soon ? 'badge-soon' : 'badge-live'}`}>
+                  {selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'live_now')}
+                </span>
+              </div>
+              <p class="landing-preview-desc">
+                {selectedSvc.soon ? selectedSvc.soonNote?.(lang) : selectedSvc.shortDesc(lang)}
+              </p>
+              <ul class="landing-preview-chips" role="list">
+                {selectedSvc.previewItems(lang).map((item) => (
+                  <li key={item} class="landing-chip">
+                    <CheckIcon size={12} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          ))}
-        </div>
-      </section>
+
+            <button
+              type="button"
+              class="landing-cta-dark landing-cta-lg"
+              disabled={selectedSvc.soon}
+              onClick={() => navigate(user ? selectedSvc.route : '/register')}
+            >
+              <span>{selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'view_service')}</span>
+              {!selectedSvc.soon && <ArrowUpRightIcon size={15} />}
+            </button>
+          </div>
+        </section>
+
+        <section id="how" class="landing-section" aria-labelledby="landing-how-title">
+          <div class="landing-section-head">
+            <h2 id="landing-how-title">{tr(lang, 'how_nav')}</h2>
+            <p>
+              {L(lang, {
+                fa: 'سه قدم ساده از ثبت‌نام تا تحویل فوری.',
+                en: 'Three simple steps from sign-up to instant delivery.',
+                ar: 'ثلاث خطوات بسيطة من التسجيل حتى التسليم الفوري.',
+                ru: 'Три простых шага от регистрации до мгновенной выдачи.',
+                tr: 'Kayıttan anında teslimata üç basit adım.',
+              })}
+            </p>
+          </div>
+          <ol class="steps-grid" role="list">
+            {steps.map((st, i) => (
+              <li key={st.title} class="landing-step">
+                <span class="landing-step-num" aria-hidden="true">{i + 1}</span>
+                <h3>{st.title}</h3>
+                <p>{st.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="faq" class="landing-section" aria-labelledby="landing-faq-title">
+          <div class="landing-section-head">
+            <h2 id="landing-faq-title">{tr(lang, 'faq_nav')}</h2>
+          </div>
+          <div class="faq-list">
+            {faqs.map((item, idx) => {
+              const open = openFaq === idx;
+              return (
+                <div key={idx} class={`faq-item ${open ? 'is-open' : ''}`}>
+                  <h3 class="faq-h">
+                    <button
+                      type="button"
+                      class="faq-q"
+                      id={`faq-q-${idx}`}
+                      aria-expanded={open}
+                      aria-controls={`faq-a-${idx}`}
+                      onClick={() => setOpenFaq(open ? null : idx)}
+                    >
+                      <span>{item.q}</span>
+                      <span class="faq-chevron" aria-hidden="true">
+                        <ChevronDownIcon size={16} />
+                      </span>
+                    </button>
+                  </h3>
+                  {open && (
+                    <div class="faq-a" id={`faq-a-${idx}`} role="region" aria-labelledby={`faq-q-${idx}`}>
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section class="landing-section">
+          <div class="landing-final-cta">
+            <div>
+              <h2>
+                {L(lang, { fa: 'آماده‌ای شروع کنی؟', en: 'Ready to get started?', ar: 'هل أنت مستعد للبدء؟', ru: 'Готовы начать?', tr: 'Başlamaya hazır mısın?' })}
+              </h2>
+              <p>
+                {L(lang, {
+                  fa: 'ثبت‌نام رایگان است و کمتر از یک دقیقه طول می‌کشد.',
+                  en: 'Signing up is free and takes less than a minute.',
+                  ar: 'التسجيل مجاني ويستغرق أقل من دقيقة.',
+                  ru: 'Регистрация бесплатна и занимает меньше минуты.',
+                  tr: 'Kayıt ücretsiz ve bir dakikadan kısa sürer.',
+                })}
+              </p>
+            </div>
+            <div class="landing-final-actions">
+              <button type="button" class="landing-cta-light landing-cta-lg" onClick={() => navigate(user ? '/panel' : '/register')}>
+                <span>{user ? tr(lang, 'open_panel') : tr(lang, 'hero_cta_secondary')}</span>
+                <ArrowUpRightIcon size={15} />
+              </button>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer class="landing-footer">
         <div class="landing-footer-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span class="brand-mark" style={{ width: '32px', height: '32px', borderRadius: '10px' }}>
+          <div class="landing-footer-brand">
+            <span class="brand-mark landing-footer-mark">
               <BoltIcon size={16} />
             </span>
             <div>
               <strong>{tr(lang, 'brand')}</strong>
-              <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{tr(lang, 'tagline')}</div>
+              <div class="landing-footer-tagline">{tr(lang, 'tagline')}</div>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: '16px', fontSize: '13px', color: 'var(--ink-3)' }}>
-            <button type="button" class="btn btn-soft btn-sm" onClick={() => navigate('/login')}>
+          <div class="landing-footer-actions">
+            <button type="button" class="btn btn-soft landing-btn" onClick={() => navigate('/login')}>
               {tr(lang, 'sign_in')}
             </button>
-            <button type="button" class="btn btn-navy btn-sm" onClick={() => navigate('/register')}>
+            <button type="button" class="btn btn-navy landing-btn" onClick={() => navigate('/register')}>
               {tr(lang, 'sign_up')}
             </button>
           </div>
+        </div>
+        <div class="landing-footer-copy">
+          © <span class="ltr-num">{new Date().getFullYear()}</span> {tr(lang, 'brand')}
         </div>
       </footer>
     </div>
   );
 }
-

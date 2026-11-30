@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
-import { tr, L, formatMoneyUsd, localizeError } from '../../i18n';
-import { RefreshIcon } from '../../components/Icons';
+import { tr, L, formatMoneyUsd, formatMoneyCents, localizeError } from '../../i18n';
+import { haptic } from '../../telegram';
+import { CloseIcon, RefreshIcon, SearchIcon, ChevronDownIcon, BoltIcon } from '../../components/Icons';
+import { SkeletonRows, VnActiveCard, isVnLive } from './customerUi';
 
 interface LiveCountryOffer {
   id: string;
@@ -12,6 +14,9 @@ interface LiveCountryOffer {
   requiredPoints: number | null;
   phones: number;
 }
+
+/** Stock level → semantic pill tone. */
+const stockTone = (n: number) => (n >= 100 ? 'success' : n >= 10 ? 'warning' : 'danger');
 
 export function VirtualNumbersPage() {
   const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap, navigate, route } = useStore();
@@ -34,6 +39,7 @@ export function VirtualNumbersPage() {
     () => services.find((s) => s.code === serviceCode) || { code: serviceCode, name: serviceCode.toUpperCase(), emoji: '' },
     [services, serviceCode]
   );
+  const liveOrders = (bootstrap?.orders || []).filter(isVnLive).slice(0, 3);
 
   // Monotonic request id: a slow response for a previously selected service must never
   // overwrite the prices of the service the user is looking at now.
@@ -89,13 +95,29 @@ export function VirtualNumbersPage() {
     const cheapest = [...valid].sort((a, b) => (a.retailPrice ?? 999) - (b.retailPrice ?? 999))[0];
     const mostStock = [...valid].sort((a, b) => b.phones - a.phones)[0];
     return [
-      { key: 'rec', tag: L(lang, { fa: 'پیشنهادی', en: 'Recommended', ar: 'موصى به', ru: 'Рекомендуем', tr: 'Önerilen' }), item: recommended },
-      { key: 'cheap', tag: L(lang, { fa: 'ارزان‌ترین', en: 'Cheapest', ar: 'الأرخص', ru: 'Дешевле всего', tr: 'En ucuz' }), item: cheapest },
-      { key: 'stock', tag: L(lang, { fa: 'بیشترین موجودی', en: 'Most Stock', ar: 'الأكثر توفرًا', ru: 'Больше всего', tr: 'En çok stok' }), item: mostStock },
+      {
+        key: 'rec',
+        tag: L(lang, { fa: 'پیشنهاد ما', en: 'Recommended', ar: 'موصى به', ru: 'Рекомендуем', tr: 'Önerilen' }),
+        hint: L(lang, { fa: 'بهترین تعادل قیمت و موجودی', en: 'Best balance of price and stock', ar: 'أفضل توازن بين السعر والتوفر', ru: 'Лучшее сочетание цены и наличия', tr: 'Fiyat ve stokta en iyi denge' }),
+        item: recommended,
+      },
+      {
+        key: 'cheap',
+        tag: L(lang, { fa: 'ارزان‌ترین', en: 'Cheapest', ar: 'الأرخص', ru: 'Дешевле всего', tr: 'En ucuz' }),
+        hint: L(lang, { fa: 'کمترین قیمت همین حالا', en: 'Lowest price right now', ar: 'أقل سعر الآن', ru: 'Самая низкая цена сейчас', tr: 'Şu an en düşük fiyat' }),
+        item: cheapest,
+      },
+      {
+        key: 'stock',
+        tag: L(lang, { fa: 'بیشترین موجودی', en: 'Most stock', ar: 'الأكثر توفرًا', ru: 'Больше всего номеров', tr: 'En çok stok' }),
+        hint: L(lang, { fa: 'بیشترین شانس دریافت پیامک', en: 'Most numbers to choose from', ar: 'أكبر عدد من الأرقام المتاحة', ru: 'Самый большой выбор номеров', tr: 'En geniş numara seçeneği' }),
+        item: mostStock,
+      },
     ];
   }, [offers, lang]);
 
   const buyNumber = async (offer: LiveCountryOffer, paymentMethod: 'wallet' | 'points') => {
+    haptic('medium');
     setBuying(true);
     try {
       const res = await api.post<{ phoneNumber: string }>('/api/numbers/buy', {
@@ -105,9 +127,20 @@ export function VirtualNumbersPage() {
       });
       await refreshBootstrap();
       setSelectedOffer(null);
-      showToast(L(lang, { fa: `شماره +${res.phoneNumber} فعال شد!`, en: `Number +${res.phoneNumber} activated!`, ar: `تم تفعيل الرقم +${res.phoneNumber}!`, ru: `Номер +${res.phoneNumber} активирован!`, tr: `Numara +${res.phoneNumber} etkinleştirildi!` }), 'success');
+      haptic('success');
+      showToast(
+        L(lang, {
+          fa: `شماره +${res.phoneNumber} آماده است — منتظر پیامک باش`,
+          en: `Number +${res.phoneNumber} is ready — waiting for SMS`,
+          ar: `الرقم +${res.phoneNumber} جاهز — بانتظار الرسالة`,
+          ru: `Номер +${res.phoneNumber} готов — ждём SMS`,
+          tr: `+${res.phoneNumber} numarası hazır — SMS bekleniyor`,
+        }),
+        'success'
+      );
       navigate('/panel/orders');
     } catch (err: unknown) {
+      haptic('error');
       showError(err);
     } finally {
       setBuying(false);
@@ -120,193 +153,348 @@ export function VirtualNumbersPage() {
     return services.filter((s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q)).slice(0, 60);
   }, [services, serviceSearch]);
 
+  const pickService = (code: string) => {
+    if (code !== serviceCode) haptic('selection');
+    setServiceCode(code);
+  };
+
+  const price = (o: LiveCountryOffer) => formatMoneyUsd(o.retailPrice ?? 0, currency, afnPerUsd, lang);
+  const pts = (o: LiveCountryOffer) => `${o.requiredPoints ?? '—'} ${tr(lang, 'pts')}`;
+  const stockLabel = (n: number) =>
+    `${n.toLocaleString('en-US')} ${L(lang, { fa: 'موجود', en: 'in stock', ar: 'متوفر', ru: 'в наличии', tr: 'stokta' })}`;
+
+  const balanceCents = bootstrap?.wallet?.balanceCents ?? 0;
+  const pointsBalance = bootstrap?.wallet?.pointsBalance ?? 0;
+
   return (
-    <div>
+    <div class="cx-page page-numbers">
       <div class="page-header">
         <div>
           <h1>{tr(lang, 'vn_title')}</h1>
           <p>{tr(lang, 'vn_sub')}</p>
         </div>
-        <div class="seg-bar" style={{ marginBottom: 0 }}>
-          <button type="button" class={`seg-btn ${mode === 'manual' ? 'active' : ''}`} onClick={() => setMode('manual')}>
-            {tr(lang, 'tab_manual')}
-          </button>
-          <button type="button" class={`seg-btn ${mode === 'smart' ? 'active' : ''}`} onClick={() => setMode('smart')}>
-            {tr(lang, 'tab_smart')}
-          </button>
-        </div>
       </div>
 
-      <div class="card" style={{ marginBottom: '16px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '12px' }}>
-          <div>
-            <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>
-              {L(lang, { fa: 'سرویس انتخاب‌شده', en: 'Selected App / Service', ar: 'التطبيق / الخدمة المحددة', ru: 'Выбранное приложение / сервис', tr: 'Seçili uygulama / hizmet' })}
-            </div>
-            <div style={{ fontSize: '17px', fontWeight: 900 }}>{activeService.name}</div>
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button type="button" class="btn btn-soft btn-sm" onClick={() => setServicePickerOpen((v) => !v)}>
-              {servicePickerOpen
-                ? L(lang, { fa: 'بستن لیست', en: 'Hide Apps', ar: 'إخفاء التطبيقات', ru: 'Скрыть приложения', tr: 'Uygulamaları gizle' })
-                : L(lang, { fa: `همه سرویس‌ها (${services.length})`, en: `All Apps (${services.length})`, ar: `كل التطبيقات (${services.length})`, ru: `Все приложения (${services.length})`, tr: `Tüm uygulamalar (${services.length})` })}
-            </button>
-            <button type="button" class="btn btn-soft btn-sm" onClick={() => loadPrices(serviceCode)}>
-              <RefreshIcon size={14} />
-              <span>{tr(lang, 'refresh')}</span>
+      {liveOrders.length > 0 && (
+        <section class="cx-live" aria-label={L(lang, { fa: 'شماره‌های فعال', en: 'Active numbers', ar: 'الأرقام النشطة', ru: 'Активные номера', tr: 'Aktif numaralar' })}>
+          <div class="cx-live-head">
+            <h2 class="cx-section-title">
+              <span class="cx-live-dot" aria-hidden="true" />
+              <span>{L(lang, { fa: 'شماره‌های فعال تو', en: 'Your active numbers', ar: 'أرقامك النشطة', ru: 'Ваши активные номера', tr: 'Aktif numaraların' })}</span>
+            </h2>
+            <button type="button" class="btn btn-soft btn-sm" onClick={() => navigate('/panel/orders')}>
+              {L(lang, { fa: 'پیگیری زنده', en: 'Live tracking', ar: 'التتبع المباشر', ru: 'Отслеживать', tr: 'Canlı takip' })}
             </button>
           </div>
-        </div>
-
-        <div class="chip-strip" style={{ marginBottom: servicePickerOpen ? '12px' : 0 }}>
-          {popularServices.slice(0, 12).map((s) => (
-            <button
-              key={s.code}
-              type="button"
-              class={`chip-btn ${serviceCode === s.code ? 'active' : ''}`}
-              onClick={() => setServiceCode(s.code)}
-            >
-              <span>{s.name}</span>
-            </button>
-          ))}
-        </div>
-
-        {servicePickerOpen && (
-          <div style={{ paddingTop: '12px', borderTop: '1px solid var(--hairline)' }}>
-            <input
-              class="input"
-              style={{ marginBottom: '10px' }}
-              placeholder={L(lang, { fa: 'جستجو در +۶۰۰ سرویس…', en: 'Search 600+ apps…', ar: 'ابحث في أكثر من 600 تطبيق…', ru: 'Поиск среди 600+ приложений…', tr: '600+ uygulamada ara…' })}
-              value={serviceSearch}
-              onInput={(e) => setServiceSearch((e.target as HTMLInputElement).value)}
-            />
-            <div style={{ maxHeight: '220px', overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '6px' }}>
-              {filteredServices.map((s) => (
-                <button
-                  key={s.code}
-                  type="button"
-                  class="item-row"
-                  style={{ padding: '8px 10px' }}
-                  onClick={() => {
-                    setServiceCode(s.code);
-                    setServicePickerOpen(false);
-                  }}
-                >
-                  <span style={{ fontWeight: 700, fontSize: '12.5px' }}>{s.name}</span>
-                  <span class="badge badge-muted">{s.code}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {selectedOffer && (
-        <section ref={confirmRef} class="card" aria-live="polite" style={{ marginBottom: '16px', borderColor: 'var(--sky-200)', background: 'var(--sky-50)', scrollMarginTop: 'calc(72px + var(--safe-top))' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-            <div>
-              <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>
-                {L(lang, { fa: 'تکمیل خرید شماره مجازی', en: 'Confirm Virtual Number', ar: 'تأكيد شراء الرقم الافتراضي', ru: 'Подтвердить покупку номера', tr: 'Sanal numarayı onayla' })}
-              </div>
-              <div style={{ fontSize: '17px', fontWeight: 900 }}>
-                {activeService.name} · {selectedOffer.name}
-              </div>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--sky-600)', marginTop: '3px' }}>
-                {formatMoneyUsd(selectedOffer.retailPrice ?? 0, currency, afnPerUsd, lang)} ·{' '}
-                <span style={{ color: 'var(--emerald)' }}>
-                  {selectedOffer.requiredPoints} {tr(lang, 'pts')}
-                </span>
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <button type="button" class="btn btn-navy" disabled={buying} onClick={() => buyNumber(selectedOffer, 'wallet')}>
-                {tr(lang, 'pay_wallet')}
-              </button>
-              <button type="button" class="btn btn-emerald" disabled={buying} onClick={() => buyNumber(selectedOffer, 'points')}>
-                {tr(lang, 'pay_points')}
-              </button>
-              <button type="button" class="btn btn-soft" onClick={() => setSelectedOffer(null)}>
-                {L(lang, { fa: 'انصراف', en: 'Cancel', ar: 'إلغاء', ru: 'Отмена', tr: 'İptal' })}
-              </button>
-            </div>
+          <div class="cx-stack is-tight">
+            {liveOrders.map((o) => (
+              <VnActiveCard key={o.activationId} order={o} />
+            ))}
           </div>
         </section>
       )}
 
-      {gatewayErr ? (
-        <div class="card empty-box" style={{ color: 'var(--danger)' }}>
-          {gatewayErr}
+      {/* App / service selector */}
+      <section class="card cx-picker">
+        <div class="cx-picker-head">
+          <div class="cx-picker-current">
+            <span class="cx-app-avatar" aria-hidden="true">
+              {activeService.emoji || activeService.name.slice(0, 1)}
+            </span>
+            <div>
+              <div class="cx-eyebrow">{L(lang, { fa: 'شماره برای کدام اپ؟', en: 'Number for which app?', ar: 'رقم لأي تطبيق؟', ru: 'Номер для какого приложения?', tr: 'Hangi uygulama için?' })}</div>
+              <div class="cx-picker-name">{activeService.name}</div>
+            </div>
+          </div>
+          <div class="cx-actions">
+            <button
+              type="button"
+              class="btn btn-soft btn-sm"
+              aria-expanded={servicePickerOpen}
+              onClick={() => setServicePickerOpen((v) => !v)}
+            >
+              <span>
+                {servicePickerOpen
+                  ? L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Скрыть', tr: 'Kapat' })
+                  : L(lang, { fa: 'تغییر اپ', en: 'Change app', ar: 'تغيير التطبيق', ru: 'Сменить', tr: 'Uygulamayı değiştir' })}
+              </span>
+              <span class={`cx-chev ${servicePickerOpen ? 'is-open' : ''}`}>
+                <ChevronDownIcon size={14} />
+              </span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-soft btn-sm"
+              disabled={loading}
+              aria-label={L(lang, { fa: 'به‌روزرسانی قیمت‌ها', en: 'Refresh prices', ar: 'تحديث الأسعار', ru: 'Обновить цены', tr: 'Fiyatları yenile' })}
+              onClick={() => loadPrices(serviceCode)}
+            >
+              <span class={loading ? 'cx-spin' : ''}>
+                <RefreshIcon size={14} />
+              </span>
+            </button>
+          </div>
         </div>
-      ) : loading ? (
-        <div class="card empty-box">{L(lang, { fa: 'در حال دریافت قیمت‌های زنده…', en: 'Fetching live country pricing…', ar: 'جارٍ جلب الأسعار المباشرة للدول…', ru: 'Загрузка актуальных цен по странам…', tr: 'Canlı ülke fiyatları alınıyor…' })}</div>
-      ) : mode === 'smart' ? (
-        <div class="services-grid">
-          {smartPicks.length === 0 ? (
-            <div class="card empty-box">{L(lang, { fa: 'موجودی فعالی یافت نشد.', en: 'No live stock available for this service.', ar: 'لا يوجد مخزون متاح لهذه الخدمة.', ru: 'Для этого сервиса нет доступных номеров.', tr: 'Bu hizmet için mevcut stok yok.' })}</div>
-          ) : (
-            smartPicks.map((pick) => (
-              <div key={pick.key} class="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span class="badge badge-sky">{pick.tag}</span>
-                  <span class="badge badge-live">{pick.item.phones.toLocaleString()} {L(lang, { fa: 'موجود', en: 'in stock', ar: 'متوفر', ru: 'в наличии', tr: 'stokta' })}</span>
-                </div>
-                <div style={{ fontSize: '17px', fontWeight: 900 }}>{pick.item.name}</div>
-                <div style={{ fontSize: '19px', fontWeight: 900, color: 'var(--sky-600)' }}>
-                  {formatMoneyUsd(pick.item.retailPrice ?? 0, currency, afnPerUsd, lang)}
-                  <span style={{ fontSize: '12px', color: 'var(--ink-3)', marginInlineStart: '8px' }}>
-                    · {pick.item.requiredPoints} {tr(lang, 'pts')}
-                  </span>
-                </div>
-                <button type="button" class="btn btn-navy" onClick={() => setSelectedOffer(pick.item)}>
-                  {L(lang, { fa: 'خرید فوری', en: 'Quick Buy', ar: 'شراء سريع', ru: 'Быстрая покупка', tr: 'Hızlı satın al' })}
-                </button>
+
+        {popularServices.length > 0 && (
+          <div class="cx-chip-scroll" role="group" aria-label={L(lang, { fa: 'اپ‌های پرطرفدار', en: 'Popular apps', ar: 'تطبيقات شائعة', ru: 'Популярные', tr: 'Popüler uygulamalar' })}>
+            {popularServices.slice(0, 12).map((s) => (
+              <button
+                key={s.code}
+                type="button"
+                aria-pressed={serviceCode === s.code}
+                class={`chip-btn ${serviceCode === s.code ? 'active' : ''}`}
+                onClick={() => pickService(s.code)}
+              >
+                {s.emoji && <span aria-hidden="true">{s.emoji}</span>}
+                <span>{s.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {servicePickerOpen && (
+          <div class="cx-picker-panel">
+            <label class="cx-search">
+              <SearchIcon size={16} />
+              <input
+                class="input"
+                type="search"
+                placeholder={L(lang, {
+                  fa: `جستجو در ${services.length.toLocaleString('en-US')} اپ…`,
+                  en: `Search ${services.length.toLocaleString('en-US')} apps…`,
+                  ar: `ابحث في ${services.length.toLocaleString('en-US')} تطبيق…`,
+                  ru: `Поиск среди ${services.length.toLocaleString('en-US')} приложений…`,
+                  tr: `${services.length.toLocaleString('en-US')} uygulamada ara…`,
+                })}
+                value={serviceSearch}
+                onInput={(e) => setServiceSearch((e.target as HTMLInputElement).value)}
+              />
+            </label>
+            {filteredServices.length === 0 ? (
+              <div class="empty-state compact cx-empty">
+                <p>{L(lang, { fa: 'اپی با این نام پیدا نشد. نام انگلیسی را امتحان کن.', en: 'No app found. Try the English name.', ar: 'لم يتم العثور على التطبيق. جرّب الاسم بالإنجليزية.', ru: 'Ничего не найдено. Попробуйте английское название.', tr: 'Uygulama bulunamadı. İngilizce adını dene.' })}</p>
               </div>
-            ))
-          )}
-        </div>
+            ) : (
+              <div class="cx-app-grid">
+                {filteredServices.map((s) => (
+                  <button
+                    key={s.code}
+                    type="button"
+                    class={`cx-app-tile ${serviceCode === s.code ? 'is-active' : ''}`}
+                    onClick={() => {
+                      pickService(s.code);
+                      setServicePickerOpen(false);
+                    }}
+                  >
+                    <span class="cx-app-tile-name">
+                      {s.emoji && <span aria-hidden="true">{s.emoji} </span>}
+                      {s.name}
+                    </span>
+                    <span class="cx-code-tag num" dir="ltr">{s.code}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Mode tabs */}
+      <div class="cx-tabs is-two" role="tablist" aria-label={tr(lang, 'vn_title')}>
+        {(['manual', 'smart'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            class={`cx-tab ${mode === m ? 'is-active' : ''}`}
+            onClick={() => {
+              if (mode !== m) haptic('selection');
+              setMode(m);
+            }}
+          >
+            {m === 'smart' && <BoltIcon size={14} />}
+            <span>{tr(lang, m === 'manual' ? 'tab_manual' : 'tab_smart')}</span>
+          </button>
+        ))}
+      </div>
+
+      {selectedOffer && (
+        <section ref={confirmRef} class="card cx-confirm" aria-live="polite">
+          <div class="cx-confirm-head">
+            <div>
+              <div class="cx-eyebrow">{L(lang, { fa: 'تأیید خرید', en: 'Confirm purchase', ar: 'تأكيد الشراء', ru: 'Подтверждение покупки', tr: 'Satın almayı onayla' })}</div>
+              <div class="cx-confirm-title">
+                {selectedOffer.flag && <span aria-hidden="true">{selectedOffer.flag} </span>}
+                {activeService.name} · {selectedOffer.name}
+              </div>
+            </div>
+            <button
+              type="button"
+              class="icon-btn"
+              aria-label={L(lang, { fa: 'انصراف', en: 'Cancel', ar: 'إلغاء', ru: 'Отмена', tr: 'Vazgeç' })}
+              disabled={buying}
+              onClick={() => setSelectedOffer(null)}
+            >
+              <CloseIcon size={15} />
+            </button>
+          </div>
+
+          <div class="cx-confirm-grid">
+            <div class="cx-pay-option">
+              <span class="cx-eyebrow">{L(lang, { fa: 'با کیف پول', en: 'With wallet', ar: 'من المحفظة', ru: 'С баланса', tr: 'Cüzdanla' })}</span>
+              <span class="cx-price-lg num">{price(selectedOffer)}</span>
+              <span class="cx-muted">
+                {L(lang, { fa: 'موجودی', en: 'Balance', ar: 'الرصيد', ru: 'Баланс', tr: 'Bakiye' })}: <span class="num">{formatMoneyCents(balanceCents, currency, afnPerUsd, lang)}</span>
+              </span>
+              <button type="button" class="btn btn-navy" disabled={buying} onClick={() => buyNumber(selectedOffer, 'wallet')}>
+                {buying ? L(lang, { fa: 'در حال خرید…', en: 'Buying…', ar: 'جارٍ الشراء…', ru: 'Покупаем…', tr: 'Satın alınıyor…' }) : tr(lang, 'pay_wallet')}
+              </button>
+            </div>
+            <div class="cx-pay-option">
+              <span class="cx-eyebrow">{L(lang, { fa: 'با امتیاز', en: 'With points', ar: 'بالنقاط', ru: 'Баллами', tr: 'Puanla' })}</span>
+              <span class="cx-price-lg num is-points">{pts(selectedOffer)}</span>
+              <span class="cx-muted">
+                {L(lang, { fa: 'امتیاز تو', en: 'You have', ar: 'نقاطك', ru: 'У вас', tr: 'Puanın' })}: <span class="num">{pointsBalance.toLocaleString('en-US')} {tr(lang, 'pts')}</span>
+              </span>
+              <button type="button" class="btn btn-emerald" disabled={buying} onClick={() => buyNumber(selectedOffer, 'points')}>
+                {tr(lang, 'pay_points')}
+              </button>
+            </div>
+          </div>
+          <p class="cx-otp-note">
+            {L(lang, {
+              fa: 'اگر پیامکی نرسد، می‌توانی لغو کنی و مبلغ کامل برمی‌گردد.',
+              en: 'No SMS? Cancel anytime before a code arrives for a full refund.',
+              ar: 'لم تصلك رسالة؟ يمكنك الإلغاء قبل وصول الرمز واسترداد المبلغ كاملًا.',
+              ru: 'Нет SMS? Отмените до получения кода — деньги вернутся полностью.',
+              tr: 'SMS gelmezse kod gelmeden iptal edip tutarın tamamını geri alabilirsin.',
+            })}
+          </p>
+        </section>
+      )}
+
+      {gatewayErr ? (
+        <section class="card empty-state cx-empty is-error" role="alert">
+          <h2>{L(lang, { fa: 'قیمت‌ها دریافت نشد', en: 'Couldn’t load prices', ar: 'تعذّر تحميل الأسعار', ru: 'Не удалось загрузить цены', tr: 'Fiyatlar yüklenemedi' })}</h2>
+          <p>{gatewayErr}</p>
+          <div class="cx-actions is-center">
+            <button type="button" class="btn btn-navy" onClick={() => loadPrices(serviceCode)}>
+              <RefreshIcon size={14} />
+              <span>{L(lang, { fa: 'تلاش دوباره', en: 'Try again', ar: 'أعد المحاولة', ru: 'Повторить', tr: 'Tekrar dene' })}</span>
+            </button>
+          </div>
+        </section>
+      ) : loading ? (
+        <section class="card">
+          <SkeletonRows count={5} label={L(lang, { fa: 'در حال دریافت قیمت‌های زنده…', en: 'Loading live prices…', ar: 'جارٍ تحميل الأسعار المباشرة…', ru: 'Загружаем актуальные цены…', tr: 'Canlı fiyatlar yükleniyor…' })} />
+        </section>
+      ) : mode === 'smart' ? (
+        smartPicks.length === 0 ? (
+          <section class="card empty-state cx-empty">
+            <h2>{L(lang, { fa: 'فعلاً شماره‌ای برای این اپ نیست', en: 'No numbers for this app right now', ar: 'لا توجد أرقام لهذا التطبيق حاليًا', ru: 'Сейчас нет номеров для этого приложения', tr: 'Bu uygulama için şu an numara yok' })}</h2>
+            <p>{L(lang, { fa: 'چند دقیقه بعد دوباره سر بزن یا اپ دیگری انتخاب کن.', en: 'Check back in a few minutes or pick another app.', ar: 'عُد بعد دقائق أو اختر تطبيقًا آخر.', ru: 'Загляните через пару минут или выберите другое приложение.', tr: 'Birkaç dakika sonra tekrar bak ya da başka bir uygulama seç.' })}</p>
+            <div class="cx-actions is-center">
+              <button type="button" class="btn btn-soft" onClick={() => setServicePickerOpen(true)}>
+                {L(lang, { fa: 'انتخاب اپ دیگر', en: 'Choose another app', ar: 'اختر تطبيقًا آخر', ru: 'Выбрать другое', tr: 'Başka uygulama seç' })}
+              </button>
+            </div>
+          </section>
+        ) : (
+          <div class="cx-smart-grid">
+            {smartPicks.map((pick) => (
+              <article key={pick.key} class={`card cx-smart-card ${pick.key === 'rec' ? 'is-featured' : ''}`}>
+                <div class="cx-smart-top">
+                  <span class="badge badge-info">{pick.tag}</span>
+                  <span class={`cx-pill is-${stockTone(pick.item.phones)} num`}>{stockLabel(pick.item.phones)}</span>
+                </div>
+                <div class="cx-smart-country">
+                  {pick.item.flag && <span class="cx-flag" aria-hidden="true">{pick.item.flag}</span>}
+                  <span>{pick.item.name}</span>
+                </div>
+                <div class="cx-muted">{pick.hint}</div>
+                <div class="cx-smart-price">
+                  <span class="cx-price-lg num">{price(pick.item)}</span>
+                  <span class="cx-muted num">{pts(pick.item)}</span>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-navy"
+                  onClick={() => {
+                    haptic('light');
+                    setSelectedOffer(pick.item);
+                  }}
+                >
+                  {L(lang, { fa: 'دریافت شماره', en: 'Get this number', ar: 'احصل على الرقم', ru: 'Взять номер', tr: 'Numarayı al' })}
+                </button>
+              </article>
+            ))}
+          </div>
+        )
       ) : (
-        <div class="card">
-          <div style={{ marginBottom: '14px' }}>
+        <section class="card cx-countries">
+          <label class="cx-search">
+            <SearchIcon size={16} />
             <input
               class="input"
-              placeholder={L(lang, { fa: 'جستجوی کشور…', en: 'Filter countries…', ar: 'تصفية الدول…', ru: 'Фильтр стран…', tr: 'Ülkeleri filtrele…' })}
+              type="search"
+              placeholder={L(lang, { fa: 'جستجوی کشور…', en: 'Search countries…', ar: 'ابحث عن دولة…', ru: 'Поиск страны…', tr: 'Ülke ara…' })}
               value={countrySearch}
               onInput={(e) => setCountrySearch((e.target as HTMLInputElement).value)}
             />
-          </div>
+          </label>
 
           {filteredOffers.length === 0 ? (
-            <div class="empty-box">{L(lang, { fa: 'کشوری با موجودی فعال یافت نشد.', en: 'No countries with active stock found.', ar: 'لم يتم العثور على دول بها مخزون متاح.', ru: 'Страны с доступными номерами не найдены.', tr: 'Aktif stoğu olan ülke bulunamadı.' })}</div>
+            <div class="empty-state compact cx-empty">
+              <p>
+                {countrySearch.trim()
+                  ? L(lang, { fa: 'کشوری با این نام پیدا نشد.', en: 'No country matches your search.', ar: 'لا توجد دولة مطابقة لبحثك.', ru: 'Страна не найдена.', tr: 'Aramanla eşleşen ülke yok.' })
+                  : L(lang, { fa: 'فعلاً برای این اپ شماره‌ای موجود نیست.', en: 'No numbers in stock for this app right now.', ar: 'لا توجد أرقام متاحة لهذا التطبيق حاليًا.', ru: 'Сейчас нет номеров для этого приложения.', tr: 'Bu uygulama için şu an stokta numara yok.' })}
+              </p>
+              {countrySearch.trim() ? (
+                <button type="button" class="btn btn-soft btn-sm" onClick={() => setCountrySearch('')}>
+                  {L(lang, { fa: 'پاک کردن جستجو', en: 'Clear search', ar: 'مسح البحث', ru: 'Сбросить поиск', tr: 'Aramayı temizle' })}
+                </button>
+              ) : (
+                <button type="button" class="btn btn-soft btn-sm" onClick={() => setServicePickerOpen(true)}>
+                  {L(lang, { fa: 'انتخاب اپ دیگر', en: 'Choose another app', ar: 'اختر تطبيقًا آخر', ru: 'Выбрать другое', tr: 'Başka uygulama seç' })}
+                </button>
+              )}
+            </div>
           ) : (
-            <div class="list-stack">
+            <ul class="cx-offer-list">
               {filteredOffers.slice(0, 60).map((offer) => (
-                <div key={offer.id} class="item-row">
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '14px' }}>{offer.name}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>
-                      {offer.phones.toLocaleString()} {L(lang, { fa: 'شماره موجود', en: 'numbers available', ar: 'رقم متاح', ru: 'номеров доступно', tr: 'numara mevcut' })}
+                <li key={offer.id} class={`cx-offer ${selectedOffer?.id === offer.id ? 'is-selected' : ''}`}>
+                  <div class="cx-offer-country">
+                    {offer.flag && <span class="cx-flag" aria-hidden="true">{offer.flag}</span>}
+                    <div>
+                      <div class="cx-offer-name">{offer.name}</div>
+                      <span class={`cx-pill is-${stockTone(offer.phones)} num`}>{stockLabel(offer.phones)}</span>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ textAlign: 'end' }}>
-                      <div style={{ fontWeight: 900, fontSize: '14.5px', color: 'var(--sky-600)' }}>
-                        {formatMoneyUsd(offer.retailPrice ?? 0, currency, afnPerUsd, lang)}
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: 'var(--ink-3)' }}>
-                        {offer.requiredPoints} {tr(lang, 'pts')}
-                      </div>
+                  <div class="cx-offer-buy">
+                    <div class="cx-offer-price">
+                      <span class="num">{price(offer)}</span>
+                      <span class="cx-muted num">{pts(offer)}</span>
                     </div>
-                    <button type="button" class="btn btn-navy btn-sm" onClick={() => setSelectedOffer(offer)}>
+                    <button
+                      type="button"
+                      class="btn btn-navy btn-sm"
+                      onClick={() => {
+                        haptic('light');
+                        setSelectedOffer(offer);
+                      }}
+                    >
                       {L(lang, { fa: 'خرید', en: 'Buy', ar: 'شراء', ru: 'Купить', tr: 'Satın al' })}
                     </button>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
       )}
     </div>
   );
 }
-

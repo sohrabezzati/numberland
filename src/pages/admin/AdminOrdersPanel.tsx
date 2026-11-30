@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
-import { L, formatMoneyCents } from '../../i18n';
-import { RefreshIcon } from '../../components/Icons';
+import { L, tr, fmtNum, formatMoneyCents } from '../../i18n';
+import { RefreshIcon, CopyIcon, ChevronDownIcon, SearchIcon } from '../../components/Icons';
 import type { LangCode } from '../../types';
 
 type Kind = 'numbers' | 'smm' | 'digital';
@@ -66,17 +66,19 @@ const STATUS_OPTIONS: Record<Kind, string[]> = {
   digital: ['pending', 'completed', 'failed', 'canceled'],
 };
 
+const DATE_LOCALE: Record<LangCode, string> = { fa: 'fa-IR', en: 'en-US', ar: 'ar', ru: 'ru-RU', tr: 'tr-TR' };
+
 function fmtDate(sec: number, lang: LangCode) {
   if (!sec) return '—';
-  const locale = lang === 'fa' ? 'fa-IR' : lang === 'ar' ? 'ar' : lang === 'ru' ? 'ru-RU' : lang === 'tr' ? 'tr-TR' : 'en-US';
-  return new Date(sec * 1000).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(sec * 1000).toLocaleString(DATE_LOCALE[lang] || 'en-US', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function statusBadge(o: AnyOrder) {
+function statusTone(o: AnyOrder) {
   const s = o.status.toLowerCase();
-  if (/ok|complete/.test(s)) return 'badge-live';
-  if (/cancel|fail|reject/.test(s)) return 'badge-danger';
-  return 'badge-sky';
+  if (/ok|complete/.test(s)) return 'admin-badge--success';
+  if (/cancel|fail|reject/.test(s)) return 'admin-badge--danger';
+  if (/partial/.test(s)) return 'admin-badge--warning';
+  return 'admin-badge--info';
 }
 
 export function AdminOrdersPanel() {
@@ -145,7 +147,7 @@ export function AdminOrdersPanel() {
       const res = (await fn()) as Record<string, unknown> | undefined;
       const refunded = Number(res?.refundedCents || 0);
       const refundedPts = Number(res?.refundedPoints || 0);
-      const extra = refunded ? ` · ↩ ${money(refunded)}` : refundedPts ? ` · ↩ ${refundedPts} pts` : '';
+      const extra = refunded ? ` · ↩ ${money(refunded)}` : refundedPts ? ` · ↩ ${fmtNum(refundedPts)} ${tr(lang, 'pts')}` : '';
       const state = res && (res.state || res.status) ? `: ${String(res.state || res.status)}` : '';
       showToast(`${label}${state}${extra}`, 'success');
       await load();
@@ -205,25 +207,33 @@ export function AdminOrdersPanel() {
 
   const isBusy = (o: AnyOrder) => Boolean(busy && busy.startsWith(`${o.key}:`));
 
+  const copyLabel = L(lang, { fa: 'کپی', en: 'Copy', ar: 'نسخ', ru: 'Копировать', tr: 'Kopyala' });
+
   const detailRow = (label: string, value: string | number | null | undefined, opts?: { ltr?: boolean; copy?: boolean }) =>
     value === null || value === undefined || value === '' ? null : (
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '6px 0', borderBottom: '1px solid var(--hairline)', fontSize: '13px' }}>
-        <span style={{ color: 'var(--ink-3)', flexShrink: 0 }}>{label}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, textAlign: 'end' }}>
-          <span dir={opts?.ltr ? 'ltr' : undefined} style={{ fontWeight: 700, wordBreak: 'break-all' }}>
+      <div class="admin-detail-row">
+        <dt>{label}</dt>
+        <dd>
+          <span class={`admin-detail-val ${opts?.ltr ? 'admin-ltr' : ''}`} dir={opts?.ltr ? 'ltr' : undefined}>
             {String(value)}
           </span>
           {opts?.copy && (
-            <button type="button" class="btn btn-soft btn-sm" onClick={() => copy(String(value))}>
-              {L(lang, { fa: 'کپی', en: 'Copy', ar: 'نسخ', ru: 'Копировать', tr: 'Kopyala' })}
+            <button
+              type="button"
+              class="admin-copy-btn"
+              aria-label={`${copyLabel}: ${label}`}
+              title={copyLabel}
+              onClick={() => copy(String(value))}
+            >
+              <CopyIcon size={14} />
             </button>
           )}
-        </span>
+        </dd>
       </div>
     );
 
   const renderDetails = (o: AnyOrder) => {
-    const paid = o.paymentMethod === 'points' ? `${o.pointsSpent} pts` : money(o.retailCents);
+    const paid = o.paymentMethod === 'points' ? `${fmtNum(o.pointsSpent)} ${tr(lang, 'pts')}` : money(o.retailCents);
     const common = (
       <>
         {detailRow(t.user, `Telegram #${o.userId}`, { ltr: true, copy: true })}
@@ -251,22 +261,28 @@ export function AdminOrdersPanel() {
       );
       actions = (
         <>
-          <button type="button" class="btn btn-soft btn-sm" disabled={isBusy(o)} onClick={() => run(o, t.check, () => api.post('/api/numbers/status', { activationId: n.activationId }))}>
+          <button type="button" class="btn btn-soft admin-btn" disabled={isBusy(o)} onClick={() => run(o, t.check, () => api.post('/api/numbers/status', { activationId: n.activationId }))}>
             {t.check}
           </button>
-          <button type="button" class="btn btn-soft btn-sm" disabled={isBusy(o)} onClick={() => run(o, t.nextSms, () => api.post('/api/numbers/action', { activationId: n.activationId, status: 3 }))}>
+          <button type="button" class="btn btn-soft admin-btn" disabled={isBusy(o)} onClick={() => run(o, t.nextSms, () => api.post('/api/numbers/action', { activationId: n.activationId, status: 3 }))}>
             {t.nextSms}
           </button>
-          <button type="button" class="btn btn-emerald btn-sm" disabled={isBusy(o)} onClick={() => run(o, t.complete, () => api.post('/api/numbers/action', { activationId: n.activationId, status: 6 }))}>
+          <button type="button" class="btn btn-emerald admin-btn" disabled={isBusy(o)} onClick={() => run(o, t.complete, () => api.post('/api/numbers/action', { activationId: n.activationId, status: 6 }))}>
             {t.complete}
           </button>
           {!n.smsCode && (
             <button
               type="button"
-              class="btn btn-danger btn-sm"
+              class="btn admin-btn admin-btn-danger"
               disabled={isBusy(o)}
               onClick={() =>
-                run(o, t.cancel, () => api.post('/api/numbers/action', { activationId: n.activationId, status: 8 }), `${t.cancel}: #${n.activationId}?`)
+                run(o, t.cancel, () => api.post('/api/numbers/action', { activationId: n.activationId, status: 8 }), L(lang, {
+                    fa: `شماره با شناسه ${n.activationId} لغو و مبلغ به کاربر بازگردانده شود؟`,
+                    en: `Cancel activation ${n.activationId} and refund the user?`,
+                    ar: `إلغاء التفعيل ${n.activationId} وردّ المبلغ للمستخدم؟`,
+                    ru: `Отменить активацию ${n.activationId} и вернуть средства пользователю?`,
+                    tr: `${n.activationId} aktivasyonu iptal edilip kullanıcıya iade yapılsın mı?`,
+                  }))
               }
             >
               {t.cancel}
@@ -289,21 +305,27 @@ export function AdminOrdersPanel() {
       );
       actions = (
         <>
-          <button type="button" class="btn btn-soft btn-sm" disabled={isBusy(o)} onClick={() => run(o, t.check, () => api.post('/api/smm/status', { providerOrderId: s.providerOrderId }))}>
+          <button type="button" class="btn btn-soft admin-btn" disabled={isBusy(o)} onClick={() => run(o, t.check, () => api.post('/api/smm/status', { providerOrderId: s.providerOrderId }))}>
             {t.check}
           </button>
           {s.refillAllowed && (
-            <button type="button" class="btn btn-soft btn-sm" disabled={isBusy(o)} onClick={() => run(o, t.refill, () => api.post('/api/smm/manage', { providerOrderId: s.providerOrderId, action: 'refill' }))}>
+            <button type="button" class="btn btn-soft admin-btn" disabled={isBusy(o)} onClick={() => run(o, t.refill, () => api.post('/api/smm/manage', { providerOrderId: s.providerOrderId, action: 'refill' }))}>
               {t.refill}
             </button>
           )}
           {s.cancelAllowed && (
             <button
               type="button"
-              class="btn btn-danger btn-sm"
+              class="btn admin-btn admin-btn-danger"
               disabled={isBusy(o)}
               onClick={() =>
-                run(o, t.cancelProvider, () => api.post('/api/smm/manage', { providerOrderId: s.providerOrderId, action: 'cancel' }), `${t.cancelProvider}: #${s.providerOrderId}?`)
+                run(o, t.cancelProvider, () => api.post('/api/smm/manage', { providerOrderId: s.providerOrderId, action: 'cancel' }), L(lang, {
+                    fa: `سفارش ${s.providerOrderId} نزد ارائه‌دهنده لغو شود؟`,
+                    en: `Cancel order ${s.providerOrderId} at the provider?`,
+                    ar: `إلغاء الطلب ${s.providerOrderId} لدى المزوّد؟`,
+                    ru: `Отменить заказ ${s.providerOrderId} у поставщика?`,
+                    tr: `${s.providerOrderId} siparişi sağlayıcıda iptal edilsin mi?`,
+                  }))
               }
             >
               {t.cancelProvider}
@@ -325,31 +347,33 @@ export function AdminOrdersPanel() {
             detailRow(`${L(lang, { fa: 'کلید', en: 'Key', ar: 'المفتاح', ru: 'Ключ', tr: 'Anahtar' })} ${i + 1}`, k, { ltr: true, copy: true })
           )}
           {d.activationInstructions && (
-            <div style={{ fontSize: '12.5px', color: 'var(--ink-2)', padding: '8px 0', whiteSpace: 'pre-wrap' }}>{d.activationInstructions}</div>
+            <div class="admin-detail-note">{d.activationInstructions}</div>
           )}
         </>
       );
       actions = (
-        <button type="button" class="btn btn-soft btn-sm" disabled={isBusy(o)} onClick={() => run(o, t.check, () => api.post('/api/digital/status', { providerOrderId: d.providerOrderId }))}>
+        <button type="button" class="btn btn-soft admin-btn" disabled={isBusy(o)} onClick={() => run(o, t.check, () => api.post('/api/digital/status', { providerOrderId: d.providerOrderId }))}>
           {t.check}
         </button>
       );
     }
 
     return (
-      <div style={{ marginTop: '10px' }}>
-        {specific}
-        {common}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+      <div class="admin-order-details">
+        <dl class="admin-detail-list">
+          {specific}
+          {common}
+        </dl>
+        <div class="admin-order-actions">
           {actions}
           {!o.refunded && (
-            <button type="button" class="btn btn-danger btn-sm" disabled={isBusy(o)} onClick={() => manualRefund(o)}>
+            <button type="button" class="btn admin-btn admin-btn-danger" disabled={isBusy(o)} onClick={() => manualRefund(o)}>
               {t.refund}
             </button>
           )}
           <select
-            class="input pill-select"
-            style={{ width: 'auto', minHeight: '36px' }}
+            class="select admin-status-select"
+            aria-label={t.setStatus}
             disabled={isBusy(o)}
             value=""
             onChange={(e) => {
@@ -375,7 +399,8 @@ export function AdminOrdersPanel() {
       const n = o as NumberOrder;
       return (
         <>
-          <strong dir="ltr">+{n.phoneNumber}</strong> · {n.serviceCode}
+          <strong class="admin-ltr" dir="ltr">+{n.phoneNumber}</strong>
+          <span class="admin-muted" dir="ltr">{n.serviceCode}</span>
         </>
       );
     }
@@ -383,118 +408,159 @@ export function AdminOrdersPanel() {
       const s = o as SmmOrder;
       return (
         <>
-          <strong dir="ltr">#{s.providerOrderId}</strong> · {s.serviceName} · ×{s.quantity.toLocaleString()}
+          <strong class="admin-ltr" dir="ltr">#{s.providerOrderId}</strong>
+          <span class="admin-order-name">{s.serviceName}</span>
+          <span class="admin-muted ltr-num">×{fmtNum(s.quantity)}</span>
         </>
       );
     }
     const d = o as DigitalOrder;
     return (
       <>
-        <strong>{d.productName}</strong> · ×{d.quantity}
+        <strong class="admin-order-name">{d.productName}</strong>
+        <span class="admin-muted ltr-num">×{fmtNum(d.quantity)}</span>
       </>
     );
   };
 
+  const kinds: { id: Kind; label: string }[] = [
+    { id: 'numbers', label: L(lang, { fa: 'شماره مجازی', en: 'Virtual numbers', ar: 'الأرقام الافتراضية', ru: 'Виртуальные номера', tr: 'Sanal numaralar' }) },
+    { id: 'smm', label: L(lang, { fa: 'شبکه‌های اجتماعی', en: 'Social media', ar: 'التواصل الاجتماعي', ru: 'Соцсети', tr: 'Sosyal medya' }) },
+    { id: 'digital', label: L(lang, { fa: 'حساب‌های دیجیتال', en: 'Digital accounts', ar: 'الحسابات الرقمية', ru: 'Цифровые аккаунты', tr: 'Dijital hesaplar' }) },
+  ];
+
+  const filters: { id: StatusFilter; label: string }[] = [
+    { id: 'all', label: L(lang, { fa: 'همه', en: 'All', ar: 'الكل', ru: 'Все', tr: 'Tümü' }) },
+    { id: 'open', label: L(lang, { fa: 'باز / در انتظار', en: 'Open', ar: 'مفتوحة', ru: 'Открытые', tr: 'Açık' }) },
+    { id: 'refunded', label: t.refunded },
+  ];
+
   return (
-    <div class="card">
-      <div class="seg-bar" style={{ marginBottom: '12px' }}>
-        {(
-          [
-            { id: 'numbers', label: L(lang, { fa: 'شماره مجازی', en: 'Virtual Numbers', ar: 'الأرقام الافتراضية', ru: 'Виртуальные номера', tr: 'Sanal Numaralar' }) },
-            { id: 'smm', label: L(lang, { fa: 'شبکه‌های اجتماعی', en: 'Social Media', ar: 'وسائل التواصل', ru: 'Соцсети', tr: 'Sosyal Medya' }) },
-            { id: 'digital', label: L(lang, { fa: 'حساب‌های دیجیتال', en: 'Digital Accounts', ar: 'الحسابات الرقمية', ru: 'Цифровые аккаунты', tr: 'Dijital Hesaplar' }) },
-          ] as { id: Kind; label: string }[]
-        ).map((k) => (
-          <button key={k.id} type="button" class={`seg-btn ${kind === k.id ? 'active' : ''}`} onClick={() => switchKind(k.id)}>
-            {k.label}
-          </button>
-        ))}
+    <section class="card admin-card">
+      <div class="admin-tabs-scroll">
+        <div class="seg-bar admin-tabs admin-subtabs" role="tablist">
+          {kinds.map((k) => (
+            <button
+              key={k.id}
+              type="button"
+              role="tab"
+              aria-selected={kind === k.id}
+              class={`seg-btn admin-tab ${kind === k.id ? 'active' : ''}`}
+              onClick={() => switchKind(k.id)}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-        <input
-          class="input"
-          style={{ flex: '1 1 200px' }}
-          placeholder={L(lang, {
-            fa: 'جستجو: آیدی کاربر، شماره، شناسه سفارش، لینک، محصول…',
-            en: 'Search: user ID, number, order ID, link, product…',
-            ar: 'بحث: معرّف المستخدم، الرقم، معرّف الطلب، الرابط، المنتج…',
-            ru: 'Поиск: ID пользователя, номер, ID заказа, ссылка, товар…',
-            tr: 'Ara: kullanıcı ID, numara, sipariş ID, bağlantı, ürün…',
-          })}
-          value={q}
-          onInput={(e) => setQ((e.target as HTMLInputElement).value)}
-        />
-        <select
-          class="input pill-select"
-          style={{ width: 'auto' }}
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter((e.target as HTMLSelectElement).value as StatusFilter);
-            setPage(0);
-          }}
+      <div class="admin-toolbar admin-toolbar--wrap">
+        <div class="admin-search admin-search--grow">
+          <SearchIcon size={15} />
+          <input
+            class="input"
+            type="search"
+            aria-label={L(lang, { fa: 'جستجوی سفارش', en: 'Search orders', ar: 'البحث في الطلبات', ru: 'Поиск заказов', tr: 'Sipariş ara' })}
+            placeholder={L(lang, {
+              fa: 'آیدی کاربر، شماره، شناسه سفارش، لینک، محصول…',
+              en: 'User ID, number, order ID, link, product…',
+              ar: 'معرّف المستخدم، الرقم، معرّف الطلب، الرابط، المنتج…',
+              ru: 'ID пользователя, номер, ID заказа, ссылка, товар…',
+              tr: 'Kullanıcı ID, numara, sipariş ID, bağlantı, ürün…',
+            })}
+            value={q}
+            onInput={(e) => setQ((e.target as HTMLInputElement).value)}
+          />
+        </div>
+        <div class="admin-filter" role="group" aria-label={L(lang, { fa: 'فیلتر وضعیت', en: 'Status filter', ar: 'تصفية الحالة', ru: 'Фильтр по статусу', tr: 'Durum filtresi' })}>
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={statusFilter === f.id}
+              class={`admin-filter-btn ${statusFilter === f.id ? 'active' : ''}`}
+              onClick={() => {
+                setStatusFilter(f.id);
+                setPage(0);
+              }}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          class="icon-btn admin-icon-btn"
+          onClick={() => load()}
+          disabled={loading}
+          aria-label={tr(lang, 'refresh')}
+          title={tr(lang, 'refresh')}
         >
-          <option value="all">{L(lang, { fa: 'همه', en: 'All', ar: 'الكل', ru: 'Все', tr: 'Tümü' })}</option>
-          <option value="open">{L(lang, { fa: 'باز / در انتظار', en: 'Open / pending', ar: 'مفتوحة / قيد الانتظار', ru: 'Открытые / в ожидании', tr: 'Açık / bekleyen' })}</option>
-          <option value="refunded">{t.refunded}</option>
-        </select>
-        <button type="button" class="btn btn-soft btn-sm" onClick={() => load()} disabled={loading} aria-label="refresh">
-          <RefreshIcon />
+          <span class={loading ? 'admin-spin' : ''}>
+            <RefreshIcon />
+          </span>
         </button>
       </div>
 
-      <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', marginBottom: '8px' }}>
-        {L(lang, { fa: 'تعداد کل', en: 'Total', ar: 'الإجمالي', ru: 'Всего', tr: 'Toplam' })}: {data ? data.total.toLocaleString() : '…'}
+      <div class="admin-result-count" aria-live="polite">
+        {L(lang, { fa: 'تعداد کل', en: 'Total', ar: 'الإجمالي', ru: 'Всего', tr: 'Toplam' })}:{' '}
+        <strong class="ltr-num">{data ? fmtNum(data.total) : '…'}</strong>
       </div>
 
-      <div class="list-stack">
+      <ul class="admin-order-list" role="list" aria-busy={loading}>
         {!data && loading ? (
-          <div class="empty-box">{L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })}</div>
+          [0, 1, 2].map((i) => <li key={i} class="admin-order admin-order--loading" />)
         ) : !data || data.orders.length === 0 ? (
-          <div class="empty-box">{L(lang, { fa: 'سفارشی پیدا نشد.', en: 'No orders found.', ar: 'لا توجد طلبات.', ru: 'Заказы не найдены.', tr: 'Sipariş bulunamadı.' })}</div>
+          <li class="admin-empty">{L(lang, { fa: 'سفارشی پیدا نشد.', en: 'No orders found.', ar: 'لا توجد طلبات.', ru: 'Заказы не найдены.', tr: 'Sipariş bulunamadı.' })}</li>
         ) : (
           data.orders.map((o) => {
             const open = openKey === o.key;
             return (
-              <div key={o.key} class="item-row" style={{ padding: '10px 12px', display: 'block' }}>
+              <li key={o.key} class={`admin-order ${open ? 'is-open' : ''}`}>
                 <button
                   type="button"
+                  class="admin-order-summary"
                   onClick={() => setOpenKey(open ? null : o.key)}
                   aria-expanded={open}
-                  style={{ all: 'unset', cursor: 'pointer', display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}
                 >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title(o)}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>
-                      <span dir="ltr">TG #{o.userId}</span> · {money(o.retailCents)} · {fmtDate(o.createdAt, lang)}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '6px', flexShrink: 0, alignItems: 'center' }}>
-                    {o.refunded && <span class="badge badge-soon">{t.refunded}</span>}
-                    <span class={`badge ${statusBadge(o)}`}>{o.status}</span>
-                    <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-                  </div>
+                  <span class="admin-order-main">
+                    <span class="admin-order-title">{title(o)}</span>
+                    <span class="admin-order-meta">
+                      <span class="admin-ltr" dir="ltr">TG #{o.userId}</span>
+                      <span aria-hidden="true">·</span>
+                      <span class="ltr-num">{money(o.retailCents)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{fmtDate(o.createdAt, lang)}</span>
+                    </span>
+                  </span>
+                  <span class="admin-order-side">
+                    {o.refunded && <span class="admin-badge admin-badge--warning">{t.refunded}</span>}
+                    <span class={`admin-badge ${statusTone(o)}`} dir="ltr">{o.status}</span>
+                    <span class="admin-order-chevron" aria-hidden="true">
+                      <ChevronDownIcon size={16} />
+                    </span>
+                  </span>
                 </button>
                 {open && renderDetails(o)}
-              </div>
+              </li>
             );
           })
         )}
-      </div>
+      </ul>
 
       {data && data.totalPages > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginTop: '14px' }}>
-          <button type="button" class="btn btn-soft btn-sm" disabled={page <= 0 || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-            {L(lang, { fa: 'قبلی', en: 'Prev', ar: 'السابق', ru: 'Назад', tr: 'Önceki' })}
+        <nav class="admin-pager" aria-label={L(lang, { fa: 'صفحه‌بندی', en: 'Pagination', ar: 'التنقل بين الصفحات', ru: 'Страницы', tr: 'Sayfalama' })}>
+          <button type="button" class="btn btn-soft admin-btn" disabled={page <= 0 || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+            {L(lang, { fa: 'قبلی', en: 'Previous', ar: 'السابق', ru: 'Назад', tr: 'Önceki' })}
           </button>
-          <span style={{ fontSize: '13px' }}>
-            {page + 1} / {data.totalPages}
+          <span class="admin-pager-info ltr-num">
+            {fmtNum(page + 1)} / {fmtNum(data.totalPages)}
           </span>
-          <button type="button" class="btn btn-soft btn-sm" disabled={page + 1 >= data.totalPages || loading} onClick={() => setPage((p) => p + 1)}>
+          <button type="button" class="btn btn-soft admin-btn" disabled={page + 1 >= data.totalPages || loading} onClick={() => setPage((p) => p + 1)}>
             {L(lang, { fa: 'بعدی', en: 'Next', ar: 'التالي', ru: 'Далее', tr: 'Sonraki' })}
           </button>
-        </div>
+        </nav>
       )}
-    </div>
+    </section>
   );
 }

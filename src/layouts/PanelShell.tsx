@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useStore } from '../state/store';
-import { tr, L, LANGUAGES, formatMoneyCents } from '../i18n';
+import { tr, L, LANGUAGES, formatMoneyCents, fmtNum } from '../i18n';
 import type { LangCode } from '../types';
 import {
   BoltIcon,
@@ -16,8 +16,10 @@ import {
   SunIcon,
   MoonIcon,
   GlobeIcon,
+  StarIcon,
 } from '../components/Icons';
 import { NotificationsPopover } from '../components/NotificationsPopover';
+import { haptic } from '../telegram';
 
 export function PanelShell({ children }: { children: ComponentChildren }) {
   const {
@@ -38,10 +40,26 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
   const isAdmin = user?.role === 'owner' || user?.role === 'admin';
   const balCents = bootstrap?.wallet?.balanceCents ?? 0;
   const pts = bootstrap?.wallet?.pointsBalance ?? 0;
+  const balanceText = formatMoneyCents(balCents, currency, afnPerUsd, lang);
+  const currentLang = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[1];
 
   const isRoute = (target: string) => {
-    if (target === '/panel') return route === '/panel' || route === '/panel/';
+    if (target === '/panel') return route === '/panel' || route === '/panel/' || route.startsWith('/panel?');
     return route.startsWith(target);
+  };
+
+  /** Tab/sidebar navigation: tactile tick on change; re-tapping the active tab scrolls to top. */
+  const go = (path: string) => {
+    if (isRoute(path) && route.split('?')[0].replace(/\/+$/, '') === path) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    haptic('selection');
+    navigate(path);
+  };
+
+  const openSearch = () => {
+    setCmdOpen(true);
   };
 
   const navItems = [
@@ -58,21 +76,21 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
   // Admin live in the top bar so every page stays reachable on phones.
   const mobileTabs = [
     { path: '/panel', label: tr(lang, 'nav_home'), icon: <HomeIcon size={20} /> },
-    { path: '/panel/social', label: L(lang, { fa: 'اجتماعی', en: 'Social', ar: 'اجتماعي', ru: 'Соцсети', tr: 'Sosyal' }), icon: <MegaphoneIcon size={20} /> },
-    { path: '/panel/numbers', label: L(lang, { fa: 'شماره', en: 'Numbers', ar: 'أرقام', ru: 'Номера', tr: 'Numaralar' }), icon: <PhoneIcon size={20} /> },
+    { path: '/panel/social', label: L(lang, { fa: 'اجتماعی', en: 'Social', ar: 'التواصل', ru: 'Соцсети', tr: 'Sosyal' }), icon: <MegaphoneIcon size={20} /> },
+    { path: '/panel/numbers', label: L(lang, { fa: 'شماره', en: 'Numbers', ar: 'الأرقام', ru: 'Номера', tr: 'Numaralar' }), icon: <PhoneIcon size={20} /> },
     { path: '/panel/orders', label: tr(lang, 'nav_orders'), icon: <PackageIcon size={20} /> },
     { path: '/panel/wallet', label: tr(lang, 'nav_wallet'), icon: <WalletIcon size={20} /> },
   ];
 
+  const themeLabel =
+    theme === 'dark'
+      ? L(lang, { fa: 'روشن کردن پوسته', en: 'Switch to light mode', ar: 'التبديل إلى الوضع الفاتح', ru: 'Включить светлую тему', tr: 'Açık temaya geç' })
+      : L(lang, { fa: 'تیره کردن پوسته', en: 'Switch to dark mode', ar: 'التبديل إلى الوضع الداكن', ru: 'Включить тёмную тему', tr: 'Koyu temaya geç' });
+
   return (
     <div class="panel-shell">
       <aside class="panel-sidebar">
-        <button
-          type="button"
-          class="sidebar-brand"
-          style={{ border: 'none', background: 'transparent', textAlign: 'start' }}
-          onClick={() => navigate('/')}
-        >
+        <button type="button" class="sidebar-brand" onClick={() => navigate('/')}>
           <span class="brand-mark">
             <BoltIcon size={20} />
           </span>
@@ -82,25 +100,29 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
           </span>
         </button>
 
-        <nav class="sidebar-nav" aria-label="Main navigation">
-          {navItems.map((item) => (
-            <button
-              key={item.path}
-              type="button"
-              class={`sidebar-item ${isRoute(item.path) ? 'active' : ''}`}
-              onClick={() => navigate(item.path)}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
+        <nav class="sidebar-nav" aria-label={L(lang, { fa: 'منوی اصلی', en: 'Main navigation', ar: 'القائمة الرئيسية', ru: 'Главное меню', tr: 'Ana menü' })}>
+          {navItems.map((item) => {
+            const on = isRoute(item.path);
+            return (
+              <button
+                key={item.path}
+                type="button"
+                class={`sidebar-item ${on ? 'active' : ''}`}
+                aria-current={on ? 'page' : undefined}
+                onClick={() => go(item.path)}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
 
           {isAdmin && (
             <button
               type="button"
               class={`sidebar-item admin-link ${isRoute('/admin') ? 'active' : ''}`}
-              style={{ marginTop: '8px' }}
-              onClick={() => navigate('/admin')}
+              aria-current={isRoute('/admin') ? 'page' : undefined}
+              onClick={() => go('/admin')}
             >
               <ShieldIcon size={18} />
               <span>{tr(lang, 'nav_admin')}</span>
@@ -108,56 +130,69 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
           )}
         </nav>
 
-        <div class="sidebar-footer">
-          <div class="sidebar-bal-label">{tr(lang, 'balance')}</div>
-          <div class="sidebar-bal-val">{formatMoneyCents(balCents, currency, afnPerUsd, lang)}</div>
-          <div class="sidebar-sync-note">
-            {pts.toLocaleString()} {tr(lang, 'pts')} · {currency === 'AFN' ? 'AFG' : 'USD'}
-          </div>
-        </div>
+        <button type="button" class="sidebar-footer" onClick={() => go('/panel/wallet')}>
+          <span class="sidebar-bal-label">{tr(lang, 'balance')}</span>
+          <span class="sidebar-bal-val">
+            <span class="num">{balanceText}</span>
+          </span>
+          <span class="sidebar-sync-note">
+            <StarIcon size={12} />
+            <span>
+              <span class="num">{fmtNum(pts)}</span> {tr(lang, 'pts')}
+            </span>
+          </span>
+        </button>
       </aside>
 
       <div class="panel-main-col">
         <header class="panel-topbar">
-          <button type="button" class="cmd-trigger" onClick={() => setCmdOpen(true)}>
-            <SearchIcon size={15} />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {tr(lang, 'search_ph')}
+          <button
+            type="button"
+            class="topbar-brand"
+            aria-label={tr(lang, 'brand')}
+            onClick={() => go('/panel')}
+          >
+            <span class="brand-mark">
+              <BoltIcon size={18} />
             </span>
-            <span class="cmd-kbd">⌘K</span>
+          </button>
+
+          <button type="button" class="cmd-trigger" onClick={openSearch} aria-label={tr(lang, 'search_ph')} aria-haspopup="dialog">
+            <SearchIcon size={16} />
+            <span class="cmd-label">{tr(lang, 'search_ph')}</span>
+            <kbd class="cmd-kbd" aria-hidden="true">
+              ⌘K
+            </kbd>
           </button>
 
           <div class="topbar-actions">
             <button
               type="button"
-              class="pill-control hide-sm"
+              class="pill-control cur-switch hide-sm"
               aria-label={L(lang, { fa: 'تغییر واحد پول', en: 'Switch currency', ar: 'تغيير العملة', ru: 'Сменить валюту', tr: 'Para birimini değiştir' })}
               onClick={toggleCurrency}
             >
-              {currency === 'AFN' ? 'AFG' : 'USD'}
+              <span class={`cur-opt ${currency === 'AFN' ? 'active' : ''}`}>AFG</span>
+              <span class={`cur-opt ${currency === 'USD' ? 'active' : ''}`}>USD</span>
             </button>
 
-            <label class="pill-control pill-select hide-sm">
+            <label class="pill-control pill-select pill-select-overlay hide-sm">
               <GlobeIcon size={14} />
+              <span aria-hidden="true">{currentLang.badge}</span>
               <select
                 aria-label={L(lang, { fa: 'زبان', en: 'Language', ar: 'اللغة', ru: 'Язык', tr: 'Dil' })}
                 value={lang}
                 onChange={(e) => setLang((e.target as HTMLSelectElement).value as LangCode)}
               >
                 {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.badge}
+                  <option key={l.code} value={l.code} lang={l.code}>
+                    {l.native}
                   </option>
                 ))}
               </select>
             </label>
 
-            <button
-              type="button"
-              class="icon-btn hide-sm"
-              aria-label={theme === 'dark' ? L(lang, { fa: 'حالت روشن', en: 'Light mode', ar: 'الوضع الفاتح', ru: 'Светлая тема', tr: 'Açık tema' }) : L(lang, { fa: 'حالت تیره', en: 'Dark mode', ar: 'الوضع الداكن', ru: 'Тёмная тема', tr: 'Koyu tema' })}
-              onClick={toggleTheme}
-            >
+            <button type="button" class="icon-btn hide-sm" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
               {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
 
@@ -168,7 +203,8 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
                 type="button"
                 class={`icon-btn show-sm ${isRoute('/admin') ? 'active' : ''}`}
                 aria-label={tr(lang, 'nav_admin')}
-                onClick={() => navigate('/admin')}
+                aria-current={isRoute('/admin') ? 'page' : undefined}
+                onClick={() => go('/admin')}
               >
                 <ShieldIcon size={17} />
               </button>
@@ -178,14 +214,20 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
               type="button"
               class={`icon-btn show-sm ${isRoute('/panel/profile') ? 'active' : ''}`}
               aria-label={tr(lang, 'nav_profile')}
-              onClick={() => navigate('/panel/profile')}
+              aria-current={isRoute('/panel/profile') ? 'page' : undefined}
+              onClick={() => go('/panel/profile')}
             >
               <UserIcon size={17} />
             </button>
 
-            <button type="button" class="balance-pill" onClick={() => navigate('/panel/wallet')}>
+            <button
+              type="button"
+              class="balance-pill"
+              aria-label={`${tr(lang, 'balance')}: ${balanceText}`}
+              onClick={() => go('/panel/wallet')}
+            >
               <WalletIcon size={15} />
-              <span>{formatMoneyCents(balCents, currency, afnPerUsd, lang)}</span>
+              <span class="num">{balanceText}</span>
             </button>
           </div>
         </header>
@@ -193,20 +235,23 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
         <main class="panel-content">{children}</main>
       </div>
 
-      <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
-        {mobileTabs.map((tab) => (
-          <button
-            key={tab.path}
-            type="button"
-            class={`mobile-nav-btn ${isRoute(tab.path) ? 'active' : ''}`}
-            onClick={() => navigate(tab.path)}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-          </button>
-        ))}
+      <nav class="mobile-bottom-nav" aria-label={L(lang, { fa: 'منوی پایین', en: 'Tab bar', ar: 'شريط التنقل', ru: 'Панель вкладок', tr: 'Sekme çubuğu' })}>
+        {mobileTabs.map((tab) => {
+          const on = isRoute(tab.path);
+          return (
+            <button
+              key={tab.path}
+              type="button"
+              class={`mobile-nav-btn ${on ? 'active' : ''}`}
+              aria-current={on ? 'page' : undefined}
+              onClick={() => go(tab.path)}
+            >
+              <span class="mobile-nav-ico">{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </nav>
     </div>
   );
 }
-

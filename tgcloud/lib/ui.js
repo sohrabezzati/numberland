@@ -91,10 +91,13 @@ export function buildLanguageKeyboard(currentLang = 'en', showBack = true) {
 
 export function getFirstStartLanguageMessage(firstName) {
   const namePart = firstName ? `, <b>${escapeHtml(firstName)}</b>` : '';
+  // Sent before the user has picked a language, so it greets in every supported language.
   return [
-    `<b>${BRAND_NAME}</b>`,
-    `Welcome${namePart}. Select your language:`,
+    `👋 <b>${BRAND_NAME}</b>`,
+    '',
+    `Welcome${namePart}! Choose your language:`,
     'لطفاً زبان خود را انتخاب کنید:',
+    'اختر لغتك · Выберите язык · Dilinizi seçin',
   ].join('\n');
 }
 
@@ -111,14 +114,7 @@ export function buildMainMenuKeyboard(
       : t(lang, 'btn_wallet_plain');
 
   const nextCur = currency === 'AFN' ? 'USD' : 'AFN';
-  const curBtnLabel =
-    currency === 'AFN'
-      ? lang === 'fa'
-        ? '💱 افغانی → دلار'
-        : '💱 AFG → USD'
-      : lang === 'fa'
-        ? '💱 دلار → افغانی'
-        : '💱 USD → AFG';
+  const curBtnLabel = t(lang, currency === 'AFN' ? 'ui_btn_cur_to_usd' : 'ui_btn_cur_to_afn');
 
   const rows = [
     [{ text: t(lang, 'btn_open_app'), web_app: { url: MINI_APP_URL } }],
@@ -127,7 +123,7 @@ export function buildMainMenuKeyboard(
       { text: t(lang, 'btn_smm'), callback_data: 'menu:smm' },
     ],
     [
-      { text: lang === 'fa' ? '💻 حساب‌های دیجیتال' : '💻 Digital Accounts', callback_data: 'dig:menu' },
+      { text: t(lang, 'ui_btn_digital'), callback_data: 'dig:menu' },
     ],
     [
       { text: walletLabel, callback_data: 'menu:wallet' },
@@ -270,7 +266,7 @@ export function buildCountryServicesPriceKeyboard(countryId, items, page = 0, to
     const priceLabel =
       s.retailPrice !== null && s.retailPrice !== undefined
         ? formatPrice(s.retailPrice)
-        : 'Live';
+        : t(lang, 'ui_price_live');
     const stockLabel =
       s.phones !== null && s.phones !== undefined ? ` (${s.phones})` : '';
     rows.push([
@@ -348,7 +344,7 @@ export function buildCountryPriceKeyboard(serviceCode, items, page = 0, totalPag
     const priceLabel =
       c.retailPrice !== null && c.retailPrice !== undefined
         ? formatPrice(c.retailPrice)
-        : 'Live';
+        : t(lang, 'ui_price_live');
     const stockLabel =
       c.phones !== null && c.phones !== undefined ? ` (${c.phones})` : '';
     rows.push([
@@ -486,90 +482,9 @@ export function getWelcomeMessage(
 }
 
 export function getHelpMessage(isOwner, lang = 'en') {
-  const lines =
-    lang === 'fa'
-      ? [
-          '📖 <b>راهنمای دستورات یک‌تپ (YekTap)</b>',
-          '',
-          '<b>۱. کیف پول و شارژ</b>',
-          '• /wallet — مشاهده موجودی کیف پول و تراکنش‌ها',
-          '• /topup — شارژ حساب با استارز تلگرام یا بایننس/تتر',
-          '• /currency — تغییر ارز نمایش قیمت (دلار / افغانی)',
-          '• /lang — تغییر زبان ربات و مینی‌اپ',
-          '• /smm — سرویس‌های شبکه‌های اجتماعی (تلگرام، اینستاگرام، تیک‌تاک و...)',
-          '• /smmorders — سفارش‌های SMM من',
-          '',
-          '<b>۲. خرید و جستجوی شماره مجازی</b>',
-          '• /start — منوی اصلی و ورود به مینی‌اپ',
-          '• /buy — انتخاب کشور و مشاهده قیمت سرویس‌ها',
-          '• <code>/buy &lt;service&gt; &lt;country&gt;</code> — خرید مستقیم',
-          '• <code>/search &lt;نام&gt;</code> — جستجوی کشور و سرویس',
-          '• <code>/prices &lt;country&gt;</code> — مشاهده قیمت‌های لحظه‌ای',
-          '',
-          '<b>۳. مدیریت شماره‌های فعال</b>',
-          '• /orders — مشاهده شماره‌های اخیر شما',
-          '• <code>/status &lt;id&gt;</code> — دریافت کد پیامک',
-          '• <code>/cancel &lt;id&gt;</code> — لغو و بازگشت خودکار وجه به کیف پول',
-          '• /id — مشاهده شناسه تلگرام شما',
-        ]
-      : [
-          `📖 <b>${BRAND_NAME} Command Reference</b>`,
-          '',
-          '<b>1. Wallet & Language</b>',
-          '• /wallet — View your wallet balance & transactions',
-          '• /topup — Add funds via Telegram Stars or Binance Pay / Crypto',
-          '• /currency — Switch price display between USD and AFG (Afghani)',
-          '• /lang — Change language (English, فارسی, العربية, Русский, Türkçe)',
-          '• /smm — Social Media Services (ProSMM — Telegram, IG, TikTok, YT)',
-          '• /smmorders — View & manage your SMM orders',
-          '',
-          '<b>2. Browse, Search & Buy Numbers</b>',
-          '• /start — Main dashboard & Mini App launcher',
-          '• /buy — Select country & browse live service prices',
-          '• <code>/buy &lt;service&gt; &lt;country&gt; [maxPrice]</code> — Direct order',
-          '• <code>/search &lt;query&gt;</code> — Search countries & services',
-          '• <code>/prices &lt;service&gt; &lt;country&gt;</code> — View live price & stock',
-          '',
-          '<b>3. Manage Active Numbers & OTPs</b>',
-          '• /orders — View your recent virtual numbers',
-          '• <code>/status &lt;id&gt;</code> — Check incoming SMS OTP code',
-          '• <code>/next &lt;id&gt;</code> — Request another SMS',
-          '• <code>/finish &lt;id&gt;</code> — Mark activation complete',
-          '• <code>/cancel &lt;id&gt;</code> — Cancel & auto-refund to wallet',
-          '• /id — View your Telegram User ID',
-        ];
-
-  if (isOwner) {
-    lines.push(
-      '',
-      lang === 'fa' ? '<b>۴. پنل مدیریت (مالک)</b>' : '<b>4. Owner Administration</b>',
-      '• /stats — Revenue, wholesale cost, points & commission profit',
-      '• /users [page] — View all users with USD, points, orders & referrals',
-      '• /balance — Check main platform gateway balance',
-      '• <code>/addbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>',
-      '• <code>/deductbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>',
-      '• <code>/setpay binance|bep20|usdt_bep20|usdc_bep20 &lt;address&gt;</code>',
-      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — Auto-verify Binance Pay',
-      '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — Official Stars refund',
-      '• /payconfig — View configured payment addresses',
-      '• <code>/setstarsrate &lt;stars_per_usd&gt;</code>',
-      '• <code>/setmarkup &lt;percent&gt;</code>',
-      '• <code>/setrefpoints &lt;points&gt;</code> — Points per referral',
-      '• <code>/setrefbonus &lt;points&gt;</code> — Invited friend welcome bonus',
-      '• <code>/setpointsrate &lt;pts_per_usd&gt;</code> — Dynamic points rate',
-      '• <code>/setservicepoints &lt;service&gt; &lt;points|clear&gt;</code> — Per-service points',
-      '• /servicepoints — List custom service point prices',
-      '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>',
-      '• <code>/setkey &lt;api_key&gt;</code>',
-      '• <code>/setsmmkey &lt;api_key&gt;</code> — Connect ProSMM API v2',
-      '• <code>/setsmmmarkup &lt;percent&gt;</code> — SMM profit margin (default +25%)',
-      '• /syncsmm — Sync ProSMM English &amp; Persian catalog',
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — Set AFG exchange rate (default 70)',
-      '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked'
-    );
-  }
-
-  return lines.join('\n');
+  const sections = [t(lang, 'ui_help_user')];
+  if (isOwner) sections.push(t(lang, 'ui_help_owner'));
+  return sections.join('\n\n');
 }
 
 export function formatOrderStatusText(activationId, res, orderRow, lang = 'en') {
@@ -621,7 +536,7 @@ export function formatOrderStatusText(activationId, res, orderRow, lang = 'en') 
   }
 
   return [
-    '⚠️ <b>Status Error</b>',
+    t(lang, 'ui_status_error'),
     '',
     ...header,
     `❌ <code>${escapeHtml(res.error || res.raw)}</code>`,

@@ -75,7 +75,16 @@ function supports(v: string): boolean {
   }
 }
 
-export function haptic(kind: 'success' | 'error' | 'warning' | 'light' | 'medium' | 'selection') {
+export type HapticKind = 'success' | 'error' | 'warning' | 'light' | 'medium' | 'heavy' | 'soft' | 'rigid' | 'selection';
+
+/**
+ * Tactile feedback. Conventions used across the app:
+ * - 'selection' — tab / segment / option changes;
+ * - 'light'     — opening a sheet, popover or search;
+ * - 'soft'      — copy to clipboard, minor confirmations;
+ * - 'success' | 'warning' | 'error' — outcomes (toasts fire these automatically).
+ */
+export function haptic(kind: HapticKind) {
   const h = tgApp()?.HapticFeedback;
   if (!h || !supports('6.1')) return;
   try {
@@ -130,15 +139,32 @@ export function subscribe(event: string, handler: (...args: unknown[]) => void):
   return () => tg.offEvent?.(event, handler);
 }
 
+/**
+ * Marks <html> with `tg-native` while running in Telegram with our theme matching Telegram's colour
+ * scheme, so tokens.css can adopt the user's Telegram background colours (--tg-theme-*).
+ */
+export function syncTelegramTheme(theme: 'light' | 'dark') {
+  const tg = tgApp();
+  const native = Boolean(tg && tg.colorScheme === theme);
+  document.documentElement.classList.toggle('tg-native', native);
+}
+
 /** Paints Telegram's header/background to match the app theme. */
 export function applyChromeColors(theme: 'light' | 'dark') {
+  syncTelegramTheme(theme);
   const tg = tgApp();
   if (!tg || !supports('6.1')) return;
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() || (theme === 'dark' ? '#0b1220' : '#f5f7fb');
+  const css = getComputedStyle(document.documentElement);
+  const bg = css.getPropertyValue('--canvas').trim() || (theme === 'dark' ? '#0b1120' : '#f6f9fc');
+  const bar = css.getPropertyValue('--surface').trim() || bg;
+  // Telegram only accepts #RRGGBB (or theme keys); skip values it would reject.
+  const isHex = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
   try {
-    tg.setHeaderColor?.(bg);
-    tg.setBackgroundColor?.(bg);
-    if (supports('7.10')) tg.setBottomBarColor?.(bg);
+    if (isHex(bg)) {
+      tg.setHeaderColor?.(bg);
+      tg.setBackgroundColor?.(bg);
+    }
+    if (supports('7.10') && isHex(bar)) tg.setBottomBarColor?.(bar);
   } catch {
     /* ignore */
   }
@@ -164,6 +190,10 @@ export function initViewport(): Unsub {
     subscribe('viewportChanged', sync),
     subscribe('safeAreaChanged', sync),
     subscribe('contentSafeAreaChanged', sync),
+    subscribe('themeChanged', () => {
+      const current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      applyChromeColors(current);
+    }),
   ];
   window.addEventListener('resize', sync);
   return () => {

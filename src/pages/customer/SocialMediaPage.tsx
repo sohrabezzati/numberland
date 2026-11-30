@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
-import type { SmmServiceItem } from '../../types';
-import { tr, L, formatMoneyUsd, formatMoneyCents } from '../../i18n';
-import { PlatformIcon, RefreshIcon, SearchIcon } from '../../components/Icons';
+import type { LangCode, SmmServiceItem } from '../../types';
+import { tr, L, pickFaEn, fmtNum, formatMoneyUsd, formatMoneyCents } from '../../i18n';
+import { haptic } from '../../telegram';
+import { PlatformIcon, RefreshIcon, SearchIcon, PackageIcon, MegaphoneIcon, CloseIcon } from '../../components/Icons';
+import { EmptyState, SkeletonCards, TONE_BADGE, fmtDateTime, type Tone } from './commerceUi';
 
 interface CatalogRes {
   platforms: Array<{ id: string; labelEn: string; labelFa: string }>;
@@ -16,9 +18,38 @@ interface CatalogRes {
   configured: boolean;
 }
 
+const FALLBACK_PLATFORMS = [
+  { id: 'all', labelEn: 'All', labelFa: 'همه' },
+  { id: 'telegram', labelEn: 'Telegram', labelFa: 'تلگرام' },
+  { id: 'instagram', labelEn: 'Instagram', labelFa: 'اینستاگرام' },
+  { id: 'tiktok', labelEn: 'TikTok', labelFa: 'تیک‌تاک' },
+  { id: 'youtube', labelEn: 'YouTube', labelFa: 'یوتیوب' },
+  { id: 'twitter', labelEn: 'X / Twitter', labelFa: 'توییتر / X' },
+  { id: 'facebook', labelEn: 'Facebook', labelFa: 'فیسبوک' },
+];
+
+/** Provider statuses arrive as free-form English ("In progress", "Partial", …). */
+function smmStatus(raw: string, lang: LangCode): { label: string; tone: Tone } {
+  const s = String(raw || '').toLowerCase().replace(/[\s_-]+/g, '');
+  if (s === 'completed' || s === 'complete' || s === 'success')
+    return { label: L(lang, { fa: 'تکمیل‌شده', en: 'Completed', ar: 'مكتمل', ru: 'Выполнен', tr: 'Tamamlandı' }), tone: 'success' };
+  if (s === 'partial')
+    return { label: L(lang, { fa: 'تکمیل ناقص', en: 'Partial', ar: 'مكتمل جزئيًا', ru: 'Частично', tr: 'Kısmen' }), tone: 'warning' };
+  if (s === 'canceled' || s === 'cancelled' || s === 'fail' || s === 'failed')
+    return { label: L(lang, { fa: 'لغوشده', en: 'Cancelled', ar: 'ملغى', ru: 'Отменён', tr: 'İptal edildi' }), tone: 'danger' };
+  if (s === 'refunded')
+    return { label: L(lang, { fa: 'بازپرداخت‌شده', en: 'Refunded', ar: 'تم الاسترداد', ru: 'Возвращён', tr: 'İade edildi' }), tone: 'neutral' };
+  if (s === 'inprogress' || s === 'processing')
+    return { label: L(lang, { fa: 'در حال انجام', en: 'In progress', ar: 'قيد التنفيذ', ru: 'Выполняется', tr: 'İşleniyor' }), tone: 'info' };
+  if (s === 'pending')
+    return { label: L(lang, { fa: 'در صف', en: 'Pending', ar: 'قيد الانتظار', ru: 'В очереди', tr: 'Beklemede' }), tone: 'info' };
+  return { label: raw || '—', tone: 'neutral' };
+}
+
 export function SocialMediaPage() {
   const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap } = useStore();
-  const isFa = lang === 'fa';
+  // The catalog API only knows Persian and English; same value as before (fa → 'fa', others → 'en').
+  const catalogLang = pickFaEn(lang, 'fa', 'en');
 
   const [tab, setTab] = useState<'order' | 'orders'>('order');
   const [platform, setPlatform] = useState('all');
@@ -31,6 +62,7 @@ export function SocialMediaPage() {
 
   const [selected, setSelected] = useState<SmmServiceItem | null>(null);
   const [link, setLink] = useState('');
+  const [linkTouched, setLinkTouched] = useState(false);
   const [qty, setQty] = useState(100);
   const [buying, setBuying] = useState(false);
 
@@ -47,13 +79,13 @@ export function SocialMediaPage() {
 
   const loadCatalog = useCallback(async () => {
     const reqId = ++latestReq.current;
-      setLoading(true);
+    setLoading(true);
     try {
       const qs = new URLSearchParams({
         platform,
         page: String(page),
         pageSize: '18',
-        lang: isFa ? 'fa' : 'en',
+        lang: catalogLang,
       });
       if (categoryEn) qs.set('categoryEn', categoryEn);
       if (debouncedQ) qs.set('query', debouncedQ);
@@ -65,15 +97,17 @@ export function SocialMediaPage() {
     } finally {
       if (reqId === latestReq.current) setLoading(false);
     }
-  }, [platform, categoryEn, debouncedQ, page, isFa, showToast]);
+  }, [platform, categoryEn, debouncedQ, page, catalogLang, showError]);
 
   useEffect(() => {
     loadCatalog();
   }, [loadCatalog]);
 
   const openOrder = (svc: SmmServiceItem) => {
+    haptic('light');
     setSelected(svc);
     setLink('');
+    setLinkTouched(false);
     setQty(Math.max(svc.minQty, Math.min(svc.maxQty, Math.max(100, svc.minQty))));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -84,10 +118,21 @@ export function SocialMediaPage() {
     return Math.max(1, Math.ceil(calcPriceUsd(svc, q) * ptsPerUsd));
   };
 
+  const linkInvalid = link.trim().length < 3;
+  const linkError = L(lang, {
+    fa: 'لینک پست یا کانال، یا نام کاربری (مثل ‎@username‎) را وارد کنید.',
+    en: 'Enter a post or channel link, or a username like @username.',
+    ar: 'أدخل رابط المنشور أو القناة، أو اسم مستخدم مثل ‎@username‎.',
+    ru: 'Укажите ссылку на пост или канал либо имя пользователя, например @username.',
+    tr: 'Gönderi veya kanal bağlantısı ya da @kullaniciadi gibi bir kullanıcı adı girin.',
+  });
+
   const placeOrder = async (paymentMethod: 'wallet' | 'points') => {
     if (!selected) return;
     if (link.trim().length < 3) {
-      showToast(L(lang, { fa: 'لطفاً لینک یا نام کاربری را وارد کنید', en: 'Enter a valid link or username', ar: 'أدخل رابطًا أو اسم مستخدم صالحًا', ru: 'Введите корректную ссылку или имя пользователя', tr: 'Geçerli bir bağlantı veya kullanıcı adı girin' }));
+      setLinkTouched(true);
+      haptic('warning');
+      showToast(linkError);
       return;
     }
     setBuying(true);
@@ -101,8 +146,19 @@ export function SocialMediaPage() {
       await refreshBootstrap();
       setSelected(null);
       setTab('orders');
-      showToast(L(lang, { fa: `سفارش #${res.providerOrderId} ثبت شد`, en: `Order #${res.providerOrderId} placed!`, ar: `تم تقديم الطلب #${res.providerOrderId}!`, ru: `Заказ #${res.providerOrderId} оформлен!`, tr: `Sipariş #${res.providerOrderId} oluşturuldu!` }), 'success');
+      haptic('success');
+      showToast(
+        L(lang, {
+          fa: `سفارش ‎#${res.providerOrderId}‎ ثبت شد`,
+          en: `Order #${res.providerOrderId} placed`,
+          ar: `تم تقديم الطلب ‎#${res.providerOrderId}‎`,
+          ru: `Заказ #${res.providerOrderId} оформлен`,
+          tr: `#${res.providerOrderId} numaralı sipariş oluşturuldu`,
+        }),
+        'success'
+      );
     } catch (err: unknown) {
+      haptic('error');
       showError(err);
     } finally {
       setBuying(false);
@@ -113,7 +169,7 @@ export function SocialMediaPage() {
     try {
       const res = await api.post<{ status: string }>('/api/smm/status', { providerOrderId });
       await refreshBootstrap();
-      showToast(`${L(lang, { fa: 'وضعیت', en: 'Status', ar: 'الحالة', ru: 'Статус', tr: 'Durum' })}: ${res.status}`);
+      showToast(`${L(lang, { fa: 'وضعیت', en: 'Status', ar: 'الحالة', ru: 'Статус', tr: 'Durum' })}: ${smmStatus(res.status, lang).label}`);
     } catch (err: unknown) {
       showError(err);
     }
@@ -128,9 +184,9 @@ export function SocialMediaPage() {
         L(lang, {
           fa: 'درخواست لغو این سفارش ارسال شود؟',
           en: 'Request cancellation of this order?',
-          ar: 'طلب إلغاء هذا الطلب؟',
-          ru: 'Запросить отмену заказа?',
-          tr: 'Bu siparişin iptali istensin mi?',
+          ar: 'هل تريد طلب إلغاء هذا الطلب؟',
+          ru: 'Запросить отмену этого заказа?',
+          tr: 'Bu siparişin iptalini talep etmek istiyor musun?',
         })
       )
     ) {
@@ -140,10 +196,11 @@ export function SocialMediaPage() {
     try {
       await api.post('/api/smm/manage', { providerOrderId, action });
       await refreshBootstrap();
+      haptic('success');
       showToast(
         action === 'refill'
-          ? L(lang, { fa: 'درخواست جبران ثبت شد', en: 'Refill requested', ar: 'تم طلب إعادة التعبئة', ru: 'Докрутка запрошена', tr: 'Yenileme istendi' })
-          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancel requested', ar: 'تم طلب الإلغاء', ru: 'Отмена запрошена', tr: 'İptal istendi' }),
+          ? L(lang, { fa: 'درخواست جبران ریزش ثبت شد', en: 'Refill requested', ar: 'تم طلب إعادة التعبئة', ru: 'Докрутка запрошена', tr: 'Yenileme talep edildi' })
+          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancellation requested', ar: 'تم طلب الإلغاء', ru: 'Отмена запрошена', tr: 'İptal talep edildi' }),
         'success'
       );
     } catch (err: unknown) {
@@ -153,100 +210,174 @@ export function SocialMediaPage() {
     }
   };
 
-  const smmOrders = bootstrap?.smmOrders || [];
+  const resetFilters = () => {
+    setQuery('');
+    setDebouncedQ('');
+    setPlatform('all');
+    setCategoryEn('');
+    setPage(0);
+  };
 
+  const smmOrders = bootstrap?.smmOrders || [];
+  const pts = tr(lang, 'pts');
+  const money = (usd: number) => formatMoneyUsd(usd, currency, afnPerUsd, lang);
+
+  // ── Order form ──────────────────────────────────────────────────────────────
   if (selected) {
+    const qtyOutOfRange = qty < selected.minQty || qty > selected.maxQty;
+    const presets = [100, 500, 1000, 5000].filter((n) => n >= selected.minQty && n <= selected.maxQty);
+    const showLinkError = linkTouched && linkInvalid;
     return (
-      <div>
+      <div class="smm-page">
         <div class="page-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <button type="button" class="btn btn-soft btn-sm" onClick={() => setSelected(null)}>
-              {L(lang, { fa: '→ بازگشت به سرویس‌ها', en: '← Back to Services', ar: '→ العودة إلى الخدمات', ru: '← Назад к услугам', tr: '← Hizmetlere dön' })}
+          <div class="cm-head-row">
+            <button type="button" class="btn btn-soft btn-sm cm-back" onClick={() => setSelected(null)}>
+              <span class="cm-back-arrow" aria-hidden="true">←</span>
+              <span>{L(lang, { fa: 'سرویس‌ها', en: 'Services', ar: 'الخدمات', ru: 'Услуги', tr: 'Hizmetler' })}</span>
             </button>
-            <div>
-              <h1>#{selected.serviceId} · {isFa ? selected.nameFa : selected.nameEn}</h1>
-              <p>{isFa ? selected.categoryFa : selected.categoryEn}</p>
+            <div class="cm-head-text">
+              <h1>{pickFaEn(lang, selected.nameFa, selected.nameEn)}</h1>
+              <p>{pickFaEn(lang, selected.categoryFa, selected.categoryEn)}</p>
             </div>
           </div>
         </div>
 
-        <div class="two-col" style={{ alignItems: 'start' }}>
-          <section class="card">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
-              <span class="badge badge-muted">#{selected.serviceId}</span>
-              <span class="badge badge-sky">{isFa ? selected.categoryFa : selected.categoryEn}</span>
-              {selected.refill && <span class="badge badge-live">{L(lang, { fa: 'دارای جبران ریزش', en: 'Refill Included', ar: 'تشمل إعادة التعبئة', ru: 'С докруткой', tr: 'Yenileme dahil' })}</span>}
+        <div class="two-col cm-detail-grid">
+          <section class="card cm-svc-summary">
+            <div class="cm-badges">
+              <span class="badge badge-muted cm-num" dir="ltr">#{selected.serviceId}</span>
+              <span class="badge badge-sky">{pickFaEn(lang, selected.categoryFa, selected.categoryEn)}</span>
+              {selected.refill && (
+                <span class="badge badge-live">
+                  {L(lang, { fa: 'با جبران ریزش', en: 'Refill included', ar: 'تشمل إعادة التعبئة', ru: 'С докруткой', tr: 'Yenileme dahil' })}
+                </span>
+              )}
             </div>
-            <h2 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 900, lineHeight: 1.5 }}>
-              {isFa ? selected.nameFa : selected.nameEn}
-            </h2>
-            <div style={{ fontSize: '13px', color: 'var(--ink-2)', lineHeight: 1.8 }}>
-              <div>{L(lang, { fa: 'نرخ هر ۱٬۰۰۰ عدد:', en: 'Rate per 1,000:', ar: 'السعر لكل 1,000:', ru: 'Цена за 1 000:', tr: '1.000 adet fiyatı:' })} <strong>{formatMoneyUsd(selected.retailRatePer1000, currency, afnPerUsd, lang)}</strong></div>
-              <div>{L(lang, { fa: 'حداقل سفارش:', en: 'Min quantity:', ar: 'الحد الأدنى للكمية:', ru: 'Мин. количество:', tr: 'Min. miktar:' })} <strong>{selected.minQty.toLocaleString()}</strong></div>
-              <div>{L(lang, { fa: 'حداکثر سفارش:', en: 'Max quantity:', ar: 'الحد الأقصى للكمية:', ru: 'Макс. количество:', tr: 'Maks. miktar:' })} <strong>{selected.maxQty.toLocaleString()}</strong></div>
-            </div>
+            <h2 class="cm-svc-title">{pickFaEn(lang, selected.nameFa, selected.nameEn)}</h2>
+            <dl class="cm-stats">
+              <div class="cm-stat is-accent">
+                <dt>{tr(lang, 'per_1k')}</dt>
+                <dd class="cm-num" dir="auto">{money(selected.retailRatePer1000)}</dd>
+              </div>
+              <div class="cm-stat">
+                <dt>{L(lang, { fa: 'حداقل', en: 'Min', ar: 'الحد الأدنى', ru: 'Мин.', tr: 'En az' })}</dt>
+                <dd class="cm-num" dir="ltr">{fmtNum(selected.minQty)}</dd>
+              </div>
+              <div class="cm-stat">
+                <dt>{L(lang, { fa: 'حداکثر', en: 'Max', ar: 'الحد الأقصى', ru: 'Макс.', tr: 'En fazla' })}</dt>
+                <dd class="cm-num" dir="ltr">{fmtNum(selected.maxQty)}</dd>
+              </div>
+            </dl>
+            <p class="cm-hint">
+              {L(lang, {
+                fa: 'حساب یا پست باید عمومی باشد. تا تکمیل سفارش، نام کاربری را تغییر ندهید.',
+                en: 'Keep the account or post public, and don’t change the username until the order completes.',
+                ar: 'اجعل الحساب أو المنشور عامًا، ولا تغيّر اسم المستخدم حتى يكتمل الطلب.',
+                ru: 'Аккаунт или пост должны быть открытыми. Не меняйте имя пользователя до завершения заказа.',
+                tr: 'Hesap veya gönderi herkese açık olmalı; sipariş tamamlanana kadar kullanıcı adını değiştirme.',
+              })}
+            </p>
           </section>
 
           <section class="card">
-            <h2 style={{ margin: '0 0 14px', fontSize: '16px', fontWeight: 800 }}>
-              {L(lang, { fa: 'ثبت سفارش', en: 'Place Order', ar: 'تقديم الطلب', ru: 'Оформить заказ', tr: 'Sipariş ver' })}
-            </h2>
-            <div class="list-stack" style={{ gap: '14px' }}>
-              <div class="field" style={{ marginBottom: 0 }}>
-                <label>{L(lang, { fa: 'لینک پست، کانال یا نام کاربری', en: 'Target Link or Username', ar: 'الرابط المستهدف أو اسم المستخدم', ru: 'Ссылка или имя пользователя', tr: 'Hedef bağlantı veya kullanıcı adı' })}</label>
-                <input
-                  class="input"
-                  dir="ltr"
-                  placeholder="https://t.me/... or @username"
-                  value={link}
-                  onInput={(e) => setLink((e.target as HTMLInputElement).value)}
-                />
-              </div>
-
-              <div class="field" style={{ marginBottom: 0 }}>
-                <label>
-                  {L(lang, { fa: `تعداد (${selected.minQty.toLocaleString()} تا ${selected.maxQty.toLocaleString()})`, en: `Quantity (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`, ar: `الكمية (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`, ru: `Количество (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`, tr: `Miktar (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})` })}
+            <h2 class="cm-card-title">{L(lang, { fa: 'ثبت سفارش', en: 'Place order', ar: 'تقديم الطلب', ru: 'Оформить заказ', tr: 'Sipariş ver' })}</h2>
+            <div class="cm-form">
+              <div class="field cm-field">
+                <label for="smm-link">
+                  {L(lang, { fa: 'لینک یا نام کاربری', en: 'Link or username', ar: 'الرابط أو اسم المستخدم', ru: 'Ссылка или имя пользователя', tr: 'Bağlantı veya kullanıcı adı' })}
                 </label>
                 <input
-                  class="input"
+                  id="smm-link"
+                  class={`input cm-ltr-input ${showLinkError ? 'is-invalid' : ''}`}
+                  dir="ltr"
+                  inputMode="url"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellcheck={false}
+                  placeholder="https://t.me/…  ·  @username"
+                  value={link}
+                  aria-invalid={showLinkError}
+                  aria-describedby="smm-link-msg"
+                  onInput={(e) => setLink((e.target as HTMLInputElement).value)}
+                  onBlur={() => setLinkTouched(true)}
+                />
+                <div id="smm-link-msg" class={`cm-field-msg ${showLinkError ? 'is-error' : ''}`} role={showLinkError ? 'alert' : undefined}>
+                  {showLinkError
+                    ? linkError
+                    : L(lang, {
+                        fa: 'لینک کامل پست، کانال یا صفحه را کپی و اینجا بچسبانید.',
+                        en: 'Paste the full link to the post, channel or profile.',
+                        ar: 'الصق الرابط الكامل للمنشور أو القناة أو الصفحة.',
+                        ru: 'Вставьте полную ссылку на пост, канал или профиль.',
+                        tr: 'Gönderinin, kanalın veya profilin tam bağlantısını yapıştır.',
+                      })}
+                </div>
+              </div>
+
+              <div class="field cm-field">
+                <label for="smm-qty">
+                  {L(lang, { fa: 'تعداد', en: 'Quantity', ar: 'الكمية', ru: 'Количество', tr: 'Miktar' })}
+                </label>
+                <input
+                  id="smm-qty"
+                  class={`input cm-ltr-input cm-num ${qtyOutOfRange ? 'is-invalid' : ''}`}
                   type="number"
                   dir="ltr"
+                  inputMode="numeric"
                   min={selected.minQty}
                   max={selected.maxQty}
                   value={qty}
+                  aria-invalid={qtyOutOfRange}
+                  aria-describedby="smm-qty-msg"
                   onInput={(e) => setQty(Number((e.target as HTMLInputElement).value) || selected.minQty)}
                 />
-                <div class="chip-strip" style={{ marginTop: '8px', marginBottom: 0 }}>
-                  {[100, 500, 1000, 5000]
-                    .filter((n) => n >= selected.minQty && n <= selected.maxQty)
-                    .map((n) => (
-                      <button key={n} type="button" class={`chip-btn ${qty === n ? 'active' : ''}`} onClick={() => setQty(n)}>
-                        {n.toLocaleString()}
+                <div id="smm-qty-msg" class={`cm-field-msg ${qtyOutOfRange ? 'is-error' : ''}`}>
+                  {L(lang, { fa: 'مجاز:', en: 'Allowed:', ar: 'المسموح:', ru: 'Допустимо:', tr: 'İzin verilen:' })}{' '}
+                  <bdi class="cm-num" dir="ltr">
+                    {fmtNum(selected.minQty)} – {fmtNum(selected.maxQty)}
+                  </bdi>
+                </div>
+                {presets.length > 0 && (
+                  <div class="cm-presets" role="group" aria-label={L(lang, { fa: 'تعداد پیشنهادی', en: 'Quick amounts', ar: 'كميات سريعة', ru: 'Быстрый выбор', tr: 'Hızlı miktarlar' })}>
+                    {presets.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        class={`chip-btn cm-num ${qty === n ? 'active' : ''}`}
+                        aria-pressed={qty === n}
+                        onClick={() => {
+                          haptic('selection');
+                          setQty(n);
+                        }}
+                      >
+                        {fmtNum(n)}
                       </button>
                     ))}
-                </div>
+                  </div>
+                )}
               </div>
 
-              <div class="item-row" style={{ background: 'var(--sky-50)', borderColor: 'var(--sky-200)' }}>
+              <div class="cm-total" aria-live="polite">
                 <div>
-                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{L(lang, { fa: 'مبلغ کل', en: 'Total Price', ar: 'السعر الإجمالي', ru: 'Итого', tr: 'Toplam tutar' })}</div>
-                  <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--sky-600)' }}>
-                    {formatMoneyUsd(calcPriceUsd(selected, qty), currency, afnPerUsd, lang)}
+                  <div class="cm-total-label">{L(lang, { fa: 'مبلغ کل', en: 'Total', ar: 'الإجمالي', ru: 'Итого', tr: 'Toplam' })}</div>
+                  <div class="cm-total-value cm-num" dir="auto">{money(calcPriceUsd(selected, qty))}</div>
+                  <div class="cm-total-sub">
+                    <bdi class="cm-num" dir="ltr">{fmtNum(qty)}</bdi> × <bdi class="cm-num" dir="auto">{money(selected.retailRatePer1000)}</bdi> / 1,000
                   </div>
                 </div>
-                <div style={{ textAlign: 'end' }}>
-                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{L(lang, { fa: 'معادل امتیاز', en: 'Or Points', ar: 'أو بالنقاط', ru: 'Или баллами', tr: 'Veya puan' })}</div>
-                  <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--emerald)' }}>
-                    {calcPoints(selected, qty).toLocaleString()} {tr(lang, 'pts')}
+                <div class="cm-total-alt">
+                  <div class="cm-total-label">{L(lang, { fa: 'یا با امتیاز', en: 'Or with points', ar: 'أو بالنقاط', ru: 'Или баллами', tr: 'Ya da puanla' })}</div>
+                  <div class="cm-total-points cm-num" dir="auto">
+                    {fmtNum(calcPoints(selected, qty))} {pts}
                   </div>
                 </div>
               </div>
 
-              <div class="list-stack" style={{ gap: '8px' }}>
-                <button type="button" class="btn btn-navy" style={{ width: '100%', height: '44px' }} disabled={buying} onClick={() => placeOrder('wallet')}>
+              <div class="cm-pay-actions">
+                <button type="button" class="btn btn-navy cm-btn-block" disabled={buying} onClick={() => placeOrder('wallet')}>
                   {tr(lang, 'pay_wallet')}
                 </button>
-                <button type="button" class="btn btn-emerald" style={{ width: '100%', height: '44px' }} disabled={buying} onClick={() => placeOrder('points')}>
+                <button type="button" class="btn btn-emerald cm-btn-block" disabled={buying} onClick={() => placeOrder('points')}>
                   {tr(lang, 'pay_points')}
                 </button>
               </div>
@@ -257,66 +388,75 @@ export function SocialMediaPage() {
     );
   }
 
+  // ── Catalog / orders ────────────────────────────────────────────────────────
+  const platforms = catalog?.platforms || FALLBACK_PLATFORMS;
+  const hasFilters = Boolean(query || categoryEn || platform !== 'all');
+
   return (
-    <div>
+    <div class="smm-page">
       <div class="page-header">
         <div>
           <h1>{tr(lang, 'social_title')}</h1>
           <p>{tr(lang, 'social_sub')}</p>
         </div>
-        <div class="seg-bar" style={{ marginBottom: 0 }}>
-          <button type="button" class={`seg-btn ${tab === 'order' ? 'active' : ''}`} onClick={() => setTab('order')}>
+        <div class="seg-bar cm-seg" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'order'} class={`seg-btn ${tab === 'order' ? 'active' : ''}`} onClick={() => setTab('order')}>
             {tr(lang, 'tab_order')}
           </button>
-          <button type="button" class={`seg-btn ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
-            {tr(lang, 'tab_orders')} ({smmOrders.length})
+          <button type="button" role="tab" aria-selected={tab === 'orders'} class={`seg-btn ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
+            {tr(lang, 'tab_orders')} <span class="cm-count cm-num">{fmtNum(smmOrders.length)}</span>
           </button>
         </div>
       </div>
 
       {tab === 'order' ? (
         <>
-          <div class="chip-strip">
-            {(catalog?.platforms || [
-              { id: 'all', labelEn: 'All', labelFa: 'همه' },
-              { id: 'telegram', labelEn: 'Telegram', labelFa: 'تلگرام' },
-              { id: 'instagram', labelEn: 'Instagram', labelFa: 'اینستاگرام' },
-              { id: 'tiktok', labelEn: 'TikTok', labelFa: 'تیک‌تاک' },
-              { id: 'youtube', labelEn: 'YouTube', labelFa: 'یوتیوب' },
-              { id: 'twitter', labelEn: 'X / Twitter', labelFa: 'توییتر / X' },
-              { id: 'facebook', labelEn: 'Facebook', labelFa: 'فیسبوک' },
-            ]).map((p) => (
+          <div class="cm-chip-scroll" role="tablist" aria-label={L(lang, { fa: 'پلتفرم', en: 'Platform', ar: 'المنصة', ru: 'Платформа', tr: 'Platform' })}>
+            {platforms.map((p) => (
               <button
                 key={p.id}
                 type="button"
+                role="tab"
+                aria-selected={platform === p.id}
                 class={`chip-btn ${platform === p.id ? 'active' : ''}`}
                 onClick={() => {
+                  haptic('selection');
                   setPlatform(p.id);
                   setCategoryEn('');
                   setPage(0);
                 }}
               >
-                <PlatformIcon id={p.id} size={14} />
-                <span>{isFa ? p.labelFa : p.labelEn}</span>
+                <PlatformIcon id={p.id} size={15} />
+                <span>{pickFaEn(lang, p.labelFa, p.labelEn)}</span>
               </button>
             ))}
           </div>
 
-          <div class="two-col" style={{ marginBottom: '16px' }}>
-            <div style={{ position: 'relative' }}>
+          <div class="cm-filters">
+            <div class="cm-search">
               <input
                 class="input"
-                placeholder={L(lang, { fa: 'جستجو به فارسی یا انگلیسی (مثلاً ممبر تلگرام، فالوور)…', en: 'Search services (e.g. Telegram members, Instagram)…', ar: 'ابحث عن الخدمات (مثل أعضاء Telegram، Instagram)…', ru: 'Поиск услуг (напр. подписчики Telegram, Instagram)…', tr: 'Hizmet ara (ör. Telegram üyeleri, Instagram)…' })}
+                type="search"
+                enterKeyHint="search"
+                aria-label={L(lang, { fa: 'جستجوی سرویس', en: 'Search services', ar: 'البحث عن خدمة', ru: 'Поиск услуг', tr: 'Hizmet ara' })}
+                placeholder={L(lang, {
+                  fa: 'جستجو: ممبر تلگرام، فالوور اینستاگرام…',
+                  en: 'Search: Telegram members, Instagram followers…',
+                  ar: 'ابحث: أعضاء Telegram، متابعو Instagram…',
+                  ru: 'Поиск: подписчики Telegram, Instagram…',
+                  tr: 'Ara: Telegram üyeleri, Instagram takipçileri…',
+                })}
                 value={query}
                 onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
               />
-              <span style={{ position: 'absolute', top: '13px', insetInlineEnd: '12px', color: 'var(--ink-3)', pointerEvents: 'none' }}>
-                <SearchIcon size={15} />
+              <span class="cm-search-icon" aria-hidden="true">
+                <SearchIcon size={16} />
               </span>
             </div>
 
             <select
               class="select"
+              aria-label={L(lang, { fa: 'دسته‌بندی', en: 'Category', ar: 'الفئة', ru: 'Категория', tr: 'Kategori' })}
               value={categoryEn}
               onChange={(e) => {
                 setCategoryEn((e.target as HTMLSelectElement).value);
@@ -326,126 +466,165 @@ export function SocialMediaPage() {
               <option value="">{tr(lang, 'all_categories')}</option>
               {(catalog?.categories || []).map((c) => (
                 <option key={c.categoryEn} value={c.categoryEn}>
-                  {isFa ? c.categoryFa : c.categoryEn} ({c.count})
+                  {pickFaEn(lang, c.categoryFa, c.categoryEn)} ({fmtNum(c.count)})
                 </option>
               ))}
             </select>
           </div>
 
           {!loading && catalog && !catalog.configured && catalog.items.length === 0 ? (
-            <div class="card empty-box">
-              {L(lang, { fa: 'کاتالوگ شبکه‌های اجتماعی هنوز همگام‌سازی نشده است. مدیر سایت می‌تواند از پنل مدیریت کلید ProSMM را وارد و همگام‌سازی کند.', en: 'Social Media catalog has not been synced yet. An admin can configure the ProSMM API key and click Sync Catalog in Admin.', ar: 'لم تتم مزامنة كتالوج وسائل التواصل الاجتماعي بعد. يمكن للمسؤول إعداد مفتاح ProSMM API ثم الضغط على مزامنة الكتالوج في لوحة الإدارة.', ru: 'Каталог соцсетей ещё не синхронизирован. Администратор может указать API-ключ ProSMM и нажать «Синхронизировать каталог» в админ-панели.', tr: 'Sosyal medya kataloğu henüz senkronize edilmedi. Bir yönetici ProSMM API anahtarını ayarlayıp Yönetim panelinde Kataloğu Senkronize Et düğmesine basabilir.' })}
-            </div>
+            <EmptyState
+              icon={<MegaphoneIcon size={22} />}
+              title={L(lang, { fa: 'این بخش به‌زودی فعال می‌شود', en: 'Coming online soon', ar: 'سيتوفر قريبًا', ru: 'Скоро заработает', tr: 'Çok yakında' })}
+              body={L(lang, {
+                fa: 'فهرست سرویس‌های شبکه‌های اجتماعی هنوز آماده نیست. کمی بعد دوباره سر بزنید.',
+                en: 'The social media catalog isn’t ready yet. Please check back a little later.',
+                ar: 'كتالوج خدمات التواصل الاجتماعي غير جاهز بعد. يُرجى العودة لاحقًا.',
+                ru: 'Каталог услуг для соцсетей ещё готовится. Загляните чуть позже.',
+                tr: 'Sosyal medya kataloğu henüz hazır değil. Biraz sonra tekrar bak.',
+              })}
+              action={{ label: tr(lang, 'refresh'), onClick: () => loadCatalog() }}
+            />
           ) : loading ? (
-            <div class="card empty-box">{L(lang, { fa: 'در حال بارگذاری سرویس‌ها…', en: 'Loading services…', ar: 'جارٍ تحميل الخدمات…', ru: 'Загрузка услуг…', tr: 'Hizmetler yükleniyor…' })}</div>
+            <SkeletonCards count={5} label={L(lang, { fa: 'در حال بارگذاری سرویس‌ها…', en: 'Loading services…', ar: 'جارٍ تحميل الخدمات…', ru: 'Загружаем услуги…', tr: 'Hizmetler yükleniyor…' })} />
           ) : catalog && catalog.items.length === 0 ? (
-            <div class="card empty-box">{L(lang, { fa: 'سرویسی با این فیلتر یافت نشد.', en: 'No services matched your filter.', ar: 'لا توجد خدمات مطابقة للتصفية.', ru: 'Нет услуг по вашему фильтру.', tr: 'Filtreyle eşleşen hizmet bulunamadı.' })}</div>
+            <EmptyState
+              icon={<SearchIcon size={22} />}
+              title={L(lang, { fa: 'سرویسی پیدا نشد', en: 'No services found', ar: 'لا توجد خدمات', ru: 'Ничего не найдено', tr: 'Hizmet bulunamadı' })}
+              body={L(lang, {
+                fa: 'عبارت دیگری را امتحان کنید یا فیلترها را پاک کنید.',
+                en: 'Try another search term or clear the filters.',
+                ar: 'جرّب كلمة بحث أخرى أو امسح عوامل التصفية.',
+                ru: 'Попробуйте другой запрос или сбросьте фильтры.',
+                tr: 'Başka bir arama dene ya da filtreleri temizle.',
+              })}
+              action={
+                hasFilters
+                  ? { label: L(lang, { fa: 'پاک کردن فیلترها', en: 'Clear filters', ar: 'مسح عوامل التصفية', ru: 'Сбросить фильтры', tr: 'Filtreleri temizle' }), onClick: resetFilters }
+                  : undefined
+              }
+            />
           ) : (
             <>
-              <div class="list-stack">
+              <div class="cm-svc-list">
                 {(catalog?.items || []).map((svc) => (
-                  <div key={svc.serviceId} class="card" style={{ padding: '16px' }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                      <div style={{ flex: '1 1 320px' }}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
-                          <span class="badge badge-muted">#{svc.serviceId}</span>
-                          <span class="badge badge-sky">{isFa ? svc.categoryFa : svc.categoryEn}</span>
-                          {svc.refill && <span class="badge badge-live">{L(lang, { fa: 'دارای جبران', en: 'Refill', ar: 'إعادة تعبئة', ru: 'Докрутка', tr: 'Yenileme' })}</span>}
-                        </div>
-                        <div style={{ fontWeight: 800, fontSize: '14.5px', lineHeight: 1.5 }}>
-                          {isFa ? svc.nameFa : svc.nameEn}
-                        </div>
-                        <div style={{ fontSize: '12px', color: 'var(--ink-3)', marginTop: '4px' }}>
-                          {L(lang, { fa: `حداقل ${svc.minQty.toLocaleString()} · حداکثر ${svc.maxQty.toLocaleString()}`, en: `Min ${svc.minQty.toLocaleString()} · Max ${svc.maxQty.toLocaleString()}`, ar: `الحد الأدنى ${svc.minQty.toLocaleString()} · الحد الأقصى ${svc.maxQty.toLocaleString()}`, ru: `Мин. ${svc.minQty.toLocaleString()} · Макс. ${svc.maxQty.toLocaleString()}`, tr: `Min. ${svc.minQty.toLocaleString()} · Maks. ${svc.maxQty.toLocaleString()}` })}
-                        </div>
+                  <article key={svc.serviceId} class="card cm-svc-card">
+                    <div class="cm-svc-main">
+                      <div class="cm-badges">
+                        <span class="badge badge-muted cm-num" dir="ltr">#{svc.serviceId}</span>
+                        <span class="badge badge-sky">{pickFaEn(lang, svc.categoryFa, svc.categoryEn)}</span>
+                        {svc.refill && <span class="badge badge-live">{L(lang, { fa: 'جبران ریزش', en: 'Refill', ar: 'إعادة تعبئة', ru: 'Докрутка', tr: 'Yenileme' })}</span>}
                       </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div style={{ textAlign: 'end' }}>
-                          <div style={{ fontWeight: 900, fontSize: '15px', color: 'var(--sky-600)' }}>
-                            {formatMoneyUsd(svc.retailRatePer1000, currency, afnPerUsd, lang)}
-                          </div>
-                          <div style={{ fontSize: '11.5px', color: 'var(--ink-3)' }}>
-                            {tr(lang, 'per_1k')} · {svc.pointsPer1000} {tr(lang, 'pts')}
-                          </div>
-                        </div>
-                        <button type="button" class="btn btn-navy btn-sm" onClick={() => openOrder(svc)}>
-                          {tr(lang, 'btn_order')}
-                        </button>
+                      <h3 class="cm-svc-name">{pickFaEn(lang, svc.nameFa, svc.nameEn)}</h3>
+                      <div class="cm-svc-limits">
+                        <span>
+                          {L(lang, { fa: 'حداقل', en: 'Min', ar: 'الأدنى', ru: 'Мин.', tr: 'En az' })}{' '}
+                          <bdi class="cm-num" dir="ltr">{fmtNum(svc.minQty)}</bdi>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {L(lang, { fa: 'حداکثر', en: 'Max', ar: 'الأقصى', ru: 'Макс.', tr: 'En fazla' })}{' '}
+                          <bdi class="cm-num" dir="ltr">{fmtNum(svc.maxQty)}</bdi>
+                        </span>
                       </div>
                     </div>
-                  </div>
+
+                    <div class="cm-svc-buy">
+                      <div class="cm-price">
+                        <div class="cm-price-main cm-num" dir="auto">{money(svc.retailRatePer1000)}</div>
+                        <div class="cm-price-sub">
+                          {tr(lang, 'per_1k')} · <bdi class="cm-num" dir="auto">{fmtNum(svc.pointsPer1000)} {pts}</bdi>
+                        </div>
+                      </div>
+                      <button type="button" class="btn btn-navy cm-buy-btn" onClick={() => openOrder(svc)}>
+                        {tr(lang, 'btn_order')}
+                      </button>
+                    </div>
+                  </article>
                 ))}
               </div>
 
               {catalog && catalog.totalPages > 1 && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginTop: '16px' }}>
+                <nav class="cm-pager" aria-label={L(lang, { fa: 'صفحه‌ها', en: 'Pages', ar: 'الصفحات', ru: 'Страницы', tr: 'Sayfalar' })}>
                   <button type="button" class="btn btn-soft btn-sm" disabled={page <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-                    {L(lang, { fa: 'قبلی', en: 'Prev', ar: 'السابق', ru: 'Назад', tr: 'Önceki' })}
+                    {L(lang, { fa: 'قبلی', en: 'Previous', ar: 'السابق', ru: 'Назад', tr: 'Önceki' })}
                   </button>
-                  <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink-2)' }}>
-                    {page + 1} / {catalog.totalPages} ({catalog.total.toLocaleString()})
+                  <span class="cm-pager-info">
+                    <bdi class="cm-num" dir="ltr">
+                      {page + 1} / {catalog.totalPages}
+                    </bdi>
+                    <span class="cm-pager-total">
+                      {L(lang, { fa: 'مجموع', en: 'Total', ar: 'الإجمالي', ru: 'Всего', tr: 'Toplam' })} <bdi class="cm-num" dir="ltr">{fmtNum(catalog.total)}</bdi>
+                    </span>
                   </span>
-                  <button
-                    type="button"
-                    class="btn btn-soft btn-sm"
-                    disabled={page >= catalog.totalPages - 1}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
+                  <button type="button" class="btn btn-soft btn-sm" disabled={page >= catalog.totalPages - 1} onClick={() => setPage((p) => p + 1)}>
                     {L(lang, { fa: 'بعدی', en: 'Next', ar: 'التالي', ru: 'Далее', tr: 'Sonraki' })}
                   </button>
-                </div>
+                </nav>
               )}
             </>
           )}
         </>
       ) : (
-        <div class="list-stack">
+        <div class="cm-svc-list">
           {smmOrders.length === 0 ? (
-            <div class="card empty-box">{tr(lang, 'no_orders_yet')}</div>
+            <EmptyState
+              icon={<PackageIcon size={22} />}
+              title={L(lang, { fa: 'هنوز سفارشی ثبت نکرده‌اید', en: 'No orders yet', ar: 'لا توجد طلبات بعد', ru: 'Заказов пока нет', tr: 'Henüz sipariş yok' })}
+              body={tr(lang, 'no_orders_yet')}
+              action={{ label: L(lang, { fa: 'مشاهده سرویس‌ها', en: 'Browse services', ar: 'تصفّح الخدمات', ru: 'Смотреть услуги', tr: 'Hizmetlere göz at' }), onClick: () => setTab('order') }}
+            />
           ) : (
-            smmOrders.map((o) => (
-              <div key={o.providerOrderId} class="card" style={{ padding: '16px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                      <strong dir="ltr">#{o.providerOrderId}</strong>
-                      <span class="badge badge-sky">{o.status}</span>
+            smmOrders.map((o) => {
+              const st = smmStatus(o.status, lang);
+              const busy = managingId === o.providerOrderId;
+              return (
+                <article key={o.providerOrderId} class="card cm-order-card">
+                  <div class="cm-order-head">
+                    <div class="cm-order-title">
+                      <span class={`badge ${TONE_BADGE[st.tone]}`}>{st.label}</span>
+                      <span class="cm-order-id cm-num" dir="ltr">#{o.providerOrderId}</span>
                     </div>
-                    <div style={{ fontWeight: 700, fontSize: '14px' }}>{isFa ? o.serviceNameFa : o.serviceNameEn}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--ink-3)', marginTop: '3px', wordBreak: 'break-all' }} dir="ltr">
-                      {o.link} · ×{o.quantity.toLocaleString()} {o.remains ? `· ${L(lang, { fa: 'باقی‌مانده', en: 'remains', ar: 'المتبقي', ru: 'осталось', tr: 'kalan' })}: ${o.remains}` : ''}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontWeight: 800, fontSize: '13px' }}>
-                      {o.paymentMethod === 'points'
-                        ? `${o.pointsSpent} ${tr(lang, 'pts')}`
-                        : formatMoneyCents(o.retailCents, currency, afnPerUsd, lang)}
+                    <span class="cm-order-amount cm-num" dir="auto">
+                      {o.paymentMethod === 'points' ? `${fmtNum(o.pointsSpent)} ${pts}` : formatMoneyCents(o.retailCents, currency, afnPerUsd, lang)}
                     </span>
+                  </div>
+                  <div class="cm-order-name">{pickFaEn(lang, o.serviceNameFa, o.serviceNameEn)}</div>
+                  <div class="cm-order-link" dir="ltr">{o.link}</div>
+                  <div class="cm-order-meta">
+                    <span>
+                      {L(lang, { fa: 'تعداد', en: 'Qty', ar: 'الكمية', ru: 'Кол-во', tr: 'Adet' })} <bdi class="cm-num" dir="ltr">{fmtNum(o.quantity)}</bdi>
+                    </span>
+                    {o.remains ? (
+                      <span>
+                        {L(lang, { fa: 'باقی‌مانده', en: 'Remaining', ar: 'المتبقي', ru: 'Осталось', tr: 'Kalan' })} <bdi class="cm-num" dir="ltr">{o.remains}</bdi>
+                      </span>
+                    ) : null}
+                    {o.createdAt ? <span class="cm-num">{fmtDateTime(o.createdAt, lang)}</span> : null}
+                  </div>
+                  <div class="cm-order-actions">
                     <button type="button" class="btn btn-soft btn-sm" onClick={() => checkStatus(o.providerOrderId)}>
-                      <RefreshIcon size={13} />
-                      <span>{tr(lang, 'refresh')}</span>
+                      <RefreshIcon size={14} />
+                      <span>{L(lang, { fa: 'بروزرسانی وضعیت', en: 'Update status', ar: 'تحديث الحالة', ru: 'Обновить статус', tr: 'Durumu güncelle' })}</span>
                     </button>
                     {o.refillAllowed && (
-                      <button type="button" class="btn btn-emerald btn-sm" disabled={managingId === o.providerOrderId} onClick={() => manageOrder(o.providerOrderId, 'refill')}>
-                        {L(lang, { fa: 'جبران', en: 'Refill', ar: 'إعادة تعبئة', ru: 'Докрутить', tr: 'Yenile' })}
+                      <button type="button" class="btn btn-emerald btn-sm" disabled={busy} onClick={() => manageOrder(o.providerOrderId, 'refill')}>
+                        {L(lang, { fa: 'درخواست جبران', en: 'Request refill', ar: 'طلب إعادة التعبئة', ru: 'Запросить докрутку', tr: 'Yenileme iste' })}
                       </button>
                     )}
                     {o.cancelAllowed && (
-                      <button type="button" class="btn btn-danger btn-sm" disabled={managingId === o.providerOrderId} onClick={() => manageOrder(o.providerOrderId, 'cancel')}>
-                        {L(lang, { fa: 'لغو', en: 'Cancel', ar: 'إلغاء', ru: 'Отменить', tr: 'İptal et' })}
+                      <button type="button" class="btn btn-danger btn-sm" disabled={busy} onClick={() => manageOrder(o.providerOrderId, 'cancel')}>
+                        <CloseIcon size={13} />
+                        <span>{L(lang, { fa: 'لغو سفارش', en: 'Cancel order', ar: 'إلغاء الطلب', ru: 'Отменить заказ', tr: 'Siparişi iptal et' })}</span>
                       </button>
                     )}
                   </div>
-                </div>
-              </div>
-            ))
+                </article>
+              );
+            })
           )}
         </div>
       )}
     </div>
   );
 }
-

@@ -139,13 +139,11 @@ export default async function (message) {
           await sendHtml(
             chatId,
             [
-              userLang === 'fa'
-                ? '✅ <b>پرداخت با استارز با موفقیت انجام شد!</b>'
-                : '✅ <b>Telegram Stars Payment Confirmed!</b>',
+              t(userLang, 'bot_stars_paid_title'),
               '',
-              `⭐ <b>Paid:</b> <code>${sp.total_amount} Stars</code>`,
-              `💳 <b>Credited:</b> <code>+${escapeHtml(centsToUsdString(amountCents))}</code>`,
-              `💰 <b>Wallet Balance:</b> <code>${escapeHtml(centsToUsdString(updatedWallet.balanceCents))}</code>`,
+              t(userLang, 'bot_stars_paid_line', { stars: sp.total_amount }),
+              t(userLang, 'bot_credited_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
+              t(userLang, 'bot_balance_line', { bal: escapeHtml(centsToUsdString(updatedWallet.balanceCents)) }),
             ].join('\n'),
             targetService ? undefined : buildMainMenuKeyboard(false, updatedWallet.balanceCents, userLang)
           );
@@ -180,10 +178,8 @@ export default async function (message) {
 
   // Always allow `/id` so users can check their Telegram User ID
   if (command === '/id') {
-    await sendHtml(
-      chatId,
-      `🆔 <b>Your Telegram User ID:</b> <code>${userId ?? 'unknown'}</code>\n💬 <b>Chat ID:</b> <code>${chatId}</code>`
-    );
+    const idLang = await getUserLang(userId, message.from?.language_code);
+    await sendHtml(chatId, t(idLang, 'bot_id_info', { id: userId ?? '—', chat: chatId }));
     return;
   }
 
@@ -193,13 +189,13 @@ export default async function (message) {
   // First-time setup flow: `/setkey <API_KEY>` claims ownership if no owner is set yet
   if (command === '/setkey') {
     if (access.hasOwner && !access.isOwner) {
-      await sendHtml(chatId, '⛔ Only the platform owner can update the gateway API key.');
+      await sendHtml(chatId, t(lang, 'admin_denied'));
       return;
     }
 
     const newKey = args[0]?.trim();
     if (!newKey) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/setkey YOUR_API_KEY</code>');
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/setkey YOUR_API_KEY</code>' }));
       return;
     }
 
@@ -217,17 +213,14 @@ export default async function (message) {
     try {
       balanceCheck = await client.getBalance();
     } catch (err) {
-      await sendHtml(
-        chatId,
-        `⚠️ <b>Could not reach gateway to verify key</b>\n<code>${escapeHtml(err.message)}</code>`
-      );
+      await sendHtml(chatId, t(lang, 'admin_setkey_unreachable', { err: escapeHtml(err.message) }));
       return;
     }
 
     if (!balanceCheck.ok) {
       await sendHtml(
         chatId,
-        `❌ <b>API Key Rejected</b>\n<code>${escapeHtml(balanceCheck.error || balanceCheck.raw)}</code>\n\nPlease double-check your API key and try again.`
+        t(lang, 'admin_setkey_rejected', { err: escapeHtml(balanceCheck.error || balanceCheck.raw) })
       );
       return;
     }
@@ -241,15 +234,12 @@ export default async function (message) {
     await sendHtml(
       chatId,
       [
-        '✅ <b>Gateway API Key Verified & Saved!</b>',
-        `💰 <b>Main Gateway Balance:</b> <code>$${escapeHtml(balanceCheck.balance)}</code>`,
-        ...(access.hasOwner
-          ? []
-          : [`👑 <b>Platform Owner Set:</b> <code>${userId}</code> (${escapeHtml(username)})`]),
+        t(lang, 'admin_setkey_saved', { bal: escapeHtml(balanceCheck.balance) }),
+        ...(access.hasOwner ? [] : [t(lang, 'admin_owner_set', { id: userId, name: escapeHtml(username) })]),
         '',
-        '<i>Your secret key message was deleted from chat history for security.</i>',
+        t(lang, 'admin_key_deleted_note'),
       ].join('\n'),
-      buildMainMenuKeyboard(true, wallet.balanceCents)
+      buildMainMenuKeyboard(true, wallet.balanceCents, lang)
     );
     return;
   }
@@ -276,12 +266,7 @@ export default async function (message) {
       const amountUsd = Number(cleaned);
       const amountCents = usdToCents(amountUsd);
       if (!Number.isFinite(amountUsd) || amountCents < 100 || amountCents > 1000000) {
-        await sendHtml(
-          chatId,
-          lang === 'fa'
-            ? '⚠️ لطفاً یک مبلغ معتبر بین <code>$1.00</code> تا <code>$10,000.00</code> وارد کنید (مثلاً <code>10</code> یا <code>15.50</code>).'
-            : '⚠️ Please enter a valid amount between <code>$1.00</code> and <code>$10,000.00</code> (e.g. <code>10</code> or <code>15.50</code>).'
-        );
+        await sendHtml(chatId, t(lang, 'bot_topup_invalid_amount'));
         return;
       }
       await clearUserState(userId);
@@ -289,13 +274,11 @@ export default async function (message) {
       await sendHtml(
         chatId,
         [
-          lang === 'fa' ? '➕ <b>انتخاب روش پرداخت</b>' : '➕ <b>Choose Payment Method</b>',
+          t(lang, 'bot_paymethod_title'),
           '',
-          `💰 <b>${lang === 'fa' ? 'مبلغ شارژ' : 'Top-Up Amount'}:</b> <code>${escapeHtml(centsToUsdString(amountCents))}</code>`,
+          t(lang, 'bot_topup_amount_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
           '',
-          lang === 'fa'
-            ? 'روش پرداخت مورد نظر خود را برای دریافت جزئیات و آدرس انتخاب کنید:'
-            : 'Select your preferred payment method to generate your payment order:',
+          t(lang, 'bot_paymethod_hint'),
         ].join('\n'),
         buildPaymentMethodsKeyboard({ amountCents, starsPerUsd, lang })
       );
@@ -304,12 +287,7 @@ export default async function (message) {
 
     // Step 3 of Payment: user pasted their TxID or Binance Pay Order ID
     if (uiState && uiState.mode === 'await_txid' && uiState.depositId) {
-      const checkMsg = await sendHtml(
-        chatId,
-        lang === 'fa'
-          ? '⏳ <b>در حال بررسی خودکار تراکنش شما…</b>'
-          : '⏳ <b>Verifying your payment automatically…</b>'
-      );
+      const checkMsg = await sendHtml(chatId, t(lang, 'bot_verifying'));
 
       const res = await processPaymentProof({
         depositId: uiState.depositId,
@@ -326,13 +304,11 @@ export default async function (message) {
         await sendHtml(
           chatId,
           [
-            lang === 'fa'
-              ? '✅ <b>پرداخت به صورت خودکار تایید شد!</b>'
-              : '✅ <b>Payment Verified Automatically!</b>',
+            t(lang, 'bot_pay_auto_verified'),
             '',
-            `📄 <b>Order ID:</b> <code>#${res.deposit.id}</code>`,
-            `💳 <b>Credited:</b> <code>+${escapeHtml(creditStr)}</code>`,
-            `💰 <b>Wallet Balance:</b> <code>${escapeHtml(balStr)}</code>`,
+            t(lang, 'bot_order_id_line', { id: res.deposit.id }),
+            t(lang, 'bot_credited_line', { amt: escapeHtml(creditStr) }),
+            t(lang, 'bot_balance_line', { bal: escapeHtml(balStr) }),
           ].join('\n'),
           res.deposit.targetService
             ? undefined
@@ -352,7 +328,7 @@ export default async function (message) {
       if (res.status === 'retry') {
         await sendHtml(
           chatId,
-          `⚠️ <b>${lang === 'fa' ? 'تایید نشد — دوباره تلاش کنید' : 'Not Verified Yet'}</b>\n\n${escapeHtml(res.reason)}`
+          `${t(lang, 'bot_pay_not_verified')}\n\n${escapeHtml(res.reason)}`
         );
         return;
       }
@@ -361,11 +337,9 @@ export default async function (message) {
         await sendHtml(
           chatId,
           [
-            lang === 'fa'
-              ? '🟡 <b>تراکنش ثبت شد و به پشتیبانی ارسال گردید</b>'
-              : '🟡 <b>Payment Submitted for Support Review</b>',
+            t(lang, 'bot_pay_review_title'),
             '',
-            `📄 <b>Order ID:</b> <code>#${res.deposit.id}</code>`,
+            t(lang, 'bot_order_id_line', { id: res.deposit.id }),
             `ℹ️ ${escapeHtml(res.reason)}`,
           ].join('\n'),
           buildMainMenuKeyboard(access.isOwner, null, lang)
@@ -374,35 +348,27 @@ export default async function (message) {
       }
 
       await clearUserState(userId);
-      await sendHtml(chatId, `⚠️ ${escapeHtml(res.reason || 'Could not process payment.')}`);
+      await sendHtml(chatId, `⚠️ ${escapeHtml(res.reason || t(lang, 'bot_pay_process_failed'))}`);
       return;
     }
 
     if (uiState && uiState.mode === 'deposit_crypto') {
       const amountMatch = rawText.match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
       if (!amountMatch) {
-        await sendHtml(
-          chatId,
-          '⚠️ Please include the <b>USD amount</b> and your <b>TX Hash / Binance Order ID</b>.\nExample: <code>10 TXID: 0xabc123...</code>'
-        );
+        await sendHtml(chatId, t(lang, 'bot_crypto_need_amount'));
         return;
       }
 
       const amountUsd = Number(amountMatch[1]);
       const amountCents = usdToCents(amountUsd);
       if (amountCents < 100 || amountCents > 1000000) {
-        await sendHtml(chatId, '⚠️ Deposit amount must be between <code>$1.00</code> and <code>$10,000.00</code>.');
+        await sendHtml(chatId, t(lang, 'bot_crypto_amount_range'));
         return;
       }
 
       await clearUserState(userId);
       if ((await countOpenDeposits(userId)) >= MAX_OPEN_DEPOSITS_PER_USER) {
-        await sendHtml(
-          chatId,
-          lang === 'fa'
-            ? '⚠️ تعداد درخواست‌های واریز باز شما زیاد است. لطفاً منتظر بررسی بمانید.'
-            : '⚠️ You have too many open deposit requests. Please wait for them to be reviewed.'
-        );
+        await sendHtml(chatId, t(lang, 'bot_too_many_deposits'));
         return;
       }
       const dep = await createDepositRequest({
@@ -416,15 +382,16 @@ export default async function (message) {
       const ownerId = await getOwnerId();
       if (ownerId && dep) {
         try {
+          const ownerLang = await getUserLang(ownerId);
           await sendHtml(
             ownerId,
             [
-              '🟡 <b>New Binance / Crypto Deposit Request</b>',
+              t(ownerLang, 'admin_new_crypto_deposit'),
               '',
-              `🆔 <b>Request ID:</b> <code>#${dep.id}</code>`,
-              `👤 <b>User:</b> ${escapeHtml(username)} (<code>${userId}</code>)`,
-              `💵 <b>Amount:</b> <code>${escapeHtml(centsToUsdString(amountCents))}</code>`,
-              `🧾 <b>Proof / TXID:</b> <code>${escapeHtml(rawText)}</code>`,
+              t(ownerLang, 'bot_request_id_line', { id: dep.id }),
+              t(ownerLang, 'admin_dep_user_line', { name: escapeHtml(username), id: userId }),
+              t(ownerLang, 'bot_amount_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
+              t(ownerLang, 'admin_dep_proof_line', { proof: escapeHtml(rawText) }),
             ].join('\n'),
             buildDepositApprovalKeyboard(dep.id)
           );
@@ -436,14 +403,14 @@ export default async function (message) {
       await sendHtml(
         chatId,
         [
-          '✅ <b>Deposit Request Submitted!</b>',
+          t(lang, 'bot_deposit_submitted_title'),
           '',
-          `🆔 <b>Request ID:</b> <code>#${dep ? dep.id : 'pending'}</code>`,
-          `💵 <b>Amount:</b> <code>${escapeHtml(centsToUsdString(amountCents))}</code>`,
+          t(lang, 'bot_request_id_line', { id: dep ? dep.id : t(lang, 'bot_pending') }),
+          t(lang, 'bot_amount_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
           '',
-          '<i>An administrator has been notified. Your wallet will be credited automatically once verified.</i>',
+          t(lang, 'bot_deposit_submitted_note'),
         ].join('\n'),
-        buildMainMenuKeyboard(access.isOwner)
+        buildMainMenuKeyboard(access.isOwner, null, lang)
       );
       return;
     }
@@ -451,12 +418,7 @@ export default async function (message) {
     if (uiState && uiState.mode === 'digital_email' && uiState.productId) {
       const email = rawText.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        await sendHtml(
-          chatId,
-          lang === 'fa'
-            ? '⚠️ لطفاً یک آدرس ایمیل معتبر ارسال کنید (مثلاً name@gmail.com).'
-            : '⚠️ Please enter a valid email address (e.g. name@gmail.com).'
-        );
+        await sendHtml(chatId, t(lang, 'bot_invalid_email'));
         return;
       }
       await runDigitalBuyAction({
@@ -485,12 +447,7 @@ export default async function (message) {
     if (uiState && uiState.mode === 'smm_await_link' && uiState.serviceId) {
       const link = rawText.trim();
       if (link.length < 3) {
-        await sendHtml(
-          chatId,
-          lang === 'fa'
-            ? '⚠️ لطفاً لینک یا نام کاربری معتبر ارسال کنید.'
-            : '⚠️ Please enter a valid target link or username.'
-        );
+        await sendHtml(chatId, t(lang, 'bot_invalid_link'));
         return;
       }
       await runSmmPromptQuantityAction({
@@ -522,15 +479,15 @@ export default async function (message) {
       if (matchedCountries.length === 0) {
         await sendHtml(
           chatId,
-          `🔎 <b>No countries found for:</b> <code>${escapeHtml(rawText)}</code>`,
-          buildCountrySelectionKeyboard(POPULAR_COUNTRIES, 0, 'popular')
+          t(lang, 'bot_no_countries_found', { q: escapeHtml(rawText) }),
+          buildCountrySelectionKeyboard(POPULAR_COUNTRIES, 0, 'popular', lang)
         );
         return;
       }
       await sendHtml(
         chatId,
-        `🌍 <b>Countries matching</b> <code>${escapeHtml(rawText)}</code>\nTap a country to see live services & prices:`,
-        buildCountrySelectionKeyboard(matchedCountries, 0, 'search')
+        t(lang, 'bot_countries_matching', { q: escapeHtml(rawText) }),
+        buildCountrySelectionKeyboard(matchedCountries, 0, 'search', lang)
       );
       return;
     }
@@ -566,16 +523,16 @@ export default async function (message) {
     if (matches.length === 0) {
       await sendHtml(
         chatId,
-        `🔎 <b>No services found for:</b> <code>${escapeHtml(rawText)}</code>\n\nTry another keyword (e.g. <code>telegram</code>, <code>whatsapp</code>, <code>openai</code>) or browse all services below.`,
-        buildServiceSelectionKeyboard(POPULAR_SERVICES, 0, 'popular')
+        t(lang, 'bot_no_services_found', { q: escapeHtml(rawText) }),
+        buildServiceSelectionKeyboard(POPULAR_SERVICES, 0, 'popular', lang)
       );
       return;
     }
 
     await sendHtml(
       chatId,
-      `🔎 <b>Service Search Results for</b> <code>${escapeHtml(rawText)}</code>\nFound <b>${matches.length}</b> matching service(s). Tap one to view live country availability & prices:`,
-      buildServiceSelectionKeyboard(matches, 0, 'search')
+      t(lang, 'bot_service_results', { q: escapeHtml(rawText), n: matches.length }),
+      buildServiceSelectionKeyboard(matches, 0, 'search', lang)
     );
     return;
   }
@@ -611,22 +568,18 @@ export default async function (message) {
         const bal = (Number(res.balanceCents || 0) / 100).toFixed(2);
         await sendHtml(
           chatId,
-          lang === 'fa'
-            ? `✅ <b>واریز حساب‌پی تایید شد!</b>\n\n💰 مبلغ اضافه‌شده: <b>$${usd}</b>\n👛 موجودی جدید کیف پول: <b>$${bal}</b>\n🧾 شناسه تراکنش: <code>${escapeHtml(transactionId)}</code>`
-            : `✅ <b>HesabPay Deposit Verified!</b>\n\n💰 Credited: <b>$${usd}</b>\n👛 New Balance: <b>$${bal}</b>\n🧾 TxID: <code>${escapeHtml(transactionId)}</code>`,
+          t(lang, 'bot_hesab_verified', { usd, bal, tx: escapeHtml(transactionId) }),
           {
             inline_keyboard: [
-              [{ text: lang === 'fa' ? '🚀 باز کردن پنل یک‌تپ' : '🚀 Open YekTap Panel', web_app: { url: MINI_APP_URL } }],
-              [{ text: lang === 'fa' ? '🏠 منوی اصلی' : '🏠 Main Menu', callback_data: 'menu:main' }],
+              [{ text: t(lang, 'bot_btn_open_panel'), web_app: { url: MINI_APP_URL } }],
+              [{ text: t(lang, 'bot_btn_home'), callback_data: 'menu:main' }],
             ],
           }
         );
       } catch (err) {
         await sendHtml(
           chatId,
-          lang === 'fa'
-            ? `⚠️ <b>خطا در تایید واریز حساب‌پی:</b>\n${escapeHtml(err.message || 'تایید انجام نشد')}`
-            : `⚠️ <b>HesabPay Verification Error:</b>\n${escapeHtml(err.message || 'Verification failed')}`
+          t(lang, 'bot_hesab_error', { err: escapeHtml(err.message || t(lang, 'bot_hesab_error_default')) })
         );
       }
       return;
@@ -720,9 +673,10 @@ export default async function (message) {
     const current = await getUserCurrency(userId);
     await sendHtml(
       chatId,
-      lang === 'fa'
-        ? `<b>💱 انتخاب ارز نمایش قیمت‌ها</b>\nارز فعلی: <b>${current === 'AFN' ? 'افغانی (AFG)' : 'دلار (USD)'}</b>\nنرخ تبدیل: <code>$1.00 = ${afnRate} افغانی</code>`
-        : `<b>💱 Select Display Currency</b>\nCurrent: <b>${current === 'AFN' ? 'AFG (Afghani)' : 'USD ($)'}</b>\nRate: <code>$1.00 = ${afnRate} AFG</code>`,
+      t(lang, 'bot_currency_title', {
+        current: t(lang, current === 'AFN' ? 'bot_cur_afn' : 'bot_cur_usd'),
+        rate: afnRate,
+      }),
       {
         inline_keyboard: [
           [
@@ -768,9 +722,7 @@ export default async function (message) {
     }
     await sendHtml(
       chatId,
-      lang === 'fa'
-        ? '➕ <b>شارژ کیف پول</b>\n\nمبلغ دلاری (USD) که می‌خواهید به حساب خود اضافه کنید را انتخاب کنید یا به صورت عددی تایپ نمایید (مثلاً <code>10</code> یا <code>25.50</code>):'
-        : '➕ <b>Top Up Your Wallet</b>\n\nChoose an amount below or type any custom USD amount you want to add (e.g. <code>10</code> or <code>25.50</code>):',
+      t(lang, 'bot_topup_prompt'),
       buildTopUpAmountKeyboard(lang)
     );
     return;
@@ -781,23 +733,10 @@ export default async function (message) {
     const ownerId = await getOwnerId();
     await sendHtml(
       chatId,
-      lang === 'fa'
-        ? [
-            '🛟 <b>پشتیبانی پرداخت‌های یک‌تپ (YekTap)</b>',
-            '',
-            '• پرداخت‌های <b>استارز تلگرام (Telegram Stars)</b> به صورت آنی به کیف پول شما اضافه می‌شوند.',
-            '• اگر پس از فعال‌سازی شماره مجازی، کد پیامک دریافت نشد، می‌توانید سفارش را لغو کنید تا مبلغ به صورت خودکار به کیف پول شما بازگردد.',
-            '• برای پیگیری مشکلات پرداخت یا درخواست بازگشت وجه استارز، شناسه کاربری (<code>/id</code>) و شماره تراکنش خود را برای مدیر ارسال کنید.',
-            ...(ownerId ? [`👤 <b>شناسه پشتیبانی:</b> <code>${ownerId}</code>`] : []),
-          ].join('\n')
-        : [
-            '🛟 <b>YekTap Payment Support</b>',
-            '',
-            '• <b>Telegram Stars (XTR)</b> payments are credited to your YekTap wallet instantly.',
-            '• If a virtual number does not receive an SMS code, cancelling the activation automatically refunds your wallet balance.',
-            '• For any payment issue or Star refund request, please contact the platform administrator with your User ID (<code>/id</code>) and payment charge ID.',
-            ...(ownerId ? [`👤 <b>Support Admin ID:</b> <code>${ownerId}</code>`] : []),
-          ].join('\n'),
+      [
+        t(lang, 'bot_paysupport'),
+        ...(ownerId ? ['', t(lang, 'bot_paysupport_admin', { id: ownerId })] : []),
+      ].join('\n'),
       buildMainMenuKeyboard(access.isOwner, null, lang)
     );
     return;
@@ -806,23 +745,7 @@ export default async function (message) {
   if (command === '/terms') {
     await sendHtml(
       chatId,
-      lang === 'fa'
-        ? [
-            '📜 <b>قوانین و شرایط استفاده از یک‌تپ (YekTap)</b>',
-            '',
-            '۱. شماره‌های مجازی صرفاً برای دریافت کد تایید یک‌بارمصرف (SMS/OTP) و استفاده‌های قانونی ارائه می‌شوند.',
-            '۲. پرداخت‌های درون‌برنامه‌ای از طریق <b>Telegram Stars (XTR)</b> مطابق قوانین پرداخت ربات‌های تلگرام پردازش می‌شوند.',
-            '۳. در صورت عدم دریافت پیامک روی شماره فعال‌شده، با زدن دکمه لغو، وجه به کیف پول شما بازگردانده می‌شود.',
-            '۴. برای راهنمایی یا پیگیری پرداخت‌ها از دستور /paysupport استفاده کنید.',
-          ].join('\n')
-        : [
-            '📜 <b>YekTap Terms of Service</b>',
-            '',
-            '1. Virtual numbers are provided solely for lawful one-time SMS/OTP verification.',
-            '2. Digital purchases inside Telegram are processed via <b>Telegram Stars (XTR)</b> in compliance with Telegram Bot Payments Terms.',
-            '3. Unused activations that receive no SMS are automatically refunded to your YekTap wallet upon cancellation.',
-            '4. For payment assistance or refund inquiries, use /paysupport.',
-          ].join('\n'),
+      t(lang, 'bot_terms'),
       buildMainMenuKeyboard(access.isOwner, null, lang)
     );
     return;
@@ -856,10 +779,7 @@ export default async function (message) {
   if (command === '/search' || command === '/s') {
     const query = args.join(' ').trim();
     if (!query) {
-      await sendHtml(
-        chatId,
-        '🔎 <b>Search Services & Countries</b>\nSend <code>/search &lt;name&gt;</code> (e.g. <code>/search telegram</code>, <code>/search uber</code>, <code>/search usa</code>), or simply type any service name directly!'
-      );
+      await sendHtml(chatId, t(lang, 'bot_search_usage'));
       return;
     }
 
@@ -869,24 +789,24 @@ export default async function (message) {
     if (matchedServices.length === 0 && matchedCountries.length === 0) {
       await sendHtml(
         chatId,
-        `No services or countries matched <code>${escapeHtml(query)}</code>.`,
+        t(lang, 'bot_search_none', { q: escapeHtml(query) }),
         buildMainMenuKeyboard(access.isOwner, null, lang)
       );
       return;
     }
 
-    const lines = [`🔎 <b>Search Results for</b> <code>${escapeHtml(query)}</code>`];
+    const lines = [t(lang, 'bot_search_results', { q: escapeHtml(query) })];
     if (matchedCountries.length > 0) {
       lines.push(
         '',
-        '<b>Matching Countries:</b>',
+        t(lang, 'bot_search_countries_hdr'),
         ...matchedCountries.map(
           (c) => `• ${c.flag} <b>${escapeHtml(c.name)}</b> — ID: <code>${escapeHtml(c.id)}</code>`
         )
       );
     }
     if (matchedServices.length > 0) {
-      lines.push('', '<b>Matching Services</b> (tap one to see live prices & stock):');
+      lines.push('', t(lang, 'bot_search_services_hdr'));
     }
 
     await sendHtml(
@@ -905,15 +825,15 @@ export default async function (message) {
       const matches = searchServices(query, 16);
       await sendHtml(
         chatId,
-        `🔎 <b>Services matching</b> <code>${escapeHtml(query)}</code> (${matches.length} shown):`,
-        buildServiceSelectionKeyboard(matches, 0, 'search')
+        t(lang, 'bot_services_matching', { q: escapeHtml(query), n: matches.length }),
+        buildServiceSelectionKeyboard(matches, 0, 'search', lang)
       );
       return;
     }
     await sendHtml(
       chatId,
-      `📚 <b>All Services (${ALL_SERVICES.length.toLocaleString()})</b>\nBrowse below or send <code>/search &lt;name&gt;</code> to filter:`,
-      buildServiceSelectionKeyboard(ALL_SERVICES, 0, 'all')
+      `${t(lang, 'bot_all_services_title', { n: ALL_SERVICES.length.toLocaleString() })}\n${t(lang, 'bot_all_services_hint')}`,
+      buildServiceSelectionKeyboard(ALL_SERVICES, 0, 'all', lang)
     );
     return;
   }
@@ -923,25 +843,22 @@ export default async function (message) {
     const matches = query ? searchCountries(query, 25) : ALL_COUNTRIES.slice(0, 25);
     const lines = [
       query
-        ? `🌍 <b>Countries matching</b> <code>${escapeHtml(query)}</code> (${matches.length})`
-        : `🌍 <b>Supported Countries (${ALL_COUNTRIES.length} total, showing first 25)</b>`,
+        ? t(lang, 'bot_countries_matching_n', { q: escapeHtml(query), n: matches.length })
+        : t(lang, 'bot_countries_supported', { total: ALL_COUNTRIES.length }),
       '',
       ...matches.map(
         (c) => `${c.flag} <b>${escapeHtml(c.name)}</b> — ID: <code>${escapeHtml(c.id)}</code>`
       ),
       '',
-      '<i>Use <code>/countries &lt;name&gt;</code> to filter, or select a service via /buy to see live prices per country.</i>',
+      t(lang, 'bot_countries_hint'),
     ];
-    await sendHtml(chatId, lines.join('\n'), buildMainMenuKeyboard(access.isOwner));
+    await sendHtml(chatId, lines.join('\n'), buildMainMenuKeyboard(access.isOwner, null, lang));
     return;
   }
 
   if (command === '/prices' || command === '/price') {
     if (!args[0]) {
-      await sendHtml(
-        chatId,
-        '💵 <b>Live Prices & Stock</b>\nUsage: <code>/prices &lt;service_code&gt; [country_id]</code>\nExamples: <code>/prices tg</code> or <code>/prices wa 187</code>'
-      );
+      await sendHtml(chatId, t(lang, 'bot_prices_usage'));
       return;
     }
     await runPricesAction(chatId, args[0], args[1] || null);
@@ -972,7 +889,7 @@ export default async function (message) {
 
   if (command === '/status') {
     if (!args[0]) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/status &lt;activation_id&gt;</code>');
+      await sendHtml(chatId, t(lang, 'bot_usage', { usage: '/status &lt;activation_id&gt;' }));
       return;
     }
     await runCheckStatusAction(chatId, userId, args[0], null, lang, access.isOwner);
@@ -981,7 +898,7 @@ export default async function (message) {
 
   if (command === '/cancel') {
     if (!args[0]) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/cancel &lt;activation_id&gt;</code>');
+      await sendHtml(chatId, t(lang, 'bot_usage', { usage: '/cancel &lt;activation_id&gt;' }));
       return;
     }
     await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.CANCEL, null, lang, access.isOwner);
@@ -990,7 +907,7 @@ export default async function (message) {
 
   if (command === '/finish') {
     if (!args[0]) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/finish &lt;activation_id&gt;</code>');
+      await sendHtml(chatId, t(lang, 'bot_usage', { usage: '/finish &lt;activation_id&gt;' }));
       return;
     }
     await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.COMPLETE, null, lang, access.isOwner);
@@ -999,7 +916,7 @@ export default async function (message) {
 
   if (command === '/next') {
     if (!args[0]) {
-      await sendHtml(chatId, '⚠️ <b>Usage:</b> <code>/next &lt;activation_id&gt;</code>');
+      await sendHtml(chatId, t(lang, 'bot_usage', { usage: '/next &lt;activation_id&gt;' }));
       return;
     }
     await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.REQUEST_MORE_SMS, null, lang, access.isOwner);

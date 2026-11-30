@@ -28,8 +28,12 @@ import {
 } from './prodseller.js';
 import { escapeHtml, sendHtml, editHtml } from './ui.js';
 import { refundDigitalIfEligible } from './order_refunds.js';
+import { t } from './i18n.js';
 
 const PAGE_SIZE = 8;
+
+// Catalog data only carries Persian/English labels: Persian for fa, English for every other language.
+const localLabel = (lang, fa, en) => (lang === 'fa' ? fa : en);
 
 async function sendOrEdit(chatId, messageId, text, replyMarkup) {
   if (messageId) {
@@ -41,16 +45,13 @@ async function sendOrEdit(chatId, messageId, text, replyMarkup) {
 
 export async function runDigitalMenuAction({ chatId, userId, messageId = null }) {
   const [lang, apiKey] = await Promise.all([getUserLang(userId), getProdSellerApiKey()]);
-  const isFa = lang === 'fa';
 
   if (!apiKey) {
     await sendOrEdit(
       chatId,
       messageId,
-      isFa
-        ? '💻 <b>حساب‌های دیجیتال</b>\n\nاین بخش هنوز توسط مدیر پیکربندی نشده است.'
-        : '💻 <b>Digital Accounts</b>\n\nThis gateway has not been configured by the owner yet.',
-      { inline_keyboard: [[{ text: isFa ? '🏠 منوی اصلی' : '🏠 Main Menu', callback_data: 'menu:main' }]] }
+      t(lang, 'digital_not_configured'),
+      { inline_keyboard: [[{ text: t(lang, 'digital_btn_main_menu'), callback_data: 'menu:main' }]] }
     );
     return;
   }
@@ -59,19 +60,17 @@ export async function runDigitalMenuAction({ chatId, userId, messageId = null })
   for (let i = 0; i < DIGITAL_CATEGORIES.length; i += 2) {
     rows.push(
       DIGITAL_CATEGORIES.slice(i, i + 2).map((c) => ({
-        text: isFa ? c.labelFa : c.labelEn,
+        text: localLabel(lang, c.labelFa, c.labelEn),
         callback_data: `dig:cat:${c.id}:0`,
       }))
     );
   }
   rows.push([
-    { text: isFa ? '📦 اکانت‌های من' : '📦 My Digital Accounts', callback_data: 'dig:orders' },
-    { text: isFa ? '🏠 منوی اصلی' : '🏠 Main Menu', callback_data: 'menu:main' },
+    { text: t(lang, 'digital_btn_my_accounts'), callback_data: 'dig:orders' },
+    { text: t(lang, 'digital_btn_main_menu'), callback_data: 'menu:main' },
   ]);
 
-  const text = isFa
-    ? '💻 <b>حساب‌های دیجیتال</b>\n\nچت‌جی‌پی‌تی پلاس، کلود، VPN، کپ‌کات، کانوا پرو، آفیس ۳۶۵ و بیش از ۶۰ اکانت اورجینال با تحویل آنی.\nدسته‌بندی مورد نظر را انتخاب کنید:'
-    : '💻 <b>Digital Accounts</b>\n\nChatGPT Plus, Claude API, VPNs, CapCut Pro, Canva Pro, Office 365 & 60+ accounts with instant delivery.\nChoose a category:';
+  const text = t(lang, 'digital_menu_intro');
 
   await sendOrEdit(chatId, messageId, text, { inline_keyboard: rows });
 }
@@ -84,13 +83,12 @@ export async function runDigitalCategoryAction({ chatId, userId, category = 'all
     getProdSellerApiKey(),
     getDigitalMarkupPercent(),
   ]);
-  const isFa = lang === 'fa';
   if (!apiKey) return await runDigitalMenuAction({ chatId, userId, messageId });
 
   const res = await createProdSellerClient(apiKey).listProducts(false);
   if (!res.ok) {
-    await sendOrEdit(chatId, messageId, `❌ ${escapeHtml(res.error || 'Failed to load products')}`, {
-      inline_keyboard: [[{ text: isFa ? '⬅️ بازگشت' : '⬅️ Back', callback_data: 'dig:menu' }]],
+    await sendOrEdit(chatId, messageId, `❌ ${escapeHtml(res.error || t(lang, 'digital_load_failed'))}`, {
+      inline_keyboard: [[{ text: t(lang, 'digital_btn_back'), callback_data: 'dig:menu' }]],
     });
     return;
   }
@@ -117,18 +115,16 @@ export async function runDigitalCategoryAction({ chatId, userId, category = 'all
 
   if (totalPages > 1) {
     const nav = [];
-    if (safePage > 0) nav.push({ text: isFa ? '◀️ قبلی' : '◀️ Prev', callback_data: `dig:cat:${category}:${safePage - 1}` });
+    if (safePage > 0) nav.push({ text: t(lang, 'digital_btn_prev'), callback_data: `dig:cat:${category}:${safePage - 1}` });
     nav.push({ text: `${safePage + 1}/${totalPages}`, callback_data: 'noop' });
-    if (safePage < totalPages - 1) nav.push({ text: isFa ? 'بعدی ▶️' : 'Next ▶️', callback_data: `dig:cat:${category}:${safePage + 1}` });
+    if (safePage < totalPages - 1) nav.push({ text: t(lang, 'digital_btn_next'), callback_data: `dig:cat:${category}:${safePage + 1}` });
     rows.push(nav);
   }
-  rows.push([{ text: isFa ? '⬅️ دسته‌بندی‌ها' : '⬅️ Categories', callback_data: 'dig:menu' }]);
+  rows.push([{ text: t(lang, 'digital_btn_categories'), callback_data: 'dig:menu' }]);
 
   const catObj = DIGITAL_CATEGORIES.find((c) => c.id === category);
-  const catLabel = catObj ? (isFa ? catObj.labelFa : catObj.labelEn) : category;
-  const header = isFa
-    ? `💻 <b>حساب‌های دیجیتال — ${escapeHtml(catLabel)}</b> (${items.length})\n⚡ تحویل آنی  |  📧 فعال‌سازی روی ایمیل`
-    : `💻 <b>Digital Accounts — ${escapeHtml(catLabel)}</b> (${items.length})\n⚡ Instant Key  |  📧 Email Activation`;
+  const catLabel = catObj ? localLabel(lang, catObj.labelFa, catObj.labelEn) : category;
+  const header = t(lang, 'digital_category_header', { category: escapeHtml(catLabel), count: items.length });
 
   await sendOrEdit(chatId, messageId, header, { inline_keyboard: rows });
 }
@@ -143,14 +139,13 @@ export async function runDigitalProductDetailAction({ chatId, userId, productId,
     getPointsPerUsd(),
     getWallet(userId),
   ]);
-  const isFa = lang === 'fa';
   if (!apiKey) return await runDigitalMenuAction({ chatId, userId, messageId });
 
   const res = await createProdSellerClient(apiKey).listProducts(false);
   const p = res.ok ? res.products.find((x) => x.id === productId) : null;
   if (!p) {
-    await sendOrEdit(chatId, messageId, isFa ? '❌ محصول یافت نشد.' : '❌ Product not found.', {
-      inline_keyboard: [[{ text: isFa ? '⬅️ بازگشت' : '⬅️ Back', callback_data: `dig:cat:${category}:${page}` }]],
+    await sendOrEdit(chatId, messageId, t(lang, 'digital_not_found'), {
+      inline_keyboard: [[{ text: t(lang, 'digital_btn_back'), callback_data: `dig:cat:${category}:${page}` }]],
     });
     return;
   }
@@ -162,33 +157,26 @@ export async function runDigitalProductDetailAction({ chatId, userId, productId,
 
   const desc = p.description ? `\n\n${escapeHtml(p.description.slice(0, 600))}` : '';
   const deliveryLine = p.requiresEmailActivation
-    ? isFa
-      ? '📧 <b>تحویل:</b> فعال‌سازی مستقیم روی ایمیل شما'
-      : '📧 <b>Delivery:</b> Direct activation on your email'
-    : isFa
-      ? '⚡ <b>تحویل:</b> آنی (اطلاعات اکانت بلافاصله ارسال می‌شود)'
-      : '⚡ <b>Delivery:</b> Instant key/account delivery';
+    ? t(lang, 'digital_delivery_email')
+    : t(lang, 'digital_delivery_instant');
 
   const text = [
     `💻 <b>${escapeHtml(p.name)}</b>`,
+    '',
     deliveryLine,
-    isFa
-      ? `💰 <b>قیمت:</b> ${priceStr}  |  🎁 <b>${reqPts} امتیاز</b>`
-      : `💰 <b>Price:</b> ${priceStr}  |  🎁 <b>${reqPts} pts</b>`,
-    isFa
-      ? `👛 موجودی شما: ${balStr} · ${wallet.pointsBalance} امتیاز`
-      : `👛 Your balance: ${balStr} · ${wallet.pointsBalance} pts`,
+    t(lang, 'digital_price_line', { price: escapeHtml(priceStr), pts: reqPts }),
+    t(lang, 'digital_balance_line', { bal: escapeHtml(balStr), pts: wallet.pointsBalance }),
     desc,
   ].join('\n');
 
   const rows = [
     [
-      { text: isFa ? `💳 خرید از کیف پول (${priceStr})` : `💳 Buy Wallet (${priceStr})`, callback_data: `dig:buy:${p.id}:wallet` },
+      { text: t(lang, 'digital_btn_buy_wallet', { price: priceStr }), callback_data: `dig:buy:${p.id}:wallet` },
     ],
     [
-      { text: isFa ? `🎁 خرید با امتیاز (${reqPts})` : `🎁 Buy Points (${reqPts} pts)`, callback_data: `dig:buy:${p.id}:points` },
+      { text: t(lang, 'digital_btn_buy_points', { pts: reqPts }), callback_data: `dig:buy:${p.id}:points` },
     ],
-    [{ text: isFa ? '⬅️ بازگشت' : '⬅️ Back', callback_data: `dig:cat:${category}:${page}` }],
+    [{ text: t(lang, 'digital_btn_back'), callback_data: `dig:cat:${category}:${page}` }],
   ];
 
   await sendOrEdit(chatId, messageId, text, { inline_keyboard: rows });
@@ -201,14 +189,13 @@ async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentM
     getDigitalMarkupPercent(),
     getPointsPerUsd(),
   ]);
-  const isFa = lang === 'fa';
   if (!apiKey) return;
 
   const client = createProdSellerClient(apiKey);
   const catalog = await client.listProducts(false);
   const p = catalog.ok ? catalog.products.find((x) => x.id === productId) : null;
   if (!p || !p.inStock) {
-    await sendOrEdit(chatId, messageId, isFa ? '❌ این محصول در حال حاضر ناموجود است.' : '❌ Product is currently out of stock.');
+    await sendOrEdit(chatId, messageId, t(lang, 'digital_out_of_stock'));
     return;
   }
 
@@ -220,10 +207,8 @@ async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentM
     await sendOrEdit(
       chatId,
       messageId,
-      isFa
-        ? `📧 <b>فعال‌سازی روی ایمیل</b>\n\nلطفاً آدرس ایمیل خود را برای <b>${escapeHtml(p.name)}</b> ارسال کنید:${prompt}`
-        : `📧 <b>Email Activation</b>\n\nReply with your email address for <b>${escapeHtml(p.name)}</b>:${prompt}`,
-      { inline_keyboard: [[{ text: isFa ? '❌ لغو' : '❌ Cancel', callback_data: 'dig:menu' }]] }
+      `${t(lang, 'digital_email_prompt', { name: escapeHtml(p.name) })}${prompt}`,
+      { inline_keyboard: [[{ text: t(lang, 'digital_btn_cancel'), callback_data: 'dig:menu' }]] }
     );
     return;
   }
@@ -240,8 +225,8 @@ async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentM
       await sendOrEdit(
         chatId,
         messageId,
-        isFa ? '❌ امتیاز دعوت کافی نیست.' : '❌ Insufficient referral points.',
-        { inline_keyboard: [[{ text: isFa ? '🎁 کسب امتیاز' : '🎁 Earn Points', callback_data: 'menu:referral' }]] }
+        t(lang, 'digital_no_points'),
+        { inline_keyboard: [[{ text: t(lang, 'digital_btn_earn_points'), callback_data: 'menu:referral' }]] }
       );
       return;
     }
@@ -251,8 +236,8 @@ async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentM
       await sendOrEdit(
         chatId,
         messageId,
-        isFa ? '❌ موجودی کیف پول کافی نیست.' : '❌ Insufficient wallet balance.',
-        { inline_keyboard: [[{ text: isFa ? '➕ شارژ کیف پول' : '➕ Top Up Wallet', callback_data: 'menu:topup' }]] }
+        t(lang, 'digital_no_balance'),
+        { inline_keyboard: [[{ text: t(lang, 'digital_btn_topup'), callback_data: 'menu:topup' }]] }
       );
       return;
     }
@@ -285,7 +270,7 @@ async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentM
       await sendOrEdit(
         chatId,
         messageId,
-        `❌ ${escapeHtml(orderRes.error || 'Order failed')} (${isFa ? 'بازپرداخت خودکار انجام شد' : 'Auto-refunded'})`
+        `❌ ${escapeHtml(orderRes.error || t(lang, 'digital_order_failed'))}\n\n${t(lang, 'digital_auto_refunded')}`
       );
       return;
     }
@@ -314,25 +299,27 @@ async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentM
     });
 
     const keyBlock = orderRes.deliveredKeys.length
-      ? `\n\n🔑 <b>${isFa ? 'اطلاعات اکانت:' : 'Credentials:'}</b>\n<code>${escapeHtml(orderRes.deliveredKeys.join('\n'))}</code>`
-      : isFa
-        ? '\n\n⏳ فعال‌سازی روی ایمیل شما در حال انجام است. با دکمه زیر وضعیت را بررسی کنید.'
-        : '\n\n⏳ Email activation is in progress. Tap below to check delivery.';
+      ? `\n\n${t(lang, 'digital_credentials_hdr')}\n<code>${escapeHtml(orderRes.deliveredKeys.join('\n'))}</code>`
+      : `\n\n${t(lang, 'digital_email_pending')}`;
 
     const instrBlock = orderRes.activationInstructions.length
-      ? `\n\n📌 ${escapeHtml(orderRes.activationInstructions.join('\n'))}`
+      ? `\n\n<blockquote>📌 ${escapeHtml(orderRes.activationInstructions.join('\n'))}</blockquote>`
       : '';
 
     const kb = [];
     if (orderRes.status !== 'delivered') {
-      kb.push([{ text: isFa ? '🔄 بررسی تحویل' : '🔄 Check Delivery', callback_data: `dig:chk:${orderRes.orderId}` }]);
+      kb.push([{ text: t(lang, 'digital_btn_check'), callback_data: `dig:chk:${orderRes.orderId}` }]);
     }
-    kb.push([{ text: isFa ? '📦 اکانت‌های من' : '📦 My Accounts', callback_data: 'dig:orders' }]);
+    kb.push([{ text: t(lang, 'digital_btn_my_accounts'), callback_data: 'dig:orders' }]);
 
     await sendOrEdit(
       chatId,
       messageId,
-      `✅ <b>${escapeHtml(p.name)}</b>\nID: <code>${escapeHtml(orderRes.orderId)}</code> · ${escapeHtml(orderRes.status)}${keyBlock}${instrBlock}`,
+      `${t(lang, 'digital_order_done', {
+        name: escapeHtml(p.name),
+        id: escapeHtml(orderRes.orderId),
+        status: escapeHtml(orderRes.status),
+      })}${keyBlock}${instrBlock}`,
       { inline_keyboard: kb }
     );
   } catch (err) {
@@ -351,7 +338,7 @@ async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentM
     console.warn('Digital createOrder network error', { userId, productId: p.id, error: err && err.message });
     await refund('network');
     try {
-      await sendOrEdit(chatId, messageId, isFa ? '❌ خطای شبکه؛ مبلغ بازگشت داده شد.' : '❌ Network error; refunded automatically.');
+      await sendOrEdit(chatId, messageId, t(lang, 'digital_network_refund'));
     } catch (sendErr) {
       console.warn('Digital refund notice could not be delivered:', sendErr && sendErr.message);
     }
@@ -360,24 +347,23 @@ async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentM
 
 export async function runDigitalOrdersListAction({ chatId, userId, messageId = null }) {
   const [lang, list] = await Promise.all([getUserLang(userId), getRecentDigitalOrders(userId, 8)]);
-  const isFa = lang === 'fa';
 
   if (list.length === 0) {
     await sendOrEdit(
       chatId,
       messageId,
-      isFa ? '📦 هنوز حساب دیجیتالی خریداری نکرده‌اید.' : '📦 You have no Digital Account orders yet.',
+      t(lang, 'digital_orders_empty'),
       {
         inline_keyboard: [
-          [{ text: isFa ? '💻 خرید حساب دیجیتال' : '💻 Browse Digital Accounts', callback_data: 'dig:menu' }],
-          [{ text: isFa ? '🏠 منوی اصلی' : '🏠 Main Menu', callback_data: 'menu:main' }],
+          [{ text: t(lang, 'digital_btn_browse'), callback_data: 'dig:menu' }],
+          [{ text: t(lang, 'digital_btn_main_menu'), callback_data: 'menu:main' }],
         ],
       }
     );
     return;
   }
 
-  const lines = [isFa ? '📦 <b>اکانت‌های دیجیتال من</b>\n' : '📦 <b>My Digital Accounts</b>\n'];
+  const lines = [t(lang, 'digital_orders_title')];
   const kb = [];
   for (const o of list) {
     lines.push(`• <b>${escapeHtml(o.productName)}</b> — <i>${escapeHtml(o.status)}</i>`);
@@ -388,8 +374,8 @@ export async function runDigitalOrdersListAction({ chatId, userId, messageId = n
     }
   }
   kb.push([
-    { text: isFa ? '💻 فروشگاه' : '💻 Store', callback_data: 'dig:menu' },
-    { text: isFa ? '🏠 منوی اصلی' : '🏠 Main Menu', callback_data: 'menu:main' },
+    { text: t(lang, 'digital_btn_store'), callback_data: 'dig:menu' },
+    { text: t(lang, 'digital_btn_main_menu'), callback_data: 'menu:main' },
   ]);
 
   await sendOrEdit(chatId, messageId, lines.join('\n'), { inline_keyboard: kb });
@@ -401,12 +387,11 @@ export async function runCheckDigitalOrderAction({ chatId, userId, providerOrder
     getProdSellerApiKey(),
     getDigitalOrderByProviderId(providerOrderId),
   ]);
-  const isFa = lang === 'fa';
   if (!order || order.userId !== userId || !apiKey) return;
 
   const res = await createProdSellerClient(apiKey).getOrder(providerOrderId);
   if (!res.ok) {
-    await sendOrEdit(chatId, messageId, `❌ ${escapeHtml(res.error || 'Could not check status')}`);
+    await sendOrEdit(chatId, messageId, `❌ ${escapeHtml(res.error || t(lang, 'digital_check_failed'))}`);
     return;
   }
   await updateDigitalOrder(providerOrderId, {
@@ -421,8 +406,8 @@ export async function runCheckDigitalOrderAction({ chatId, userId, providerOrder
       await sendHtml(
         chatId,
         refund.refundedPoints > 0
-          ? `♻️ ${isFa ? 'بازگشت خودکار' : 'Auto-refunded'}: <code>+${refund.refundedPoints.toLocaleString()} ${isFa ? 'امتیاز' : 'pts'}</code>`
-          : `♻️ ${isFa ? 'بازگشت خودکار' : 'Auto-refunded'}: <code>+$${(refund.refundedCents / 100).toFixed(2)}</code>`
+          ? t(lang, 'digital_refund_pts', { pts: refund.refundedPoints.toLocaleString() })
+          : t(lang, 'digital_refund_usd', { amount: (refund.refundedCents / 100).toFixed(2) })
       );
     } catch (err) {
       console.warn('Could not deliver digital refund notice:', err && err.message);
@@ -442,9 +427,7 @@ export async function runDigitalBuyAction(args) {
       try {
         await sendHtml(
           args.chatId,
-          args.lang === 'fa'
-            ? '⏳ یک خرید دیگر در حال انجام است. لطفاً چند لحظه صبر کنید.'
-            : '⏳ Another purchase is already in progress. Please wait a moment.'
+          t(args.lang, 'digital_busy')
         );
       } catch {
         // ignore

@@ -68,10 +68,7 @@ const POPULAR_SERVICE_RANK = new Map(POPULAR_SERVICE_CODES.map((code, idx) => [c
 async function getClientOrWarn(chatId, editMessageId, lang = 'en') {
   const { apiKey, baseUrl } = await getApiConfig();
   if (!apiKey) {
-    const msg =
-      lang === 'fa'
-        ? '<b>درگاه متصل نیست</b>\nدستور <code>/setkey YOUR_API_KEY</code> را ارسال کنید.'
-        : '<b>Gateway not configured</b>\nSend <code>/setkey YOUR_API_KEY</code> to connect.';
+    const msg = t(lang, 'act_gateway_missing');
     if (editMessageId) {
       await editHtml(chatId, editMessageId, msg, buildMainMenuKeyboard(false, null, lang));
     } else {
@@ -126,10 +123,7 @@ export async function runWalletAction(chatId, userId, editMessageId = null, lang
 
 export async function runReferralAction(chatId, userId, editMessageId = null, lang = 'en') {
   const ref = await getReferralSummary(userId);
-  const shareText =
-    lang === 'fa'
-      ? 'شماره مجازی و سرویس‌های دیجیتال آنی در یک‌تپ (YekTap)'
-      : 'Instant virtual numbers & digital services on YekTap';
+  const shareText = t(lang, 'act_share_text');
   const shareUrl = ref.inviteLink
     ? `https://t.me/share/url?url=${encodeURIComponent(ref.inviteLink)}&text=${encodeURIComponent(shareText)}`
     : null;
@@ -148,7 +142,7 @@ export async function runReferralAction(chatId, userId, editMessageId = null, la
       '</blockquote>',
     '',
     t(lang, 'ref_link_label'),
-    ref.inviteLink ? `<code>${escapeHtml(ref.inviteLink)}</code>` : '<i>Unavailable</i>',
+    ref.inviteLink ? `<code>${escapeHtml(ref.inviteLink)}</code>` : t(lang, 'act_link_unavailable'),
   ];
 
   const rows = [];
@@ -208,7 +202,8 @@ export async function runSendStarsInvoiceAction(
   userId,
   amountUsd,
   targetService = null,
-  targetCountry = null
+  targetCountry = null,
+  lang = 'en'
 ) {
   const usd = Number(amountUsd);
   if (!Number.isFinite(usd) || usd <= 0) return;
@@ -226,12 +221,12 @@ export async function runSendStarsInvoiceAction(
     chat_id: chatId,
     title:
       targetService && targetCountry
-        ? `YekTap Number (${targetService.toUpperCase()} · $${usd.toFixed(2)})`
-        : `YekTap Wallet Top-Up ($${usd.toFixed(2)})`,
+        ? t(lang, 'pay_invoice_title_number', { svc: targetService.toUpperCase(), amt: `$${usd.toFixed(2)}` })
+        : t(lang, 'pay_invoice_title_topup', { amt: `$${usd.toFixed(2)}` }),
     description:
       targetService && targetCountry
-        ? `Instant payment of $${usd.toFixed(2)} USD to activate your virtual number automatically.`
-        : `Instant credit of $${usd.toFixed(2)} USD to your YekTap wallet.`,
+        ? t(lang, 'pay_invoice_desc_number', { amt: `$${usd.toFixed(2)} USD` })
+        : t(lang, 'pay_invoice_desc_topup', { amt: `$${usd.toFixed(2)} USD` }),
     payload,
     provider_token: '',
     currency: 'XTR',
@@ -272,58 +267,35 @@ export async function runPlatformStatsAction(
   const stats = await getPlatformStats();
   const markup = await getMarkupPercent();
 
-  const text =
-    lang === 'fa'
-      ? [
-          '<b>آمار فروش یک‌تپ</b>',
-          '',
-          '<blockquote>' +
-            [
-              `کاربران دارای کیف پول: <code>${stats.userCount}</code>`,
-              `مجموع موجودی دلاری: <code>${escapeHtml(centsToUsdString(stats.totalUserBalancesCents))}</code>`,
-              `مجموع واریزی‌ها: <code>${escapeHtml(centsToUsdString(stats.totalDepositedCents))}</code>`,
-              '',
-              `مجموع امتیاز کاربران: <code>${stats.totalPointsBalance.toLocaleString()} امتیاز</code>`,
-              `کل امتیاز کسب‌شده / خرج‌شده: <code>${stats.totalPointsEarned.toLocaleString()}</code> / <code>${stats.totalPointsSpent.toLocaleString()}</code>`,
-              `کل دعوت‌ها: <code>${stats.totalReferrals.toLocaleString()}</code>`,
-              '',
-              `کل سفارش‌ها: <code>${stats.totalOrders}</code> (${stats.activeOrders} فعال · ${stats.pointsOrders} امتیازی)`,
-              `درآمد ناخالص: <code>${escapeHtml(centsToUsdString(stats.totalRevenueCents))}</code>`,
-              `هزینه درگاه: <code>${escapeHtml(centsToUsdString(stats.totalWholesaleCents))}</code>`,
-              `سود خالص (+${markup}%): <code>${escapeHtml(centsToUsdString(stats.totalCommissionCents))}</code>`,
-            ].join('\n') +
-            '</blockquote>',
-        ].join('\n')
-      : [
-          '<b>YekTap Sales &amp; Profit</b>',
-          '',
-          '<blockquote>' +
-            [
-              `Users: <code>${stats.userCount}</code>`,
-              `User USD Balances: <code>${escapeHtml(centsToUsdString(stats.totalUserBalancesCents))}</code>`,
-              `Total Deposits: <code>${escapeHtml(centsToUsdString(stats.totalDepositedCents))}</code>`,
-              '',
-              `User Points Held: <code>${stats.totalPointsBalance.toLocaleString()} pts</code>`,
-              `Points Earned / Spent: <code>${stats.totalPointsEarned.toLocaleString()}</code> / <code>${stats.totalPointsSpent.toLocaleString()}</code>`,
-              `Total Referrals: <code>${stats.totalReferrals.toLocaleString()}</code>`,
-              '',
-              `Orders: <code>${stats.totalOrders}</code> (${stats.activeOrders} active · ${stats.pointsOrders} points)`,
-              `Gross Revenue: <code>${escapeHtml(centsToUsdString(stats.totalRevenueCents))}</code>`,
-              `Gateway Cost: <code>${escapeHtml(centsToUsdString(stats.totalWholesaleCents))}</code>`,
-              `Net Profit (+${markup}%): <code>${escapeHtml(centsToUsdString(stats.totalCommissionCents))}</code>`,
-            ].join('\n') +
-            '</blockquote>',
-        ].join('\n');
+  const text = [
+    t(lang, 'act_stats_title'),
+    '',
+    '<blockquote>' +
+      t(lang, 'act_stats_body', {
+        users: stats.userCount,
+        balances: escapeHtml(centsToUsdString(stats.totalUserBalancesCents)),
+        deposits: escapeHtml(centsToUsdString(stats.totalDepositedCents)),
+        points: stats.totalPointsBalance.toLocaleString(),
+        earned: stats.totalPointsEarned.toLocaleString(),
+        spent: stats.totalPointsSpent.toLocaleString(),
+        referrals: stats.totalReferrals.toLocaleString(),
+        orders: stats.totalOrders,
+        active: stats.activeOrders,
+        pointsOrders: stats.pointsOrders,
+        revenue: escapeHtml(centsToUsdString(stats.totalRevenueCents)),
+        cost: escapeHtml(centsToUsdString(stats.totalWholesaleCents)),
+        markup,
+        profit: escapeHtml(centsToUsdString(stats.totalCommissionCents)),
+      }) +
+      '</blockquote>',
+  ].join('\n');
 
   const mainKb = buildMainMenuKeyboard(true, balanceCents, lang);
   const kb = {
     inline_keyboard: [
       [
         {
-          text:
-            lang === 'fa'
-              ? `کاربران و کیف پول‌ها (${stats.userCount})`
-              : `Users & Wallets (${stats.userCount})`,
+          text: t(lang, 'act_btn_users', { n: stats.userCount }),
           callback_data: 'act:users:0',
         },
       ],
@@ -344,34 +316,34 @@ export async function runAdminUsersAction(chatId, page = 0, editMessageId = null
     pageSize: 8,
   });
 
-  const isFa = lang === 'fa';
-  const ptsUnit = isFa ? 'امتیاز' : 'pts';
-  const header = isFa
-    ? `<b>کاربران و کیف پول‌ها</b> (${total} کاربر · صفحه ${safePage + 1}/${totalPages})`
-    : `<b>Users &amp; Wallets</b> (${total} users · Page ${safePage + 1}/${totalPages})`;
+  const header = t(lang, 'act_users_header', { total, page: safePage + 1, pages: totalPages });
 
   const lines = [header, ''];
 
   if (!users.length) {
-    lines.push(isFa ? '<i>هنوز کاربری ثبت نشده است.</i>' : '<i>No users found yet.</i>');
+    lines.push(t(lang, 'act_users_empty'));
   } else {
     const startIdx = safePage * 8;
     users.forEach((u, idx) => {
       const rank = startIdx + idx + 1;
       const roleTag =
         u.role === 'owner'
-          ? isFa ? ' · مالک' : ' · Owner'
+          ? t(lang, 'act_users_role_owner')
           : u.role === 'blocked'
-            ? isFa ? ' · مسدود' : ' · Blocked'
+            ? t(lang, 'act_users_role_blocked')
             : '';
       lines.push(
-        `${rank}. <a href="tg://user?id=${u.userId}">User</a> <code>${u.userId}</code>${roleTag}`,
-        isFa
-          ? `   دلار: <code>${escapeHtml(centsToUsdString(u.balanceCents))}</code> · امتیاز: <code>${u.pointsBalance.toLocaleString()} ${ptsUnit}</code>`
-          : `   USD: <code>${escapeHtml(centsToUsdString(u.balanceCents))}</code> · Points: <code>${u.pointsBalance.toLocaleString()} ${ptsUnit}</code>`,
-        isFa
-          ? `   واریز: <code>${escapeHtml(centsToUsdString(u.totalDepositedCents))}</code> · خرید: <code>${escapeHtml(centsToUsdString(u.totalSpentCents))}</code> · سفارش: <code>${u.orderCount}</code> · دعوت: <code>${u.referralCount}</code>`
-          : `   Dep: <code>${escapeHtml(centsToUsdString(u.totalDepositedCents))}</code> · Spent: <code>${escapeHtml(centsToUsdString(u.totalSpentCents))}</code> · Orders: <code>${u.orderCount}</code> · Invites: <code>${u.referralCount}</code>`,
+        `${rank}. <a href="tg://user?id=${u.userId}">${t(lang, 'act_users_link')}</a> <code>${u.userId}</code>${roleTag}`,
+        t(lang, 'act_users_balances', {
+          usd: escapeHtml(centsToUsdString(u.balanceCents)),
+          pts: u.pointsBalance.toLocaleString(),
+        }),
+        t(lang, 'act_users_activity', {
+          dep: escapeHtml(centsToUsdString(u.totalDepositedCents)),
+          spent: escapeHtml(centsToUsdString(u.totalSpentCents)),
+          orders: u.orderCount,
+          invites: u.referralCount,
+        }),
         ''
       );
     });
@@ -421,10 +393,7 @@ export async function runBalanceAction(
       try {
         const smmRes = await createProSmmClient(smmKey).getBalance();
         if (smmRes.ok) {
-          smmLine =
-            lang === 'fa'
-              ? `درگاه ProSMM: <code>$${escapeHtml(smmRes.balance)}</code>`
-              : `ProSMM Gateway: <code>$${escapeHtml(smmRes.balance)}</code>`;
+          smmLine = t(lang, 'act_smm_balance', { bal: escapeHtml(smmRes.balance) });
         } else {
           smmLine = `ProSMM: <code>${escapeHtml(smmRes.error)}</code>`;
         }
@@ -432,20 +401,13 @@ export async function runBalanceAction(
         smmLine = `ProSMM: <code>${escapeHtml(e.message)}</code>`;
       }
     } else {
-      smmLine =
-        lang === 'fa'
-          ? 'درگاه ProSMM: <i>تنظیم نشده (/setsmmkey)</i>'
-          : 'ProSMM Gateway: <i>Not configured (/setsmmkey)</i>';
+      smmLine = t(lang, 'act_smm_not_set');
     }
 
     const nowUtc = new Date().toISOString().slice(11, 19);
     const text = res.ok
-      ? lang === 'fa'
-        ? `<b>موجودی درگاه‌ها</b>\n\n<blockquote>شماره مجازی: <code>$${escapeHtml(res.balance)}</code>\n${smmLine}</blockquote>\n<i>بروزرسانی: ${nowUtc} UTC</i>`
-        : `<b>Gateway Balances</b>\n\n<blockquote>SMS Gateway: <code>$${escapeHtml(res.balance)}</code>\n${smmLine}</blockquote>\n<i>Updated ${nowUtc} UTC</i>`
-      : lang === 'fa'
-        ? `<b>خطا در دریافت موجودی درگاه</b>\n<code>${escapeHtml(res.error || res.raw)}</code>\n${smmLine}`
-        : `<b>Failed to fetch gateway balance</b>\n<code>${escapeHtml(res.error || res.raw)}</code>\n${smmLine}`;
+      ? t(lang, 'act_balance_ok', { bal: escapeHtml(res.balance), smm: smmLine, time: nowUtc })
+      : t(lang, 'act_balance_failed', { err: escapeHtml(res.error || res.raw), smm: smmLine });
 
     if (editMessageId) {
       await editHtml(chatId, editMessageId, text, kb);
@@ -454,10 +416,7 @@ export async function runBalanceAction(
     }
     return res;
   } catch (err) {
-    const text =
-      lang === 'fa'
-        ? `<b>خطای شبکه در دریافت موجودی</b>\n<code>${escapeHtml(err.message)}</code>`
-        : `<b>Network error fetching balance</b>\n<code>${escapeHtml(err.message)}</code>`;
+    const text = t(lang, 'act_balance_net_err', { err: escapeHtml(err.message) });
     if (editMessageId) {
       await editHtml(chatId, editMessageId, text, kb);
     } else {
@@ -475,7 +434,7 @@ export async function runCountryServicesAction({
   serviceQuery = null,
   lang = 'en',
 }) {
-  const client = await getClientOrWarn(chatId, editMessageId);
+  const client = await getClientOrWarn(chatId, editMessageId, lang);
   if (!client) return;
 
   const markupPercent = await getMarkupPercent();
@@ -542,7 +501,7 @@ export async function runCountryServicesAction({
   ];
 
   if (serviceQuery) {
-    lines.push(`🔎 <code>${escapeHtml(serviceQuery)}</code> (${items.length})`);
+    lines.push(t(lang, 'act_filter_line', { q: escapeHtml(serviceQuery), n: items.length }));
   } else if (pricesLoaded) {
     lines.push(t(lang, 'available_services', { n: items.length }));
   }
@@ -570,7 +529,7 @@ export async function runServiceCountriesAction({
   countryQuery = null,
   lang = 'en',
 }) {
-  const client = await getClientOrWarn(chatId, editMessageId);
+  const client = await getClientOrWarn(chatId, editMessageId, lang);
   if (!client) return;
 
   const markupPercent = await getMarkupPercent();
@@ -673,31 +632,17 @@ export async function runServiceCountriesAction({
   const totalStock = displayList.reduce((sum, c) => sum + (c.phones || 0), 0);
   const serviceLabel = escapeHtml(findServiceName(serviceCode));
 
-  const lines = [
-    lang === 'fa' ? '<b>انتخاب کشور</b>' : '<b>Select a Country</b>',
-    `${lang === 'fa' ? 'سرویس' : 'Service'}: <b>${serviceLabel}</b>`,
-  ];
+  const lines = [t(lang, 'act_pick_country_title'), t(lang, 'svc_label', { svc: serviceLabel })];
 
   if (countryQuery) {
-    lines.push(`${lang === 'fa' ? 'فیلتر' : 'Filter'}: <code>${escapeHtml(countryQuery)}</code> (${displayList.length})`);
+    lines.push(t(lang, 'act_filter_line', { q: escapeHtml(countryQuery), n: displayList.length }));
   } else if (pricesLoaded) {
     lines.push(
-      lang === 'fa'
-        ? `موجود: <b>${displayList.length}</b> کشور · ${totalStock.toLocaleString()} شماره`
-        : `Available: <b>${displayList.length}</b> countries · ${totalStock.toLocaleString()} in stock`
+      t(lang, 'act_countries_available', { n: displayList.length, stock: totalStock.toLocaleString() })
     );
   }
 
-  lines.push(
-    '',
-    pageItems.length > 0
-      ? lang === 'fa'
-        ? 'یک کشور را برای ادامه انتخاب کنید:'
-        : 'Select a country below to continue:'
-      : lang === 'fa'
-        ? 'کشور موجودی یافت نشد.'
-        : 'No matching countries found.'
-  );
+  lines.push('', pageItems.length > 0 ? t(lang, 'act_pick_country_hint') : t(lang, 'act_no_countries'));
 
   const kb = buildCountryPriceKeyboard(serviceCode, pageItems, safePage, totalPages, lang);
   const text = lines.join('\n');
@@ -726,11 +671,11 @@ export async function runPricesAction(chatId, serviceCode, countryId, editMessag
 
     if (!res.ok || !live) {
       const msg = [
-        '⚠️ <b>Pricing Unavailable</b>',
+        t(lang, 'act_price_unavailable_title'),
         '',
-        `📦 <b>Service:</b> ${escapeHtml(findServiceName(serviceCode))}`,
-        `🌍 <b>Country:</b> ${escapeHtml(findCountryName(countryId))}`,
-        `❌ <b>Reason:</b> ${escapeHtml(res.error || 'No live stock found for this pair.')}`,
+        t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
+        t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+        t(lang, 'act_reason_line', { reason: escapeHtml(res.error || t(lang, 'act_no_stock')) }),
       ].join('\n');
       await sendHtml(chatId, msg, buildMainMenuKeyboard(false, null, lang));
       return;
@@ -738,25 +683,29 @@ export async function runPricesAction(chatId, serviceCode, countryId, editMessag
 
     const retailPrice = applyMarkup(live.basePrice, markupPercent);
     const text = [
-      '💵 <b>Live Number Availability & Price</b>',
+      t(lang, 'act_price_title'),
       '',
-      `📦 <b>Service:</b> ${escapeHtml(findServiceName(serviceCode))}`,
-      `🌍 <b>Country:</b> ${escapeHtml(findCountryName(countryId))}`,
-      `💳 <b>Price:</b> <code>${escapeHtml(formatPrice(retailPrice))}</code>`,
-      `📱 <b>Available Numbers:</b> <code>${escapeHtml(live.phones)}</code>`,
+      '<blockquote>' +
+        [
+          t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
+          t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+          t(lang, 'price_label', { price: escapeHtml(formatPrice(retailPrice)) }),
+          t(lang, 'act_stock_line', { n: escapeHtml(live.phones) }),
+        ].join('\n') +
+        '</blockquote>',
     ].join('\n');
 
     const kb = {
       inline_keyboard: [
         [
           {
-            text: `📱 Buy Now — ${formatPrice(retailPrice)}`,
+            text: t(lang, 'act_btn_buy_now', { price: formatPrice(retailPrice) }),
             callback_data: `buy:${serviceCode}:${countryId}`,
           },
         ],
         [
-          { text: '🌍 All Countries for Service', callback_data: `svc:${serviceCode}` },
-          { text: '🏠 Main Menu', callback_data: 'menu:main' },
+          { text: t(lang, 'act_btn_all_countries'), callback_data: `svc:${serviceCode}` },
+          { text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' },
         ],
       ],
     };
@@ -769,8 +718,8 @@ export async function runPricesAction(chatId, serviceCode, countryId, editMessag
   } catch (err) {
     await sendHtml(
       chatId,
-      `⚠️ <b>Network error fetching prices</b>\n<code>${escapeHtml(err.message)}</code>`,
-      buildMainMenuKeyboard()
+      t(lang, 'act_prices_net_err', { err: escapeHtml(err.message) }),
+      buildMainMenuKeyboard(false, null, lang)
     );
   }
 }
@@ -802,10 +751,12 @@ async function runBuyNumberActionUnlocked({
 
   if (!live || !Number.isFinite(live.basePrice)) {
     const msg = [
-      lang === 'fa' ? '<b>شماره در حال حاضر موجود نیست</b>' : '<b>Number Currently Unavailable</b>',
+      t(lang, 'act_unavailable_title'),
       '',
       t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
       t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
+      '',
+      t(lang, 'act_unavailable_hint'),
     ].join('\n');
     const kb = {
       inline_keyboard: [
@@ -832,10 +783,10 @@ async function runBuyNumberActionUnlocked({
     const maxRetailCents = usdToCents(maxPrice);
     if (maxRetailCents > 0 && retailCents > maxRetailCents) {
       const msg = [
-        '<b>Price Exceeds Your Max Price</b>',
+        t(lang, 'act_max_price_title'),
         '',
-        `Current Price: <code>${escapeHtml(centsToUsdString(retailCents))}</code>`,
-        `Your Max Price: <code>${escapeHtml(centsToUsdString(maxRetailCents))}</code>`,
+        t(lang, 'act_max_price_current', { price: escapeHtml(centsToUsdString(retailCents)) }),
+        t(lang, 'act_max_price_yours', { price: escapeHtml(centsToUsdString(maxRetailCents)) }),
       ].join('\n');
       await sendHtml(chatId, msg, buildMainMenuKeyboard(false, null, lang));
       return;
@@ -858,15 +809,21 @@ async function runBuyNumberActionUnlocked({
     if (!debit.ok) {
       const currentPts = debit.wallet ? Number(debit.wallet.pointsBalance || 0) : 0;
       const neededPts = Math.max(0, requiredPoints - currentPts);
-      const ptsUnit = lang === 'fa' ? 'امتیاز' : 'pts';
       const msg = [
-        lang === 'fa' ? '<b>امتیاز کافی نیست</b>' : '<b>Insufficient Points</b>',
+        t(lang, 'act_points_low_title'),
         '',
         t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
         t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
-        `${lang === 'fa' ? 'امتیاز مورد نیاز' : 'Required'}: <code>${requiredPoints.toLocaleString()} ${ptsUnit}</code>`,
-        `${lang === 'fa' ? 'امتیاز شما' : 'Your Points'}: <code>${currentPts.toLocaleString()} ${ptsUnit}</code>`,
-        `${lang === 'fa' ? 'کسری' : 'Needed'}: <code>${neededPts.toLocaleString()} ${ptsUnit}</code>`,
+        '',
+        '<blockquote>' +
+          [
+            t(lang, 'act_points_required', { pts: requiredPoints.toLocaleString() }),
+            t(lang, 'act_points_yours', { pts: currentPts.toLocaleString() }),
+            t(lang, 'act_points_needed', { pts: neededPts.toLocaleString() }),
+          ].join('\n') +
+          '</blockquote>',
+        '',
+        t(lang, 'act_points_hint'),
       ].join('\n');
 
       const kb = {
@@ -898,9 +855,14 @@ async function runBuyNumberActionUnlocked({
         '',
         t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
         t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
-        t(lang, 'price_label', { price: escapeHtml(centsToUsdString(retailCents)) }),
-        t(lang, 'your_bal_label', { bal: escapeHtml(centsToUsdString(currentCents)) }),
-        t(lang, 'needed_label', { need: escapeHtml(centsToUsdString(neededCents)) }),
+        '',
+        '<blockquote>' +
+          [
+            t(lang, 'price_label', { price: escapeHtml(centsToUsdString(retailCents)) }),
+            t(lang, 'your_bal_label', { bal: escapeHtml(centsToUsdString(currentCents)) }),
+            t(lang, 'needed_label', { need: escapeHtml(centsToUsdString(neededCents)) }),
+          ].join('\n') +
+          '</blockquote>',
         '',
         t(lang, 'topup_prompt'),
       ].join('\n');
@@ -949,13 +911,14 @@ async function runBuyNumberActionUnlocked({
     await refundOnFailure('network error');
 
     const refundNote = isPoints
-      ? `<code>${requiredPoints.toLocaleString()} pts</code> returned to your points balance.`
-      : `<code>${escapeHtml(centsToUsdString(retailCents))}</code> returned to your wallet.`;
+      ? t(lang, 'act_refund_points', { pts: requiredPoints.toLocaleString() })
+      : t(lang, 'act_refund_wallet', { amt: escapeHtml(centsToUsdString(retailCents)) });
 
     const errText = [
-      '<b>Network Error Activating Number</b>',
-      'The number provider could not be reached.',
-      `Refunded: ${refundNote}`,
+      t(lang, 'act_net_err_title'),
+      t(lang, 'act_net_err_desc'),
+      '',
+      refundNote,
     ].join('\n');
 
     try {
@@ -1045,16 +1008,17 @@ async function runBuyNumberActionUnlocked({
     await refundOnFailure('unavailable');
 
     const refundNote = isPoints
-      ? `<code>${requiredPoints.toLocaleString()} pts</code> returned to your points balance.`
-      : `<code>${escapeHtml(centsToUsdString(retailCents))}</code> returned to your wallet.`;
+      ? t(lang, 'act_refund_points', { pts: requiredPoints.toLocaleString() })
+      : t(lang, 'act_refund_wallet', { amt: escapeHtml(centsToUsdString(retailCents)) });
 
     const errText = [
-      '<b>Could Not Activate Number</b>',
+      t(lang, 'act_buy_failed_title'),
       '',
       t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
       t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
-      `Reason: <code>${escapeHtml(res.error || 'Provider error')}</code>`,
-      `Refunded: ${refundNote}`,
+      t(lang, 'act_reason_line', { reason: escapeHtml(res.error || t(lang, 'act_provider_error')) }),
+      '',
+      refundNote,
     ].join('\n');
 
     const kb = {
@@ -1090,7 +1054,7 @@ export async function runCheckStatusAction(
 ) {
   const orderRow = await getOrderByActivationId(activationId);
   if (!orderRow || (Number(orderRow.userId) !== Number(userId) && !isOwner)) {
-    const msg = '<b>Order not found</b>\nYou can only view and manage your own virtual numbers.';
+    const msg = t(lang, 'act_order_not_found');
     if (editMessageId) {
       await editHtml(chatId, editMessageId, msg, buildMainMenuKeyboard(isOwner, null, lang));
     } else {
@@ -1121,9 +1085,9 @@ export async function runCheckStatusAction(
       : { refundedCents: 0, refundedPoints: 0 };
     let text = formatOrderStatusText(activationId, res, orderRow, lang);
     if (refund.refundedCents > 0) {
-      text += `\n\n♻️ ${lang === 'fa' ? 'بازپرداخت' : 'Refunded'}: <code>+${escapeHtml(centsToUsdString(refund.refundedCents))}</code>`;
+      text += `\n\n${t(lang, 'act_auto_refund_cents', { amt: escapeHtml(centsToUsdString(refund.refundedCents)) })}`;
     } else if (refund.refundedPoints > 0) {
-      text += `\n\n♻️ ${lang === 'fa' ? 'بازپرداخت' : 'Refunded'}: <code>+${refund.refundedPoints.toLocaleString()} ${lang === 'fa' ? 'امتیاز' : 'pts'}</code>`;
+      text += `\n\n${t(lang, 'act_auto_refund_points', { pts: refund.refundedPoints.toLocaleString() })}`;
     }
     const kb = buildActivationControlKeyboard(
       activationId,
@@ -1142,7 +1106,7 @@ export async function runCheckStatusAction(
     }
     return res;
   } catch (err) {
-    const text = `<b>Error checking activation status</b>\n<code>${escapeHtml(err.message)}</code>`;
+    const text = t(lang, 'act_check_error', { err: escapeHtml(err.message) });
     if (editMessageId) {
       await editHtml(chatId, editMessageId, text, buildMainMenuKeyboard(isOwner, null, lang));
     } else {
@@ -1163,7 +1127,7 @@ export async function runSetStatusAction(
 ) {
   const orderRow = await getOrderByActivationId(activationId);
   if (!orderRow || (Number(orderRow.userId) !== Number(userId) && !isOwner)) {
-    const msg = '⛔ <b>Order not found</b>\nYou can only manage your own virtual numbers.';
+    const msg = t(lang, 'act_order_not_found');
     if (editMessageId) {
       await editHtml(chatId, editMessageId, msg, buildMainMenuKeyboard(isOwner, null, lang));
     } else {
@@ -1176,9 +1140,7 @@ export async function runSetStatusAction(
   const codeReceived =
     Boolean(orderRow.smsCode) || orderRow.status === 'OK' || orderRow.status === 'COMPLETE';
   if (statusNum === ActivationSetStatus.CANCEL && codeReceived) {
-    const msg = lang === 'fa'
-      ? '⛔ <b>کد پیامک قبلاً دریافت شده است</b>\nاین فعال‌سازی قابل لغو و بازپرداخت نیست.'
-      : '⛔ <b>SMS code already received</b>\nThis activation can no longer be cancelled for a refund.';
+    const msg = t(lang, 'act_code_already_received');
     if (editMessageId) {
       await editHtml(chatId, editMessageId, msg, buildMainMenuKeyboard(isOwner, null, lang));
     } else {
@@ -1187,7 +1149,7 @@ export async function runSetStatusAction(
     return { ok: false, error: 'Code already received.' };
   }
 
-  const client = await getClientOrWarn(chatId, editMessageId);
+  const client = await getClientOrWarn(chatId, editMessageId, lang);
   if (!client) return null;
 
   try {
@@ -1230,9 +1192,10 @@ export async function runSetStatusAction(
 
       const text = [
         heading,
+        '',
         t(lang, 'phone_label', { phone: escapeHtml(orderRow.phoneNumber.replace(/^\+/, '')) }),
         t(lang, 'act_id_label', { id: escapeHtml(activationId) }),
-        ...(refundLine ? [refundLine] : []),
+        ...(refundLine ? ['', refundLine] : []),
       ].join('\n');
 
       const kb =
@@ -1253,7 +1216,10 @@ export async function runSetStatusAction(
     } else if (!editMessageId) {
       await sendHtml(
         chatId,
-        `⚠️ <b>Could not update activation</b>\n🆔 ID: <code>${escapeHtml(activationId)}</code>\n❌ Reason: <code>${escapeHtml(res.error || "Provider error")}</code>`
+        t(lang, 'act_set_failed', {
+          id: escapeHtml(activationId),
+          reason: escapeHtml(res.error || t(lang, 'act_provider_error')),
+        })
       );
     }
 
@@ -1262,7 +1228,7 @@ export async function runSetStatusAction(
     if (!editMessageId) {
       await sendHtml(
         chatId,
-        `⚠️ <b>Network error updating status</b>\n<code>${escapeHtml(err.message)}</code>`
+        t(lang, 'act_set_net_err', { err: escapeHtml(err.message) })
       );
     }
     return { ok: false, error: err.message, raw: err.message };
@@ -1301,9 +1267,7 @@ export async function runBuyNumberAction(args) {
       try {
         await sendHtml(
           args.chatId,
-          args.lang === 'fa'
-            ? '⏳ یک خرید دیگر در حال انجام است. لطفاً چند لحظه صبر کنید.'
-            : '⏳ Another purchase is already in progress. Please wait a moment.'
+          t(args.lang, 'act_purchase_in_progress')
         );
       } catch {
         // ignore
