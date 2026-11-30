@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'preact/hooks';
+import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import type { SmmServiceItem } from '../../types';
-import { tr, formatMoneyUsd, formatMoneyCents } from '../../i18n';
+import { tr, L, formatMoneyUsd, formatMoneyCents } from '../../i18n';
 import { PlatformIcon, RefreshIcon, SearchIcon } from '../../components/Icons';
 
 interface CatalogRes {
@@ -42,8 +42,12 @@ export function SocialMediaPage() {
     return () => clearTimeout(t);
   }, [query]);
 
+  // Ignore responses that arrive after a newer request (fast filter/search changes).
+  const latestReq = useRef(0);
+
   const loadCatalog = useCallback(async () => {
-    setLoading(true);
+    const reqId = ++latestReq.current;
+      setLoading(true);
     try {
       const qs = new URLSearchParams({
         platform,
@@ -54,11 +58,12 @@ export function SocialMediaPage() {
       if (categoryEn) qs.set('categoryEn', categoryEn);
       if (debouncedQ) qs.set('query', debouncedQ);
       const data = await api.get<CatalogRes>(`/api/smm/catalog?${qs.toString()}`);
+      if (reqId !== latestReq.current) return;
       setCatalog(data);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to load services');
+      if (reqId === latestReq.current) showError(err);
     } finally {
-      setLoading(false);
+      if (reqId === latestReq.current) setLoading(false);
     }
   }, [platform, categoryEn, debouncedQ, page, isFa, showToast]);
 
@@ -82,7 +87,7 @@ export function SocialMediaPage() {
   const placeOrder = async (paymentMethod: 'wallet' | 'points') => {
     if (!selected) return;
     if (link.trim().length < 3) {
-      showToast(isFa ? 'لطفاً لینک یا نام کاربری را وارد کنید' : 'Enter a valid link or username');
+      showToast(L(lang, { fa: 'لطفاً لینک یا نام کاربری را وارد کنید', en: 'Enter a valid link or username', ar: 'أدخل رابطًا أو اسم مستخدم صالحًا', ru: 'Введите корректную ссылку или имя пользователя', tr: 'Geçerli bir bağlantı veya kullanıcı adı girin' }));
       return;
     }
     setBuying(true);
@@ -96,7 +101,7 @@ export function SocialMediaPage() {
       await refreshBootstrap();
       setSelected(null);
       setTab('orders');
-      showToast(isFa ? `سفارش #${res.providerOrderId} ثبت شد` : `Order #${res.providerOrderId} placed!`, 'success');
+      showToast(L(lang, { fa: `سفارش #${res.providerOrderId} ثبت شد`, en: `Order #${res.providerOrderId} placed!`, ar: `تم تقديم الطلب #${res.providerOrderId}!`, ru: `Заказ #${res.providerOrderId} оформлен!`, tr: `Sipariş #${res.providerOrderId} oluşturuldu!` }), 'success');
     } catch (err: unknown) {
       showError(err);
     } finally {
@@ -108,19 +113,43 @@ export function SocialMediaPage() {
     try {
       const res = await api.post<{ status: string }>('/api/smm/status', { providerOrderId });
       await refreshBootstrap();
-      showToast(`${isFa ? 'وضعیت' : 'Status'}: ${res.status}`);
+      showToast(`${L(lang, { fa: 'وضعیت', en: 'Status', ar: 'الحالة', ru: 'Статус', tr: 'Durum' })}: ${res.status}`);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Status check failed');
+      showError(err);
     }
   };
 
+  const [managingId, setManagingId] = useState<string | null>(null);
+
   const manageOrder = async (providerOrderId: string, action: 'refill' | 'cancel') => {
+    if (
+      action === 'cancel' &&
+      !window.confirm(
+        L(lang, {
+          fa: 'درخواست لغو این سفارش ارسال شود؟',
+          en: 'Request cancellation of this order?',
+          ar: 'طلب إلغاء هذا الطلب؟',
+          ru: 'Запросить отмену заказа?',
+          tr: 'Bu siparişin iptali istensin mi?',
+        })
+      )
+    ) {
+      return;
+    }
+    setManagingId(providerOrderId);
     try {
       await api.post('/api/smm/manage', { providerOrderId, action });
       await refreshBootstrap();
-      showToast(action === 'refill' ? (isFa ? 'درخواست جبران ثبت شد' : 'Refill requested') : isFa ? 'درخواست لغو ثبت شد' : 'Cancel requested');
+      showToast(
+        action === 'refill'
+          ? L(lang, { fa: 'درخواست جبران ثبت شد', en: 'Refill requested', ar: 'تم طلب إعادة التعبئة', ru: 'Докрутка запрошена', tr: 'Yenileme istendi' })
+          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancel requested', ar: 'تم طلب الإلغاء', ru: 'Отмена запрошена', tr: 'İptal istendi' }),
+        'success'
+      );
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Action failed');
+      showError(err);
+    } finally {
+      setManagingId(null);
     }
   };
 
@@ -132,7 +161,7 @@ export function SocialMediaPage() {
         <div class="page-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <button type="button" class="btn btn-soft btn-sm" onClick={() => setSelected(null)}>
-              {isFa ? '→ بازگشت به سرویس‌ها' : '← Back to Services'}
+              {L(lang, { fa: '→ بازگشت به سرویس‌ها', en: '← Back to Services', ar: '→ العودة إلى الخدمات', ru: '← Назад к услугам', tr: '← Hizmetlere dön' })}
             </button>
             <div>
               <h1>#{selected.serviceId} · {isFa ? selected.nameFa : selected.nameEn}</h1>
@@ -146,25 +175,25 @@ export function SocialMediaPage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
               <span class="badge badge-muted">#{selected.serviceId}</span>
               <span class="badge badge-sky">{isFa ? selected.categoryFa : selected.categoryEn}</span>
-              {selected.refill && <span class="badge badge-live">{isFa ? 'دارای جبران ریزش' : 'Refill Included'}</span>}
+              {selected.refill && <span class="badge badge-live">{L(lang, { fa: 'دارای جبران ریزش', en: 'Refill Included', ar: 'تشمل إعادة التعبئة', ru: 'С докруткой', tr: 'Yenileme dahil' })}</span>}
             </div>
             <h2 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 900, lineHeight: 1.5 }}>
               {isFa ? selected.nameFa : selected.nameEn}
             </h2>
             <div style={{ fontSize: '13px', color: 'var(--ink-2)', lineHeight: 1.8 }}>
-              <div>{isFa ? 'نرخ هر ۱٬۰۰۰ عدد:' : 'Rate per 1,000:'} <strong>{formatMoneyUsd(selected.retailRatePer1000, currency, afnPerUsd, lang)}</strong></div>
-              <div>{isFa ? 'حداقل سفارش:' : 'Min quantity:'} <strong>{selected.minQty.toLocaleString()}</strong></div>
-              <div>{isFa ? 'حداکثر سفارش:' : 'Max quantity:'} <strong>{selected.maxQty.toLocaleString()}</strong></div>
+              <div>{L(lang, { fa: 'نرخ هر ۱٬۰۰۰ عدد:', en: 'Rate per 1,000:', ar: 'السعر لكل 1,000:', ru: 'Цена за 1 000:', tr: '1.000 adet fiyatı:' })} <strong>{formatMoneyUsd(selected.retailRatePer1000, currency, afnPerUsd, lang)}</strong></div>
+              <div>{L(lang, { fa: 'حداقل سفارش:', en: 'Min quantity:', ar: 'الحد الأدنى للكمية:', ru: 'Мин. количество:', tr: 'Min. miktar:' })} <strong>{selected.minQty.toLocaleString()}</strong></div>
+              <div>{L(lang, { fa: 'حداکثر سفارش:', en: 'Max quantity:', ar: 'الحد الأقصى للكمية:', ru: 'Макс. количество:', tr: 'Maks. miktar:' })} <strong>{selected.maxQty.toLocaleString()}</strong></div>
             </div>
           </section>
 
           <section class="card">
             <h2 style={{ margin: '0 0 14px', fontSize: '16px', fontWeight: 800 }}>
-              {isFa ? 'ثبت سفارش' : 'Place Order'}
+              {L(lang, { fa: 'ثبت سفارش', en: 'Place Order', ar: 'تقديم الطلب', ru: 'Оформить заказ', tr: 'Sipariş ver' })}
             </h2>
             <div class="list-stack" style={{ gap: '14px' }}>
               <div class="field" style={{ marginBottom: 0 }}>
-                <label>{isFa ? 'لینک پست، کانال یا نام کاربری' : 'Target Link or Username'}</label>
+                <label>{L(lang, { fa: 'لینک پست، کانال یا نام کاربری', en: 'Target Link or Username', ar: 'الرابط المستهدف أو اسم المستخدم', ru: 'Ссылка или имя пользователя', tr: 'Hedef bağlantı veya kullanıcı adı' })}</label>
                 <input
                   class="input"
                   dir="ltr"
@@ -176,9 +205,7 @@ export function SocialMediaPage() {
 
               <div class="field" style={{ marginBottom: 0 }}>
                 <label>
-                  {isFa
-                    ? `تعداد (${selected.minQty.toLocaleString()} تا ${selected.maxQty.toLocaleString()})`
-                    : `Quantity (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`}
+                  {L(lang, { fa: `تعداد (${selected.minQty.toLocaleString()} تا ${selected.maxQty.toLocaleString()})`, en: `Quantity (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`, ar: `الكمية (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`, ru: `Количество (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})`, tr: `Miktar (${selected.minQty.toLocaleString()} – ${selected.maxQty.toLocaleString()})` })}
                 </label>
                 <input
                   class="input"
@@ -202,13 +229,13 @@ export function SocialMediaPage() {
 
               <div class="item-row" style={{ background: 'var(--sky-50)', borderColor: 'var(--sky-200)' }}>
                 <div>
-                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'مبلغ کل' : 'Total Price'}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{L(lang, { fa: 'مبلغ کل', en: 'Total Price', ar: 'السعر الإجمالي', ru: 'Итого', tr: 'Toplam tutar' })}</div>
                   <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--sky-600)' }}>
                     {formatMoneyUsd(calcPriceUsd(selected, qty), currency, afnPerUsd, lang)}
                   </div>
                 </div>
                 <div style={{ textAlign: 'end' }}>
-                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'معادل امتیاز' : 'Or Points'}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{L(lang, { fa: 'معادل امتیاز', en: 'Or Points', ar: 'أو بالنقاط', ru: 'Или баллами', tr: 'Veya puan' })}</div>
                   <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--emerald)' }}>
                     {calcPoints(selected, qty).toLocaleString()} {tr(lang, 'pts')}
                   </div>
@@ -279,7 +306,7 @@ export function SocialMediaPage() {
             <div style={{ position: 'relative' }}>
               <input
                 class="input"
-                placeholder={isFa ? 'جستجو به فارسی یا انگلیسی (مثلاً ممبر تلگرام، فالوور)…' : 'Search services (e.g. Telegram members, Instagram)…'}
+                placeholder={L(lang, { fa: 'جستجو به فارسی یا انگلیسی (مثلاً ممبر تلگرام، فالوور)…', en: 'Search services (e.g. Telegram members, Instagram)…', ar: 'ابحث عن الخدمات (مثل أعضاء Telegram، Instagram)…', ru: 'Поиск услуг (напр. подписчики Telegram, Instagram)…', tr: 'Hizmet ara (ör. Telegram üyeleri, Instagram)…' })}
                 value={query}
                 onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
               />
@@ -307,14 +334,12 @@ export function SocialMediaPage() {
 
           {!loading && catalog && !catalog.configured && catalog.items.length === 0 ? (
             <div class="card empty-box">
-              {isFa
-                ? 'کاتالوگ شبکه‌های اجتماعی هنوز همگام‌سازی نشده است. مدیر سایت می‌تواند از پنل مدیریت کلید ProSMM را وارد و همگام‌سازی کند.'
-                : 'Social Media catalog has not been synced yet. An admin can configure the ProSMM API key and click Sync Catalog in Admin.'}
+              {L(lang, { fa: 'کاتالوگ شبکه‌های اجتماعی هنوز همگام‌سازی نشده است. مدیر سایت می‌تواند از پنل مدیریت کلید ProSMM را وارد و همگام‌سازی کند.', en: 'Social Media catalog has not been synced yet. An admin can configure the ProSMM API key and click Sync Catalog in Admin.', ar: 'لم تتم مزامنة كتالوج وسائل التواصل الاجتماعي بعد. يمكن للمسؤول إعداد مفتاح ProSMM API ثم الضغط على مزامنة الكتالوج في لوحة الإدارة.', ru: 'Каталог соцсетей ещё не синхронизирован. Администратор может указать API-ключ ProSMM и нажать «Синхронизировать каталог» в админ-панели.', tr: 'Sosyal medya kataloğu henüz senkronize edilmedi. Bir yönetici ProSMM API anahtarını ayarlayıp Yönetim panelinde Kataloğu Senkronize Et düğmesine basabilir.' })}
             </div>
           ) : loading ? (
-            <div class="card empty-box">{isFa ? 'در حال بارگذاری سرویس‌ها…' : 'Loading services…'}</div>
+            <div class="card empty-box">{L(lang, { fa: 'در حال بارگذاری سرویس‌ها…', en: 'Loading services…', ar: 'جارٍ تحميل الخدمات…', ru: 'Загрузка услуг…', tr: 'Hizmetler yükleniyor…' })}</div>
           ) : catalog && catalog.items.length === 0 ? (
-            <div class="card empty-box">{isFa ? 'سرویسی با این فیلتر یافت نشد.' : 'No services matched your filter.'}</div>
+            <div class="card empty-box">{L(lang, { fa: 'سرویسی با این فیلتر یافت نشد.', en: 'No services matched your filter.', ar: 'لا توجد خدمات مطابقة للتصفية.', ru: 'Нет услуг по вашему фильтру.', tr: 'Filtreyle eşleşen hizmet bulunamadı.' })}</div>
           ) : (
             <>
               <div class="list-stack">
@@ -325,15 +350,13 @@ export function SocialMediaPage() {
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
                           <span class="badge badge-muted">#{svc.serviceId}</span>
                           <span class="badge badge-sky">{isFa ? svc.categoryFa : svc.categoryEn}</span>
-                          {svc.refill && <span class="badge badge-live">{isFa ? 'دارای جبران' : 'Refill'}</span>}
+                          {svc.refill && <span class="badge badge-live">{L(lang, { fa: 'دارای جبران', en: 'Refill', ar: 'إعادة تعبئة', ru: 'Докрутка', tr: 'Yenileme' })}</span>}
                         </div>
                         <div style={{ fontWeight: 800, fontSize: '14.5px', lineHeight: 1.5 }}>
                           {isFa ? svc.nameFa : svc.nameEn}
                         </div>
                         <div style={{ fontSize: '12px', color: 'var(--ink-3)', marginTop: '4px' }}>
-                          {isFa
-                            ? `حداقل ${svc.minQty.toLocaleString()} · حداکثر ${svc.maxQty.toLocaleString()}`
-                            : `Min ${svc.minQty.toLocaleString()} · Max ${svc.maxQty.toLocaleString()}`}
+                          {L(lang, { fa: `حداقل ${svc.minQty.toLocaleString()} · حداکثر ${svc.maxQty.toLocaleString()}`, en: `Min ${svc.minQty.toLocaleString()} · Max ${svc.maxQty.toLocaleString()}`, ar: `الحد الأدنى ${svc.minQty.toLocaleString()} · الحد الأقصى ${svc.maxQty.toLocaleString()}`, ru: `Мин. ${svc.minQty.toLocaleString()} · Макс. ${svc.maxQty.toLocaleString()}`, tr: `Min. ${svc.minQty.toLocaleString()} · Maks. ${svc.maxQty.toLocaleString()}` })}
                         </div>
                       </div>
 
@@ -358,7 +381,7 @@ export function SocialMediaPage() {
               {catalog && catalog.totalPages > 1 && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginTop: '16px' }}>
                   <button type="button" class="btn btn-soft btn-sm" disabled={page <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-                    {isFa ? 'قبلی' : 'Prev'}
+                    {L(lang, { fa: 'قبلی', en: 'Prev', ar: 'السابق', ru: 'Назад', tr: 'Önceki' })}
                   </button>
                   <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink-2)' }}>
                     {page + 1} / {catalog.totalPages} ({catalog.total.toLocaleString()})
@@ -369,7 +392,7 @@ export function SocialMediaPage() {
                     disabled={page >= catalog.totalPages - 1}
                     onClick={() => setPage((p) => p + 1)}
                   >
-                    {isFa ? 'بعدی' : 'Next'}
+                    {L(lang, { fa: 'بعدی', en: 'Next', ar: 'التالي', ru: 'Далее', tr: 'Sonraki' })}
                   </button>
                 </div>
               )}
@@ -391,7 +414,7 @@ export function SocialMediaPage() {
                     </div>
                     <div style={{ fontWeight: 700, fontSize: '14px' }}>{isFa ? o.serviceNameFa : o.serviceNameEn}</div>
                     <div style={{ fontSize: '12px', color: 'var(--ink-3)', marginTop: '3px', wordBreak: 'break-all' }} dir="ltr">
-                      {o.link} · ×{o.quantity.toLocaleString()} {o.remains ? `· remains: ${o.remains}` : ''}
+                      {o.link} · ×{o.quantity.toLocaleString()} {o.remains ? `· ${L(lang, { fa: 'باقی‌مانده', en: 'remains', ar: 'المتبقي', ru: 'осталось', tr: 'kalan' })}: ${o.remains}` : ''}
                     </div>
                   </div>
 
@@ -406,13 +429,13 @@ export function SocialMediaPage() {
                       <span>{tr(lang, 'refresh')}</span>
                     </button>
                     {o.refillAllowed && (
-                      <button type="button" class="btn btn-emerald btn-sm" onClick={() => manageOrder(o.providerOrderId, 'refill')}>
-                        {isFa ? 'جبران' : 'Refill'}
+                      <button type="button" class="btn btn-emerald btn-sm" disabled={managingId === o.providerOrderId} onClick={() => manageOrder(o.providerOrderId, 'refill')}>
+                        {L(lang, { fa: 'جبران', en: 'Refill', ar: 'إعادة تعبئة', ru: 'Докрутить', tr: 'Yenile' })}
                       </button>
                     )}
                     {o.cancelAllowed && (
-                      <button type="button" class="btn btn-danger btn-sm" onClick={() => manageOrder(o.providerOrderId, 'cancel')}>
-                        {isFa ? 'لغو' : 'Cancel'}
+                      <button type="button" class="btn btn-danger btn-sm" disabled={managingId === o.providerOrderId} onClick={() => manageOrder(o.providerOrderId, 'cancel')}>
+                        {L(lang, { fa: 'لغو', en: 'Cancel', ar: 'إلغاء', ru: 'Отменить', tr: 'İptal et' })}
                       </button>
                     )}
                   </div>

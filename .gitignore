@@ -4,3 +4,8 @@ node_modules/
 # Self-hosted runtime data & env
 data/
 .env
+
+# Editor local history & build output (rebuilt by `npm run deploy`)
+.history/
+dist/
+.DS_Store

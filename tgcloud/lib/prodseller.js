@@ -1,4 +1,4 @@
-import { fetch } from 'sdk';
+import { fetch } from './http.js';
 
 export const PRODSELLER_API_BASE = 'https://prodseller.com/v1';
 export const DEFAULT_DIGITAL_MARKUP_PERCENT = 25;
@@ -138,7 +138,7 @@ export function createProdSellerClient(apiKey) {
       const instructions = Array.isArray(d.activationInstructions) ? d.activationInstructions.map(String) : [];
       return {
         ok: true,
-        orderId: String(d.orderId || ''),
+        orderId: String(d.orderId || d.id || d.order_id || (idempotencyKey ? `local_${String(idempotencyKey).slice(0, 90)}` : `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`)),
         status: String(d.status || 'pending'),
         amount: Number(d.amount ?? 0),
         deliveredKeys: keys,

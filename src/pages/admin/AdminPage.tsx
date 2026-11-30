@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
-import { tr, formatMoneyCents } from '../../i18n';
+import { tr, L, formatMoneyCents } from '../../i18n';
 import { RefreshIcon, PlusIcon } from '../../components/Icons';
 
 type AdminTab = 'overview' | 'deposits' | 'orders' | 'users' | 'promos' | 'settings';
@@ -65,8 +65,7 @@ interface PromoRow {
 }
 
 export function AdminPage() {
-  const { user, lang, currency, afnPerUsd, showToast, refreshBootstrap } = useStore();
-  const isFa = lang === 'fa';
+  const { user, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap } = useStore();
   const [tab, setTab] = useState<AdminTab>('overview');
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
@@ -109,7 +108,7 @@ export function AdminPage() {
         setSettings(await api.get('/api/admin/settings'));
       }
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Admin load failed');
+      showError(err);
     }
   }, [tab, depFilter, userQ, showToast]);
 
@@ -118,17 +117,17 @@ export function AdminPage() {
   }, [loadTab]);
 
   if (user?.role !== 'owner' && user?.role !== 'admin') {
-    return <div class="card empty-box">{isFa ? 'دسترسی محدود به مدیران است.' : 'Administrator access required.'}</div>;
+    return <div class="card empty-box">{L(lang, { fa: 'دسترسی محدود به مدیران است.', en: 'Administrator access required.', ar: 'يتطلب الوصول صلاحيات المسؤول.', ru: 'Требуется доступ администратора.', tr: 'Yönetici erişimi gerekli.' })}</div>;
   }
 
   const syncSmm = async () => {
     setSyncing(true);
     try {
       const res = await api.post<{ count: number }>('/api/admin/sync-smm');
-      showToast(isFa ? `${res.count.toLocaleString()} سرویس همگام‌سازی شد` : `Synced ${res.count.toLocaleString()} services`);
+      showToast(L(lang, { fa: `${res.count.toLocaleString()} سرویس همگام‌سازی شد`, en: `Synced ${res.count.toLocaleString()} services`, ar: `تمت مزامنة ${res.count.toLocaleString()} خدمة`, ru: `Синхронизировано услуг: ${res.count.toLocaleString()}`, tr: `${res.count.toLocaleString()} hizmet senkronize edildi` }));
       loadTab();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Sync failed');
+      showError(err);
     } finally {
       setSyncing(false);
     }
@@ -140,7 +139,7 @@ export function AdminPage() {
       showToast(action === 'approve' ? 'Deposit approved' : 'Deposit rejected');
       loadTab();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed');
+      showError(err);
     }
   };
 
@@ -153,23 +152,23 @@ export function AdminPage() {
         amount: Number(adjAmount),
         note: adjNote.trim() || 'Admin adjustment',
       });
-      showToast(isFa ? 'تغییر موجودی اعمال شد' : 'Balance/points adjusted');
+      showToast(L(lang, { fa: 'تغییر موجودی اعمال شد', en: 'Balance/points adjusted', ar: 'تم تعديل الرصيد/النقاط', ru: 'Баланс/баллы изменены', tr: 'Bakiye/puan güncellendi' }));
       setAdjustUser(null);
       setAdjNote('');
       loadTab();
       refreshBootstrap();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Adjustment failed');
+      showError(err);
     }
   };
 
   const toggleUserStatus = async (u: AdminUserRow, patch: { status?: string; role?: string }) => {
     try {
       await api.post(`/api/admin/users/${u.id}/status`, patch);
-      showToast(isFa ? 'وضعیت کاربر بروزرسانی شد' : 'User updated');
+      showToast(L(lang, { fa: 'وضعیت کاربر بروزرسانی شد', en: 'User updated', ar: 'تم تحديث المستخدم', ru: 'Пользователь обновлён', tr: 'Kullanıcı güncellendi' }));
       loadTab();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed');
+      showError(err);
     }
   };
 
@@ -182,11 +181,11 @@ export function AdminPage() {
         maxUses: Number(newPromo.maxUses),
       });
       setNewPromo({ code: '', titleEn: '', titleFa: '', rewardType: 'points', rewardValue: '50', maxUses: '100', featured: true });
-      showToast(isFa ? 'کد هدیه ساخته شد' : 'Promo code created');
+      showToast(L(lang, { fa: 'کد هدیه ساخته شد', en: 'Promo code created', ar: 'تم إنشاء رمز الهدية', ru: 'Промокод создан', tr: 'Promosyon kodu oluşturuldu' }));
       loadTab();
       refreshBootstrap();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Create failed');
+      showError(err);
     }
   };
 
@@ -207,10 +206,10 @@ export function AdminPage() {
     try {
       await api.post('/api/admin/settings', settings);
       await refreshBootstrap();
-      showToast(isFa ? 'تنظیمات ذخیره شد' : 'Settings saved');
+      showToast(L(lang, { fa: 'تنظیمات ذخیره شد', en: 'Settings saved', ar: 'تم حفظ الإعدادات', ru: 'Настройки сохранены', tr: 'Ayarlar kaydedildi' }));
       loadTab();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Save failed');
+      showError(err);
     }
   };
 
@@ -219,19 +218,19 @@ export function AdminPage() {
     try {
       const res = await api.post<{ sent: number }>('/api/admin/broadcast', broadcast);
       setBroadcast({ titleEn: '', titleFa: '', bodyEn: '', bodyFa: '' });
-      showToast(isFa ? `اعلان برای ${res.sent} کاربر ارسال شد` : `Broadcast sent to ${res.sent} users`);
+      showToast(L(lang, { fa: `اعلان برای ${res.sent} کاربر ارسال شد`, en: `Broadcast sent to ${res.sent} users`, ar: `تم إرسال الإشعار إلى ${res.sent} مستخدم`, ru: `Рассылка отправлена пользователям: ${res.sent}`, tr: `Duyuru ${res.sent} kullanıcıya gönderildi` }));
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Broadcast failed');
+      showError(err);
     }
   };
 
   const tabs: Array<{ id: AdminTab; label: string }> = [
-    { id: 'overview', label: isFa ? 'نمای کلی و درگاه‌ها' : 'Overview & Gateways' },
-    { id: 'deposits', label: isFa ? 'صف واریزها' : 'Deposits' },
-    { id: 'orders', label: isFa ? 'سفارش‌ها' : 'Orders' },
-    { id: 'users', label: isFa ? 'کاربران و کیف پول' : 'Users & Wallets' },
-    { id: 'promos', label: isFa ? 'کدهای هدیه' : 'Promo Codes' },
-    { id: 'settings', label: isFa ? 'تنظیمات و اعلان' : 'Settings & Broadcast' },
+    { id: 'overview', label: L(lang, { fa: 'نمای کلی و درگاه‌ها', en: 'Overview & Gateways', ar: 'نظرة عامة والبوابات', ru: 'Обзор и шлюзы', tr: 'Genel Bakış ve Ağ Geçitleri' }) },
+    { id: 'deposits', label: L(lang, { fa: 'صف واریزها', en: 'Deposits', ar: 'الإيداعات', ru: 'Пополнения', tr: 'Yatırımlar' }) },
+    { id: 'orders', label: L(lang, { fa: 'سفارش‌ها', en: 'Orders', ar: 'الطلبات', ru: 'Заказы', tr: 'Siparişler' }) },
+    { id: 'users', label: L(lang, { fa: 'کاربران و کیف پول', en: 'Users & Wallets', ar: 'المستخدمون والمحافظ', ru: 'Пользователи и кошельки', tr: 'Kullanıcılar ve Cüzdanlar' }) },
+    { id: 'promos', label: L(lang, { fa: 'کدهای هدیه', en: 'Promo Codes', ar: 'رموز الهدايا', ru: 'Промокоды', tr: 'Promosyon Kodları' }) },
+    { id: 'settings', label: L(lang, { fa: 'تنظیمات و اعلان', en: 'Settings & Broadcast', ar: 'الإعدادات والإشعارات', ru: 'Настройки и рассылка', tr: 'Ayarlar ve Duyuru' }) },
   ];
 
   return (
@@ -239,7 +238,7 @@ export function AdminPage() {
       <div class="page-header">
         <div>
           <h1>{tr(lang, 'admin_title')}</h1>
-          <p>{isFa ? 'مدیریت کامل مشتریان، واریزها، سفارش‌ها، کدهای هدیه و درگاه‌ها' : 'Manage customers, deposits, orders, promo codes, and API gateways'}</p>
+          <p>{L(lang, { fa: 'مدیریت کامل مشتریان، واریزها، سفارش‌ها، کدهای هدیه و درگاه‌ها', en: 'Manage customers, deposits, orders, promo codes, and API gateways', ar: 'إدارة العملاء والإيداعات والطلبات ورموز الهدايا وبوابات API', ru: 'Управление клиентами, пополнениями, заказами, промокодами и API-шлюзами', tr: 'Müşterileri, yatırımları, siparişleri, promosyon kodlarını ve API ağ geçitlerini yönetin' })}</p>
         </div>
         <button type="button" class="btn btn-soft btn-sm" onClick={loadTab}>
           <RefreshIcon size={14} />
@@ -259,28 +258,28 @@ export function AdminPage() {
         <>
           <div class="kpi-grid">
             <div class="kpi-card">
-              <div class="kpi-label">{isFa ? 'کل کاربران' : 'Total Users'}</div>
+              <div class="kpi-label">{L(lang, { fa: 'کل کاربران', en: 'Total Users', ar: 'إجمالي المستخدمين', ru: 'Всего пользователей', tr: 'Toplam Kullanıcı' })}</div>
               <div class="kpi-val">{overview.stats.userCount}</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">{isFa ? 'فروش کل' : 'Total Revenue'}</div>
+              <div class="kpi-label">{L(lang, { fa: 'فروش کل', en: 'Total Revenue', ar: 'إجمالي الإيرادات', ru: 'Общая выручка', tr: 'Toplam Gelir' })}</div>
               <div class="kpi-val">{formatMoneyCents(overview.stats.totalRevenueCents, currency, afnPerUsd, lang)}</div>
               <div class="kpi-sub">
-                {isFa ? 'سود خالص' : 'Profit'}: {formatMoneyCents(overview.stats.totalCommissionCents, currency, afnPerUsd, lang)}
+                {L(lang, { fa: 'سود خالص', en: 'Profit', ar: 'الربح', ru: 'Прибыль', tr: 'Kâr' })}: {formatMoneyCents(overview.stats.totalCommissionCents, currency, afnPerUsd, lang)}
               </div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">{isFa ? 'سفارش‌ها' : 'Orders'}</div>
+              <div class="kpi-label">{L(lang, { fa: 'سفارش‌ها', en: 'Orders', ar: 'الطلبات', ru: 'Заказы', tr: 'Siparişler' })}</div>
               <div class="kpi-val">{overview.stats.totalOrders}</div>
               <div class="kpi-sub">
                 VN: {overview.stats.vnOrders} · Social: {overview.stats.smmOrders}
               </div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">{isFa ? 'واریز در انتظار' : 'Pending Deposits'}</div>
+              <div class="kpi-label">{L(lang, { fa: 'واریز در انتظار', en: 'Pending Deposits', ar: 'إيداعات معلّقة', ru: 'Ожидающие пополнения', tr: 'Bekleyen Yatırımlar' })}</div>
               <div class="kpi-val">{overview.stats.pendingDeposits}</div>
               <div class="kpi-sub">
-                {isFa ? 'مجموع کیف پول‌ها' : 'Wallet Float'}: {formatMoneyCents(overview.stats.totalUserBalancesCents, currency, afnPerUsd, lang)}
+                {L(lang, { fa: 'مجموع کیف پول‌ها', en: 'Wallet Float', ar: 'إجمالي أرصدة المحافظ', ru: 'Сумма на кошельках', tr: 'Cüzdan Bakiyeleri' })}: {formatMoneyCents(overview.stats.totalUserBalancesCents, currency, afnPerUsd, lang)}
               </div>
             </div>
           </div>
@@ -289,21 +288,21 @@ export function AdminPage() {
             <div class="card">
               <h3 style={{ margin: '0 0 8px', fontSize: '15.5px', fontWeight: 800 }}>ProSMM (Social Media)</h3>
               <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--sky-600)' }}>
-                {overview.proSmmBalance !== null ? `$${Number(overview.proSmmBalance).toFixed(2)}` : isFa ? 'تنظیم نشده' : 'Not connected'}
+                {overview.proSmmBalance !== null ? `$${Number(overview.proSmmBalance).toFixed(2)}` : L(lang, { fa: 'تنظیم نشده', en: 'Not connected', ar: 'غير متصل', ru: 'Не подключено', tr: 'Bağlı değil' })}
               </div>
               <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', margin: '6px 0 14px' }}>
-                {overview.smmCatalogCount.toLocaleString()} {isFa ? 'سرویس فعال در کاتالوگ' : 'active services cached'} · +{overview.markups.smm}%
+                {overview.smmCatalogCount.toLocaleString()} {L(lang, { fa: 'سرویس فعال در کاتالوگ', en: 'active services cached', ar: 'خدمة نشطة مخزنة', ru: 'активных услуг в кэше', tr: 'aktif hizmet önbellekte' })} · +{overview.markups.smm}%
               </div>
               <button type="button" class="btn btn-navy" disabled={syncing} onClick={syncSmm}>
                 <RefreshIcon size={14} />
-                <span>{syncing ? (isFa ? 'در حال همگام‌سازی…' : 'Syncing…') : isFa ? 'همگام‌سازی کاتالوگ ProSMM' : 'Sync ProSMM Catalog'}</span>
+                <span>{syncing ? (L(lang, { fa: 'در حال همگام‌سازی…', en: 'Syncing…', ar: 'جارٍ المزامنة…', ru: 'Синхронизация…', tr: 'Senkronize ediliyor…' })) : L(lang, { fa: 'همگام‌سازی کاتالوگ ProSMM', en: 'Sync ProSMM Catalog', ar: 'مزامنة كتالوج ProSMM', ru: 'Синхронизировать каталог ProSMM', tr: 'ProSMM Kataloğunu Senkronize Et' })}</span>
               </button>
             </div>
 
             <div class="card">
               <h3 style={{ margin: '0 0 8px', fontSize: '15.5px', fontWeight: 800 }}>SecondNumber (Virtual Numbers)</h3>
               <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--emerald)' }}>
-                {overview.gatewayBalance !== null ? `$${Number(overview.gatewayBalance).toFixed(2)}` : isFa ? 'تنظیم نشده' : 'Not connected'}
+                {overview.gatewayBalance !== null ? `$${Number(overview.gatewayBalance).toFixed(2)}` : L(lang, { fa: 'تنظیم نشده', en: 'Not connected', ar: 'غير متصل', ru: 'Не подключено', tr: 'Bağlı değil' })}
               </div>
               <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', marginTop: '6px' }}>
                 Markup: +{overview.markups.vn}% · 1 USD = {overview.afnPerUsd} AFG
@@ -313,7 +312,7 @@ export function AdminPage() {
             <div class="card">
               <h3 style={{ margin: '0 0 8px', fontSize: '15.5px', fontWeight: 800 }}>ProdSeller (Digital Accounts)</h3>
               <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--violet)' }}>
-                {overview.prodSellerBalance !== null ? `$${Number(overview.prodSellerBalance).toFixed(2)}` : isFa ? 'تنظیم نشده' : 'Not connected'}
+                {overview.prodSellerBalance !== null ? `$${Number(overview.prodSellerBalance).toFixed(2)}` : L(lang, { fa: 'تنظیم نشده', en: 'Not connected', ar: 'غير متصل', ru: 'Не подключено', tr: 'Bağlı değil' })}
               </div>
               <div style={{ fontSize: '12.5px', color: 'var(--ink-3)', marginTop: '6px' }}>
                 Markup: +{overview.markups.digital ?? 25}%{overview.prodSellerMembership ? ` · Tier: ${overview.prodSellerMembership}` : ''}
@@ -326,19 +325,19 @@ export function AdminPage() {
       {tab === 'deposits' && (
         <div class="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800 }}>{isFa ? 'درخواست‌های واریز' : 'Deposit Requests'}</h3>
+            <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800 }}>{L(lang, { fa: 'درخواست‌های واریز', en: 'Deposit Requests', ar: 'طلبات الإيداع', ru: 'Заявки на пополнение', tr: 'Yatırım Talepleri' })}</h3>
             <div class="seg-bar" style={{ marginBottom: 0 }}>
               <button type="button" class={`seg-btn ${depFilter === 'pending_all' ? 'active' : ''}`} onClick={() => setDepFilter('pending_all')}>
-                {isFa ? 'در انتظار' : 'Pending / Review'}
+                {L(lang, { fa: 'در انتظار', en: 'Pending / Review', ar: 'معلّقة / قيد المراجعة', ru: 'Ожидают / на проверке', tr: 'Bekleyen / İnceleme' })}
               </button>
               <button type="button" class={`seg-btn ${depFilter === 'all' ? 'active' : ''}`} onClick={() => setDepFilter('all')}>
-                {isFa ? 'همه' : 'All'}
+                {L(lang, { fa: 'همه', en: 'All', ar: 'الكل', ru: 'Все', tr: 'Tümü' })}
               </button>
             </div>
           </div>
 
           {deposits.length === 0 ? (
-            <div class="empty-box">{isFa ? 'واریزی در این لیست نیست.' : 'No deposits in queue.'}</div>
+            <div class="empty-box">{L(lang, { fa: 'واریزی در این لیست نیست.', en: 'No deposits in queue.', ar: 'لا توجد إيداعات في القائمة.', ru: 'В очереди нет пополнений.', tr: 'Kuyrukta yatırım yok.' })}</div>
           ) : (
             <div class="list-stack">
               {deposits.map((d) => (
@@ -356,10 +355,10 @@ export function AdminPage() {
                     {(d.status === 'pending' || d.status === 'review') && (
                       <>
                         <button type="button" class="btn btn-emerald btn-sm" onClick={() => resolveDeposit(d.id, 'approve')}>
-                          {isFa ? 'تایید' : 'Approve'}
+                          {L(lang, { fa: 'تایید', en: 'Approve', ar: 'موافقة', ru: 'Одобрить', tr: 'Onayla' })}
                         </button>
                         <button type="button" class="btn btn-danger btn-sm" onClick={() => resolveDeposit(d.id, 'reject')}>
-                          {isFa ? 'رد' : 'Reject'}
+                          {L(lang, { fa: 'رد', en: 'Reject', ar: 'رفض', ru: 'Отклонить', tr: 'Reddet' })}
                         </button>
                       </>
                     )}
@@ -375,7 +374,7 @@ export function AdminPage() {
         <div class="two-col">
           <div class="card">
             <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
-              {isFa ? 'شماره مجازی' : 'Virtual Numbers'} ({orders.numbers.length})
+              {L(lang, { fa: 'شماره مجازی', en: 'Virtual Numbers', ar: 'الأرقام الافتراضية', ru: 'Виртуальные номера', tr: 'Sanal Numaralar' })} ({orders.numbers.length})
             </h3>
             <div class="list-stack">
               {orders.numbers.length === 0 ? (
@@ -396,7 +395,7 @@ export function AdminPage() {
 
           <div class="card">
             <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
-              {isFa ? 'شبکه‌های اجتماعی' : 'Social Media'} ({orders.smm.length})
+              {L(lang, { fa: 'شبکه‌های اجتماعی', en: 'Social Media', ar: 'وسائل التواصل الاجتماعي', ru: 'Соцсети', tr: 'Sosyal Medya' })} ({orders.smm.length})
             </h3>
             <div class="list-stack">
               {orders.smm.length === 0 ? (
@@ -417,7 +416,7 @@ export function AdminPage() {
 
           <div class="card">
             <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
-              {isFa ? 'حساب‌های دیجیتال' : 'Digital Accounts'} ({(orders.digital || []).length})
+              {L(lang, { fa: 'حساب‌های دیجیتال', en: 'Digital Accounts', ar: 'الحسابات الرقمية', ru: 'Цифровые аккаунты', tr: 'Dijital Hesaplar' })} ({(orders.digital || []).length})
             </h3>
             <div class="list-stack">
               {(orders.digital || []).length === 0 ? (
@@ -443,7 +442,7 @@ export function AdminPage() {
           <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
             <input
               class="input"
-              placeholder={isFa ? 'جستجو با نام، ایمیل، موبایل یا ID…' : 'Search by name, email, phone, or ID…'}
+              placeholder={L(lang, { fa: 'جستجو با نام، ایمیل، موبایل یا ID…', en: 'Search by name, email, phone, or ID…', ar: 'ابحث بالاسم أو البريد أو الهاتف أو المعرّف…', ru: 'Поиск по имени, email, телефону или ID…', tr: 'Ad, e-posta, telefon veya ID ile ara…' })}
               value={userQ}
               onInput={(e) => setUserQ((e.target as HTMLInputElement).value)}
             />
@@ -463,7 +462,7 @@ export function AdminPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <strong>Adjust #{adjustUser.id} · {adjustUser.name}</strong>
                 <button type="button" class="btn btn-soft btn-sm" onClick={() => setAdjustUser(null)}>
-                  {isFa ? 'بستن' : 'Close'}
+                  {L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })}
                 </button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px', alignItems: 'end' }}>
@@ -487,11 +486,11 @@ export function AdminPage() {
               <thead>
                 <tr>
                   <th>ID</th>
-                  <th>{isFa ? 'کاربر' : 'User'}</th>
-                  <th>{isFa ? 'نقش / وضعیت' : 'Role / Status'}</th>
-                  <th>{isFa ? 'موجودی' : 'Balance'}</th>
-                  <th>{isFa ? 'امتیاز' : 'Points'}</th>
-                  <th>{isFa ? 'عملیات' : 'Actions'}</th>
+                  <th>{L(lang, { fa: 'کاربر', en: 'User', ar: 'المستخدم', ru: 'Пользователь', tr: 'Kullanıcı' })}</th>
+                  <th>{L(lang, { fa: 'نقش / وضعیت', en: 'Role / Status', ar: 'الدور / الحالة', ru: 'Роль / статус', tr: 'Rol / Durum' })}</th>
+                  <th>{L(lang, { fa: 'موجودی', en: 'Balance', ar: 'الرصيد', ru: 'Баланс', tr: 'Bakiye' })}</th>
+                  <th>{L(lang, { fa: 'امتیاز', en: 'Points', ar: 'النقاط', ru: 'Баллы', tr: 'Puan' })}</th>
+                  <th>{L(lang, { fa: 'عملیات', en: 'Actions', ar: 'الإجراءات', ru: 'Действия', tr: 'İşlemler' })}</th>
                 </tr>
               </thead>
               <tbody>
@@ -512,7 +511,7 @@ export function AdminPage() {
                     <td>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         <button type="button" class="btn btn-navy btn-sm" onClick={() => setAdjustUser(u)}>
-                          {isFa ? 'تغییر موجودی' : 'Adjust'}
+                          {L(lang, { fa: 'تغییر موجودی', en: 'Adjust', ar: 'تعديل', ru: 'Изменить', tr: 'Düzenle' })}
                         </button>
                         {u.id !== user.id && (
                           <button
@@ -520,7 +519,7 @@ export function AdminPage() {
                             class={`btn btn-sm ${u.status === 'blocked' ? 'btn-emerald' : 'btn-danger'}`}
                             onClick={() => toggleUserStatus(u, { status: u.status === 'blocked' ? 'active' : 'blocked' })}
                           >
-                            {u.status === 'blocked' ? (isFa ? 'رفع مسدودی' : 'Unblock') : isFa ? 'مسدود' : 'Block'}
+                            {u.status === 'blocked' ? (L(lang, { fa: 'رفع مسدودی', en: 'Unblock', ar: 'إلغاء الحظر', ru: 'Разблокировать', tr: 'Engeli Kaldır' })) : L(lang, { fa: 'مسدود', en: 'Block', ar: 'حظر', ru: 'Заблокировать', tr: 'Engelle' })}
                           </button>
                         )}
                       </div>
@@ -537,7 +536,7 @@ export function AdminPage() {
         <div class="two-col">
           <section class="card">
             <h3 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>
-              {isFa ? 'ساخت کد هدیه جدید' : 'Create Promo / Gift Code'}
+              {L(lang, { fa: 'ساخت کد هدیه جدید', en: 'Create Promo / Gift Code', ar: 'إنشاء رمز ترويجي / هدية', ru: 'Создать промокод / подарочный код', tr: 'Promosyon / Hediye Kodu Oluştur' })}
             </h3>
             <form onSubmit={createPromo}>
               <div class="field">
@@ -571,21 +570,21 @@ export function AdminPage() {
               </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', marginBottom: '12px' }}>
                 <input type="checkbox" checked={newPromo.featured} onChange={(e) => setNewPromo({ ...newPromo, featured: (e.target as HTMLInputElement).checked })} />
-                <span>{isFa ? 'نمایش در بنر بالای صفحه خانه' : 'Show in Home featured gift banner'}</span>
+                <span>{L(lang, { fa: 'نمایش در بنر بالای صفحه خانه', en: 'Show in Home featured gift banner', ar: 'عرض في لافتة الهدايا بالصفحة الرئيسية', ru: 'Показывать в подарочном баннере на главной', tr: 'Ana sayfa hediye afişinde göster' })}</span>
               </label>
               <button type="submit" class="btn btn-navy" style={{ width: '100%' }}>
                 <PlusIcon size={15} />
-                <span>{isFa ? 'ایجاد کد هدیه' : 'Create Code'}</span>
+                <span>{L(lang, { fa: 'ایجاد کد هدیه', en: 'Create Code', ar: 'إنشاء الرمز', ru: 'Создать код', tr: 'Kod Oluştur' })}</span>
               </button>
             </form>
           </section>
 
           <section class="card">
             <h3 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>
-              {isFa ? 'کدهای موجود' : 'Existing Codes'} ({promos.length})
+              {L(lang, { fa: 'کدهای موجود', en: 'Existing Codes', ar: 'الرموز الحالية', ru: 'Существующие коды', tr: 'Mevcut Kodlar' })} ({promos.length})
             </h3>
             {promos.length === 0 ? (
-              <div class="empty-box">{isFa ? 'هنوز کد هدیه‌ای ساخته نشده است.' : 'No promo codes yet.'}</div>
+              <div class="empty-box">{L(lang, { fa: 'هنوز کد هدیه‌ای ساخته نشده است.', en: 'No promo codes yet.', ar: 'لا توجد رموز هدايا بعد.', ru: 'Промокодов пока нет.', tr: 'Henüz promosyon kodu yok.' })}</div>
             ) : (
               <div class="list-stack">
                 {promos.map((p) => (
@@ -619,7 +618,7 @@ export function AdminPage() {
         <div class="two-col">
           <section class="card">
             <h3 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>
-              {isFa ? 'تنظیمات قیمت، درگاه و پرداخت' : 'Pricing, Payment & API Gateways'}
+              {L(lang, { fa: 'تنظیمات قیمت، درگاه و پرداخت', en: 'Pricing, Payment & API Gateways', ar: 'التسعير والدفع وبوابات API', ru: 'Цены, оплата и API-шлюзы', tr: 'Fiyatlandırma, Ödeme ve API Ağ Geçitleri' })}
             </h3>
             <form onSubmit={saveSettings}>
               <div class="two-col" style={{ gap: '10px' }}>
@@ -682,7 +681,7 @@ export function AdminPage() {
 
           <section class="card">
             <h3 style={{ margin: '0 0 12px', fontSize: '15.5px', fontWeight: 800 }}>
-              {isFa ? 'ارسال اعلان همگانی به همه کاربران' : 'Broadcast Notification'}
+              {L(lang, { fa: 'ارسال اعلان همگانی به همه کاربران', en: 'Broadcast Notification', ar: 'إشعار جماعي', ru: 'Массовая рассылка', tr: 'Toplu Bildirim' })}
             </h3>
             <form onSubmit={sendBroadcast}>
               <div class="field">
@@ -702,7 +701,7 @@ export function AdminPage() {
                 <input class="input" value={broadcast.bodyFa} onInput={(e) => setBroadcast({ ...broadcast, bodyFa: (e.target as HTMLInputElement).value })} />
               </div>
               <button type="submit" class="btn btn-primary" style={{ width: '100%' }}>
-                {isFa ? 'ارسال اعلان' : 'Send to All Active Users'}
+                {L(lang, { fa: 'ارسال اعلان', en: 'Send to All Active Users', ar: 'إرسال إلى جميع المستخدمين النشطين', ru: 'Отправить всем активным пользователям', tr: 'Tüm Aktif Kullanıcılara Gönder' })}
               </button>
             </form>
           </section>

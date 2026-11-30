@@ -15,9 +15,11 @@
     "build": "vite build",
     "start": "tsx server/index.ts",
     "typecheck": "tsc --noEmit",
-    "deploy": "vite build && tgcloud push",
+    "deploy": "npm run check:tgcloud && vite build && tgcloud push",
     "status": "tgcloud status",
-    "run": "tgcloud run"
+    "run": "tgcloud run",
+    "check:tgcloud": "node scripts/check-tgcloud.mjs",
+    "check": "npm run typecheck && npm run check:tgcloud"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

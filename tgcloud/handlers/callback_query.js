@@ -12,9 +12,9 @@ import {
   getAfnPerUsd,
   getProSmmApiKey,
   getWallet,
-  creditWallet,
   getDepositRequest,
   resolveDepositRequest,
+  approveDepositAndCredit,
   setUserState,
   getUserState,
   clearUserState,
@@ -43,7 +43,6 @@ import {
   buildPaymentMethodsKeyboard,
   createPaymentOrderAndSend,
   runServiceCheckoutAction,
-  fulfillPendingServiceIfAny,
 } from '../lib/payments.js';
 import {
   ALL_SERVICES,
@@ -65,11 +64,11 @@ import {
   getWelcomeMessage,
   getHelpMessage,
 } from '../lib/ui.js';
+import { notifyDepositApproved, notifyDepositRejected } from '../lib/deposit_notify.js';
 import { t, getLanguageInfo } from '../lib/i18n.js';
 import {
   runWalletAction,
   runReferralAction,
-  runTopUpMenuAction,
   runStarsMenuAction,
   runSendStarsInvoiceAction,
   runCryptoDepositPromptAction,
@@ -530,7 +529,8 @@ export default async function (cb) {
   if (data.startsWith('canceldep:')) {
     const depId = Number(data.slice('canceldep:'.length)) || 0;
     if (userId) await clearUserState(userId);
-    if (depId) await resolveDepositRequest(depId, 'expired');
+    // Ownership guard: callback_data is client-controlled, so only the deposit's owner may cancel it.
+    if (depId && userId) await resolveDepositRequest(depId, 'expired', { userId });
     await safeAnswerCallback(cb.id, 'Payment order cancelled');
     await sendHtml(
       chatId,
@@ -575,21 +575,29 @@ export default async function (cb) {
       await safeAnswerCallback(cb.id, 'Deposit request not found.', true);
       return;
     }
-    const resolved = await resolveDepositRequest(depId, isApprove ? 'approved' : 'rejected');
-    if (!resolved) {
-      await safeAnswerCallback(cb.id, `Already ${dep.status}.`, true);
-      return;
+    let updatedWallet = null;
+    if (isApprove) {
+      const approval = await approveDepositAndCredit(dep, { note: `Binance/Crypto Deposit #${dep.id}` });
+      if (!approval.ok) {
+        await safeAnswerCallback(
+          cb.id,
+          approval.reason === 'duplicate_tx'
+            ? '⛔ This TxID was already credited on another order.'
+            : `Already ${dep.status}.`,
+          true
+        );
+        return;
+      }
+      updatedWallet = approval.wallet;
+    } else {
+      const resolved = await resolveDepositRequest(depId, 'rejected');
+      if (!resolved) {
+        await safeAnswerCallback(cb.id, `Already ${dep.status}.`, true);
+        return;
+      }
     }
 
-    const userLang = await getUserLang(dep.userId);
     if (isApprove) {
-      const updatedWallet = await creditWallet({
-        userId: dep.userId,
-        amountCents: dep.amountCents,
-        type: 'deposit',
-        referenceId: `dep:${dep.id}`,
-        note: `Binance/Crypto Deposit #${dep.id}`,
-      });
       await safeAnswerCallback(cb.id, 'Deposit approved & credited!');
       await editHtml(
         chatId,
@@ -601,31 +609,7 @@ export default async function (cb) {
           `💰 <b>User New Balance:</b> <code>${escapeHtml(centsToUsdString(updatedWallet.balanceCents))}</code>`,
         ].join('\n')
       );
-      try {
-        await sendHtml(
-          dep.chatId,
-          [
-            '✅ <b>Deposit Approved!</b>',
-            '',
-            `🆔 <b>#${dep.id}</b>`,
-            `💳 <code>+${escapeHtml(centsToUsdString(dep.amountCents))}</code>`,
-            t(userLang, 'wallet_line', { bal: escapeHtml(centsToUsdString(updatedWallet.balanceCents)) }),
-          ].join('\n'),
-          dep.targetService
-            ? undefined
-            : buildMainMenuKeyboard(false, updatedWallet.balanceCents, userLang)
-        );
-        if (dep.targetService && dep.targetCountry) {
-          await fulfillPendingServiceIfAny({
-            deposit: dep,
-            chatId: dep.chatId,
-            userId: dep.userId,
-            lang: userLang,
-          });
-        }
-      } catch {
-        // Ignore if user blocked bot
-      }
+      await notifyDepositApproved(dep, updatedWallet);
     } else {
       await safeAnswerCallback(cb.id, 'Deposit rejected.');
       await editHtml(
@@ -637,14 +621,7 @@ export default async function (cb) {
           `💵 <b>Amount:</b> <code>${escapeHtml(centsToUsdString(dep.amountCents))}</code>`,
         ].join('\n')
       );
-      try {
-        await sendHtml(
-          dep.chatId,
-          `❌ <b>Deposit #${dep.id} Rejected</b>\nAmount: <code>${escapeHtml(centsToUsdString(dep.amountCents))}</code>`
-        );
-      } catch {
-        // Ignore
-      }
+      await notifyDepositRejected(dep);
     }
     return;
   }

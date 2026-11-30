@@ -2,8 +2,7 @@ import { StoreProvider, useStore } from './state/store';
 import { isTelegramMiniApp } from './api/client';
 import { PanelShell } from './layouts/PanelShell';
 import { CommandSearchModal } from './components/CommandSearchModal';
-import { LandingPage } from './pages/landing/LandingPage';
-import { AuthPage } from './pages/landing/AuthPage';
+import { lazyPage } from './components/LazyPage';
 import { HomePage } from './pages/customer/HomePage';
 import { SocialMediaPage } from './pages/customer/SocialMediaPage';
 import { VirtualNumbersPage } from './pages/customer/VirtualNumbersPage';
@@ -11,11 +10,15 @@ import { DigitalAccountsPage } from './pages/customer/DigitalAccountsPage';
 import { OrdersPage } from './pages/customer/OrdersPage';
 import { WalletPage } from './pages/customer/WalletPage';
 import { ProfilePage } from './pages/customer/ProfilePage';
-import { AdminPage } from './pages/admin/AdminPage';
 import { CheckIcon, CloseIcon, ShieldIcon, ArrowUpRightIcon, CopyIcon } from './components/Icons';
+import { L } from './i18n';
+import type { LangCode } from './types';
 
-function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: string; onGoLogin: () => void; onCopy: (txt: string) => void }) {
-  const isFa = lang === 'fa';
+const LandingPage = lazyPage(() => import('./pages/landing/LandingPage').then((m) => m.LandingPage));
+const AuthPage = lazyPage(() => import('./pages/landing/AuthPage').then((m) => m.AuthPage));
+const AdminPage = lazyPage(() => import('./pages/admin/AdminPage').then((m) => m.AdminPage));
+
+function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: LangCode; onGoLogin: () => void; onCopy: (txt: string) => void }) {
   const sp = new URLSearchParams(window.location.search);
   const status = sp.get('hesab');
   const orderIdParam = Number(sp.get('orderId') || 0);
@@ -31,7 +34,7 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: string; on
   const tgDeepLink = orderId && txId ? `https://t.me/YekTapbot?start=hesab_${orderId}_${encodeURIComponent(txId)}` : 'https://t.me/YekTapbot';
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', background: 'var(--canvas)' }}>
+    <div style={{ minHeight: 'var(--app-height, 100vh)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', background: 'var(--canvas)' }}>
       <div class="card" style={{ maxWidth: '430px', width: '100%', textAlign: 'center' }}>
         <div
           style={{
@@ -51,28 +54,20 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: string; on
 
         <h1 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 900 }}>
           {status === 'success'
-            ? isFa
-              ? 'پرداخت حساب‌پی انجام شد!'
-              : 'HesabPay Payment Completed!'
-            : isFa
-              ? 'پرداخت حساب‌پی لغو شد'
-              : 'HesabPay Payment Cancelled'}
+            ? L(lang, { fa: 'پرداخت حساب‌پی انجام شد!', en: 'HesabPay Payment Completed!', ar: 'تم الدفع عبر HesabPay بنجاح!', ru: 'Оплата через HesabPay выполнена!', tr: 'HesabPay ödemesi tamamlandı!' })
+            : L(lang, { fa: 'پرداخت حساب‌پی لغو شد', en: 'HesabPay Payment Cancelled', ar: 'تم إلغاء الدفع عبر HesabPay', ru: 'Оплата через HesabPay отменена', tr: 'HesabPay ödemesi iptal edildi' })}
         </h1>
 
         <p style={{ margin: '0 0 16px', fontSize: '13.5px', color: 'var(--ink-2)', lineHeight: 1.7 }}>
           {status === 'success'
-            ? isFa
-              ? 'برای تایید نهایی و شارژ آنی کیف پول، روی دکمه زیر بزنید تا به ربات تلگرام برگردید:'
-              : 'Tap below to return to Telegram and credit your wallet automatically:'
-            : isFa
-              ? 'پرداخت شما تکمیل نشد. می‌توانید دوباره به تلگرام یا پنل وب برگردید.'
-              : 'Your payment was not completed. You can return to Telegram or the web panel.'}
+            ? L(lang, { fa: 'برای تایید نهایی و شارژ آنی کیف پول، روی دکمه زیر بزنید تا به ربات تلگرام برگردید:', en: 'Tap below to return to Telegram and credit your wallet automatically:', ar: 'اضغط أدناه للعودة إلى Telegram وشحن محفظتك تلقائيًا:', ru: 'Нажмите ниже, чтобы вернуться в Telegram и автоматически пополнить кошелёк:', tr: 'Telegram\'a dönmek ve cüzdanınıza otomatik bakiye yüklemek için aşağıya dokunun:' })
+            : L(lang, { fa: 'پرداخت شما تکمیل نشد. می‌توانید دوباره به تلگرام یا پنل وب برگردید.', en: 'Your payment was not completed. You can return to Telegram or the web panel.', ar: 'لم تكتمل عملية الدفع. يمكنك العودة إلى Telegram أو لوحة الويب.', ru: 'Платёж не был завершён. Вы можете вернуться в Telegram или веб-панель.', tr: 'Ödemeniz tamamlanmadı. Telegram\'a veya web paneline dönebilirsiniz.' })}
         </p>
 
         {txId && (
           <div class="item-row" style={{ marginBottom: '16px', justifyContent: 'space-between' }}>
             <div style={{ textAlign: 'start' }}>
-              <div style={{ fontSize: '11px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'شناسه تراکنش' : 'Transaction ID'}</div>
+              <div style={{ fontSize: '11px', color: 'var(--ink-3)', fontWeight: 700 }}>{L(lang, { fa: 'شناسه تراکنش', en: 'Transaction ID', ar: 'معرّف المعاملة', ru: 'ID транзакции', tr: 'İşlem kimliği' })}</div>
               <strong dir="ltr" style={{ fontSize: '13.5px' }}>{txId}</strong>
             </div>
             <button type="button" class="btn btn-soft btn-sm" onClick={() => onCopy(txId)}>
@@ -83,11 +78,11 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: string; on
 
         <div class="list-stack" style={{ gap: '8px' }}>
           <a href={tgDeepLink} class="btn btn-navy" style={{ width: '100%', height: '44px' }}>
-            <span>{isFa ? 'تایید و شارژ خودکار در تلگرام' : 'Complete & Credit in Telegram'}</span>
+            <span>{L(lang, { fa: 'تایید و شارژ خودکار در تلگرام', en: 'Complete & Credit in Telegram', ar: 'إتمام وشحن الرصيد في Telegram', ru: 'Завершить и зачислить в Telegram', tr: 'Telegram\'da tamamla ve bakiye yükle' })}</span>
             <ArrowUpRightIcon size={15} />
           </a>
           <button type="button" class="btn btn-soft" style={{ width: '100%' }} onClick={onGoLogin}>
-            {isFa ? 'ورود به نسخه وب' : 'Sign In to Web Panel'}
+            {L(lang, { fa: 'ورود به نسخه وب', en: 'Sign In to Web Panel', ar: 'تسجيل الدخول إلى لوحة الويب', ru: 'Войти в веб-панель', tr: 'Web paneline giriş yap' })}
           </button>
         </div>
       </div>
@@ -96,7 +91,7 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: string; on
 }
 
 function RouterView() {
-  const { route, authChecked, user, lang, toast, dismissToast, navigate, refreshBootstrap, showToast } = useStore();
+  const { route, authChecked, user, lang, toast, dismissToast, navigate, refreshBootstrap, showToast, bootstrapError } = useStore();
   const path = route.split('?')[0].replace(/\/+$/, '') || '/';
   const inTg = isTelegramMiniApp();
   const hasHesabReturn = !inTg && new URLSearchParams(window.location.search).has('hesab');
@@ -120,8 +115,8 @@ function RouterView() {
     }
   } else if (!authChecked) {
     content = (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-3)', fontWeight: 700 }}>
-        {lang === 'fa' ? 'در حال بارگذاری…' : 'Loading…'}
+      <div style={{ minHeight: 'var(--app-height, 100vh)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-3)', fontWeight: 700 }}>
+        {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })}
       </div>
     );
   } else if (!user) {
@@ -131,24 +126,45 @@ function RouterView() {
         onGoLogin={() => navigate('/login')}
         onCopy={(txt) => {
           navigator.clipboard?.writeText(txt).catch(() => {});
-          showToast(lang === 'fa' ? 'شناسه تراکنش کپی شد' : 'Transaction ID copied', 'success');
+          showToast(L(lang, { fa: 'شناسه تراکنش کپی شد', en: 'Transaction ID copied', ar: 'تم نسخ معرّف المعاملة', ru: 'ID транзакции скопирован', tr: 'İşlem kimliği kopyalandı' }), 'success');
         }}
       />
     ) : inTg ? (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-        <div class="card" style={{ maxWidth: '380px', width: '100%', textAlign: 'center' }}>
-          <h2 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 900 }}>
-            {lang === 'fa' ? 'خطا در اتصال به تلگرام' : 'Telegram Connection Error'}
-          </h2>
-          <p style={{ margin: '0 0 16px', fontSize: '13px', color: 'var(--ink-3)', lineHeight: 1.6 }}>
-            {lang === 'fa'
-              ? 'ورود خودکار با حساب تلگرام با مشکل مواجه شد. لطفاً دوباره تلاش کنید.'
-              : 'Could not load your Telegram session. Please tap retry.'}
-          </p>
-          <button type="button" class="btn btn-navy" style={{ width: '100%' }} onClick={() => refreshBootstrap()}>
-            {lang === 'fa' ? 'تلاش مجدد' : 'Retry'}
-          </button>
-        </div>
+      <div style={{ minHeight: 'var(--app-height, 100vh)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        {bootstrapError === 'RESTRICTED' ? (
+          <div class="card" style={{ maxWidth: '380px', width: '100%', textAlign: 'center' }} role="alert">
+            <h2 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 900 }}>
+              {L(lang, { fa: 'حساب شما محدود شده است', en: 'Your account is restricted', ar: 'حسابك مقيّد', ru: 'Ваш аккаунт ограничен', tr: 'Hesabınız kısıtlandı' })}
+            </h2>
+            <p style={{ margin: 0, fontSize: '14px', color: 'var(--ink-3)', lineHeight: 1.6 }}>
+              {L(lang, {
+                fa: 'دسترسی شما به یک‌تپ توسط مدیر محدود شده است. برای پیگیری با پشتیبانی در ربات تماس بگیرید.',
+                en: 'Access to YekTap has been restricted by the administrator. Please contact support in the bot.',
+                ar: 'قام المسؤول بتقييد وصولك إلى YekTap. تواصل مع الدعم في البوت.',
+                ru: 'Администратор ограничил доступ к YekTap. Обратитесь в поддержку в боте.',
+                tr: 'YekTap erişiminiz yönetici tarafından kısıtlandı. Lütfen bot üzerinden destekle iletişime geçin.',
+              })}
+            </p>
+          </div>
+        ) : (
+          <div class="card" style={{ maxWidth: '380px', width: '100%', textAlign: 'center' }} role="alert">
+            <h2 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 900 }}>
+              {L(lang, { fa: 'خطا در اتصال به تلگرام', en: 'Telegram Connection Error', ar: 'خطأ في الاتصال بتيليجرام', ru: 'Ошибка подключения к Telegram', tr: 'Telegram bağlantı hatası' })}
+            </h2>
+            <p style={{ margin: '0 0 16px', fontSize: '14px', color: 'var(--ink-3)', lineHeight: 1.6 }}>
+              {L(lang, {
+                fa: 'ورود خودکار با حساب تلگرام با مشکل مواجه شد. لطفاً دوباره تلاش کنید.',
+                en: 'Could not load your Telegram session. Please tap retry.',
+                ar: 'تعذّر تحميل جلسة تيليجرام. اضغط إعادة المحاولة.',
+                ru: 'Не удалось загрузить сессию Telegram. Нажмите «Повторить».',
+                tr: 'Telegram oturumunuz yüklenemedi. Lütfen tekrar deneyin.',
+              })}
+            </p>
+            <button type="button" class="btn btn-navy" style={{ width: '100%' }} onClick={() => refreshBootstrap()}>
+              {L(lang, { fa: 'تلاش مجدد', en: 'Retry', ar: 'إعادة المحاولة', ru: 'Повторить', tr: 'Tekrar Dene' })}
+            </button>
+          </div>
+        )}
       </div>
     ) : (
       <AuthPage mode="login" />
@@ -204,7 +220,7 @@ function RouterView() {
           <button
             type="button"
             class="icon-btn"
-            style={{ width: '26px', height: '26px', flexShrink: 0 }}
+            style={{ width: '40px', height: '40px', flexShrink: 0 }}
             aria-label="Close"
             onClick={dismissToast}
           >

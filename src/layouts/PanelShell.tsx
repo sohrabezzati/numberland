@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useStore } from '../state/store';
-import { tr, formatMoneyCents } from '../i18n';
+import { tr, L, LANGUAGES, formatMoneyCents } from '../i18n';
+import type { LangCode } from '../types';
 import {
   BoltIcon,
   HomeIcon,
@@ -53,12 +54,14 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
     { path: '/panel/profile', label: tr(lang, 'nav_profile'), icon: <UserIcon size={18} /> },
   ];
 
+  // Thumb-zone tabs. Digital is reachable from Home; Profile (language / currency / theme) and
+  // Admin live in the top bar so every page stays reachable on phones.
   const mobileTabs = [
-    { path: '/panel', label: tr(lang, 'nav_home'), icon: <HomeIcon size={18} /> },
-    { path: '/panel/social', label: lang === 'fa' ? 'اجتماعی' : 'Social', icon: <MegaphoneIcon size={18} /> },
-    { path: '/panel/numbers', label: lang === 'fa' ? 'شماره' : 'Numbers', icon: <PhoneIcon size={18} /> },
-    { path: '/panel/orders', label: tr(lang, 'nav_orders'), icon: <PackageIcon size={18} /> },
-    { path: isAdmin ? '/admin' : '/panel/wallet', label: isAdmin ? tr(lang, 'nav_admin') : tr(lang, 'nav_wallet'), icon: isAdmin ? <ShieldIcon size={18} /> : <WalletIcon size={18} /> },
+    { path: '/panel', label: tr(lang, 'nav_home'), icon: <HomeIcon size={20} /> },
+    { path: '/panel/social', label: L(lang, { fa: 'اجتماعی', en: 'Social', ar: 'اجتماعي', ru: 'Соцсети', tr: 'Sosyal' }), icon: <MegaphoneIcon size={20} /> },
+    { path: '/panel/numbers', label: L(lang, { fa: 'شماره', en: 'Numbers', ar: 'أرقام', ru: 'Номера', tr: 'Numaralar' }), icon: <PhoneIcon size={20} /> },
+    { path: '/panel/orders', label: tr(lang, 'nav_orders'), icon: <PackageIcon size={20} /> },
+    { path: '/panel/wallet', label: tr(lang, 'nav_wallet'), icon: <WalletIcon size={20} /> },
   ];
 
   return (
@@ -127,33 +130,58 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
           <div class="topbar-actions">
             <button
               type="button"
-              class="pill-control"
-              aria-label={lang === 'fa' ? 'تغییر واحد پول' : 'Switch currency'}
+              class="pill-control hide-sm"
+              aria-label={L(lang, { fa: 'تغییر واحد پول', en: 'Switch currency', ar: 'تغيير العملة', ru: 'Сменить валюту', tr: 'Para birimini değiştir' })}
               onClick={toggleCurrency}
             >
               {currency === 'AFN' ? 'AFG' : 'USD'}
             </button>
 
-            <button
-              type="button"
-              class="pill-control"
-              aria-label={lang === 'fa' ? 'تغییر زبان' : 'Switch language'}
-              onClick={() => setLang(lang === 'fa' ? 'en' : 'fa')}
-            >
+            <label class="pill-control pill-select hide-sm">
               <GlobeIcon size={14} />
-              <span>{lang === 'fa' ? 'EN' : 'فا'}</span>
-            </button>
+              <select
+                aria-label={L(lang, { fa: 'زبان', en: 'Language', ar: 'اللغة', ru: 'Язык', tr: 'Dil' })}
+                value={lang}
+                onChange={(e) => setLang((e.target as HTMLSelectElement).value as LangCode)}
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.badge}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <button
               type="button"
-              class="icon-btn"
-              aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              class="icon-btn hide-sm"
+              aria-label={theme === 'dark' ? L(lang, { fa: 'حالت روشن', en: 'Light mode', ar: 'الوضع الفاتح', ru: 'Светлая тема', tr: 'Açık tema' }) : L(lang, { fa: 'حالت تیره', en: 'Dark mode', ar: 'الوضع الداكن', ru: 'Тёмная тема', tr: 'Koyu tema' })}
               onClick={toggleTheme}
             >
               {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
 
             <NotificationsPopover />
+
+            {isAdmin && (
+              <button
+                type="button"
+                class={`icon-btn show-sm ${isRoute('/admin') ? 'active' : ''}`}
+                aria-label={tr(lang, 'nav_admin')}
+                onClick={() => navigate('/admin')}
+              >
+                <ShieldIcon size={17} />
+              </button>
+            )}
+
+            <button
+              type="button"
+              class={`icon-btn show-sm ${isRoute('/panel/profile') ? 'active' : ''}`}
+              aria-label={tr(lang, 'nav_profile')}
+              onClick={() => navigate('/panel/profile')}
+            >
+              <UserIcon size={17} />
+            </button>
 
             <button type="button" class="balance-pill" onClick={() => navigate('/panel/wallet')}>
               <WalletIcon size={15} />

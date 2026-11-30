@@ -26,6 +26,23 @@ const FALLBACK_COUNTRY_IDS = [
   '74', '62', '95', '0', '1', '2', '10', '7', '33', '56', '86', '54',
 ];
 
+// Short-lived per-isolate cache: the fallback path fans out to ~36 provider calls, so repeated
+// opens of the same service must not hammer the provider (prices are re-checked live at purchase).
+const PRICE_CACHE_TTL_MS = 60 * 1000;
+const priceCache = new Map();
+
+async function cachedServicePrices(client, serviceCode, requestedCountryId) {
+  const key = `${String(serviceCode).toLowerCase()}|${requestedCountryId || ''}`;
+  const hit = priceCache.get(key);
+  if (hit && Date.now() - hit.at < PRICE_CACHE_TTL_MS) return hit.value;
+  const value = await fetchServicePricesByCountry(client, serviceCode, requestedCountryId);
+  if (value && value.size > 0) {
+    if (priceCache.size > 500) priceCache.clear();
+    priceCache.set(key, { at: Date.now(), value });
+  }
+  return value;
+}
+
 async function fetchServicePricesByCountry(client, serviceCode, requestedCountryId) {
   const byCountry = new Map();
 
@@ -118,7 +135,7 @@ export default async function (input, ctx) {
   ]);
   const overridesMap = serviceOverride !== null ? { [serviceCode.toLowerCase()]: serviceOverride } : {};
   const client = createProviderClient(apiKey, baseUrl);
-  const byCountry = await fetchServicePricesByCountry(client, serviceCode, requestedCountryId);
+  const byCountry = await cachedServicePrices(client, serviceCode, requestedCountryId);
 
   const countryQuery = String(input?.countryQuery || '').trim();
   const baseCountries = countryQuery ? searchCountries(countryQuery, 100) : ALL_COUNTRIES;

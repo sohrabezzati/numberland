@@ -19,6 +19,11 @@ import {
   getDepositRequest,
   findDepositByTxId,
   attachDepositTxId,
+  claimPaymentReceipt,
+  markPaymentReceiptCredited,
+  paymentReceiptKey,
+  countOpenDeposits,
+  MAX_OPEN_DEPOSITS_PER_USER,
   setUserState,
   clearUserState,
 } from './store.js';
@@ -232,6 +237,16 @@ export async function createPaymentOrderAndSend({
     return null;
   }
 
+  if ((await countOpenDeposits(userId)) >= MAX_OPEN_DEPOSITS_PER_USER) {
+    await sendHtml(
+      chatId,
+      lang === 'fa'
+        ? '⚠️ تعداد سفارش‌های پرداخت باز شما زیاد است. ابتدا یکی را تکمیل یا لغو کنید.'
+        : '⚠️ You have too many open payment orders. Complete or cancel one first.'
+    );
+    return null;
+  }
+
   const addresses = await getPaymentAddresses();
   const address = addresses[method];
   if (!address) {
@@ -335,6 +350,8 @@ export async function processPaymentProof({
 
   const isExpired =
     deposit.expiresAt && Date.now() > new Date(deposit.expiresAt).getTime();
+  const createdAtMs = deposit.createdAt ? new Date(deposit.createdAt).getTime() : 0;
+  const notBeforeMs = Number.isFinite(createdAtMs) ? createdAtMs : 0;
 
   const addresses = await getPaymentAddresses();
   let result;
@@ -345,19 +362,17 @@ export async function processPaymentProof({
       expectedAddress: addresses[deposit.method],
       expectedCents: deposit.amountCents,
       method: deposit.method,
+      notBeforeMs,
     });
   } else if (deposit.method === 'usdt_ton') {
-    result = await verifyTonUsdtTransfer({
-      txHash: txId,
-      expectedAddress: addresses.usdt_ton,
-      expectedCents: deposit.amountCents,
-    });
+    result = await verifyTonUsdtTransfer();
   } else if (deposit.method === 'binance') {
     result = await verifyBinancePayOrder({
       orderId: txId,
       expectedCents: deposit.amountCents,
       apiKey: addresses.binanceApiKey,
       apiSecret: addresses.binanceApiSecret,
+      notBeforeMs,
     });
   } else {
     result = { verified: false, needsReview: true, reason: 'Routed to admin review.' };
@@ -370,8 +385,29 @@ export async function processPaymentProof({
 
   // Verified automatically AND within payment window!
   if (result.verified && !isExpired) {
-    const creditedCents = Math.max(deposit.amountCents, result.paidCents || deposit.amountCents);
-    await attachDepositTxId(deposit.id, txId, rawInput, 'approved', true);
+    // Credit exactly the order amount (over/under-payments are routed to review by the verifier).
+    const creditedCents = deposit.amountCents;
+
+    // 1. Atomically claim this external payment id — exactly one request can win it.
+    const claimed = await claimPaymentReceipt({
+      provider: deposit.method,
+      externalId: txId,
+      userId,
+      depositId: deposit.id,
+      amountCents: creditedCents,
+    });
+    if (!claimed) {
+      return {
+        status: 'retry',
+        reason: '⛔ This TxID / Order ID has already been used.',
+      };
+    }
+
+    // 2. Atomically move the deposit out of pending/review — exactly one request can win it.
+    const won = await attachDepositTxId(deposit.id, txId, rawInput, 'approved', true);
+    if (!won) {
+      return { status: 'error', reason: 'This payment order has already been processed.' };
+    }
     await clearUserState(userId);
 
     const meta = PAYMENT_METHODS[deposit.method];
@@ -379,9 +415,10 @@ export async function processPaymentProof({
       userId,
       amountCents: creditedCents,
       type: 'deposit',
-      referenceId: txId,
+      referenceId: paymentReceiptKey(deposit.method, txId),
       note: `${meta ? meta.title : deposit.method} #${deposit.id} (Auto-Verified)`,
     });
+    await markPaymentReceiptCredited(deposit.method, txId);
 
     return {
       status: 'approved',
@@ -397,7 +434,10 @@ export async function processPaymentProof({
     ? `Late transfer (after 10-min expiry). ${result.reason || ''}`.trim()
     : result.reason || 'Pending verification';
 
-  await attachDepositTxId(deposit.id, txId, rawInput, 'review', Boolean(result.verified));
+  const movedToReview = await attachDepositTxId(deposit.id, txId, rawInput, 'review', Boolean(result.verified));
+  if (!movedToReview) {
+    return { status: 'error', reason: 'This payment order has already been processed.' };
+  }
   await clearUserState(userId);
 
   const ownerId = await getOwnerId();

@@ -8,22 +8,10 @@ export class ApiError extends Error {
   }
 }
 
-interface TgWebApp {
-  initData?: string;
-  ready?: () => void;
-  expand?: () => void;
-  openLink?: (url: string) => void;
-  Serverless?: {
-    call: (
-      name: string,
-      input: Record<string, unknown>,
-      cb: (err: { message?: string; type?: string; parameters?: { code?: string } } | null, result?: unknown) => void
-    ) => void;
-  };
-}
+import { rawWebApp, type TgWebApp } from '../telegram';
 
 export function getTelegramWebApp(): TgWebApp | null {
-  const tg = (window as unknown as { Telegram?: { WebApp?: TgWebApp } }).Telegram?.WebApp;
+  const tg = rawWebApp();
   return tg && tg.initData && tg.Serverless ? tg : null;
 }
 
@@ -71,14 +59,14 @@ async function callTelegramBridge<T>(method: string, path: string, body?: unknow
         name: String(u.firstName || u.username || 'Telegram User'),
         role: u.isOwner ? 'owner' : 'user',
         status: 'active',
-        referralCode: String((raw.referral as Record<string, unknown>)?.code || ''),
+        referralCode: String((raw.referral as Record<string, unknown>)?.inviteLink || ''),
         lang: (raw.lang as string) || 'fa',
         currency: (raw.currency as string) === 'AFN' ? 'AFN' : 'USD',
         emailVerified: true,
         createdAt: 0,
       },
       notifications: Array.isArray(raw.notifications) ? raw.notifications : [],
-      featuredPromo: null,
+      featuredPromo: raw.featuredPromo || null,
     } as T;
   }
 
@@ -106,7 +94,13 @@ async function callTelegramBridge<T>(method: string, path: string, body?: unknow
   if (clean === '/api/wallet/verify-order') return callTgEndpoint<T>('verifyPaymentOrder', payload);
   if (clean === '/api/wallet/hesab-session') return callTgEndpoint<T>('createHesabSession', payload);
   if (clean === '/api/wallet/hesab-verify') return callTgEndpoint<T>('verifyHesabPayment', payload);
+  if (clean === '/api/wallet/stars-invoice') return callTgEndpoint<T>('createStarsInvoice', payload);
+  if (clean === '/api/promos/redeem') return callTgEndpoint<T>('redeemPromo', payload);
   if (clean === '/api/notifications/read') return callTgEndpoint<T>('markNotificationsRead', {});
+  if (clean === '/api/auth/logout' || clean === '/api/auth/account') {
+    // Telegram sessions are tied to the Telegram account; there is nothing to log out of or delete here.
+    throw new ApiError('This action is not available inside Telegram.', 400, 'NOT_AVAILABLE_IN_TELEGRAM');
+  }
   if (clean === '/api/auth/sessions') {
     return {
       sessions: [{ id: 'telegram', userAgent: 'Telegram Mini App', ip: 'Telegram', createdAt: 0, current: true }],
@@ -125,6 +119,10 @@ async function callTelegramBridge<T>(method: string, path: string, body?: unknow
   if (/^\/api\/admin\/users\/\d+\/adjust$/.test(clean)) {
     const targetId = Number(clean.split('/')[4]);
     return callTgEndpoint<T>('adminAction', { action: 'adjust_user', targetId, ...payload });
+  }
+  if (/^\/api\/admin\/users\/\d+\/status$/.test(clean)) {
+    const targetId = Number(clean.split('/')[4]);
+    return callTgEndpoint<T>('adminAction', { action: 'set_user_status', targetId, ...payload });
   }
   if (clean === '/api/admin/promos' && method === 'GET') return callTgEndpoint<T>('adminAction', { action: 'promos_list' });
   if (clean === '/api/admin/promos' && method === 'POST') return callTgEndpoint<T>('adminAction', { action: 'promos_create', ...payload });

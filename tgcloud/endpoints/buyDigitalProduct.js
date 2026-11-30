@@ -9,10 +9,11 @@ import {
   debitPointsAtomic,
   creditPoints,
   recordDigitalOrder,
+  withUserLock,
 } from '../lib/store.js';
 import { createProdSellerClient, calculateDigitalOrderPricing } from '../lib/prodseller.js';
 
-export default async function (input, ctx) {
+async function handlePurchase(input, ctx) {
   const user = ctx.initData?.user;
   if (!user?.id) throw new EndpointError('Unauthorized', { code: 'UNAUTHORIZED' });
 
@@ -85,22 +86,31 @@ export default async function (input, ctx) {
     }
   };
 
+  let orderRes;
   try {
     const idempotencyKey = `tg_${user.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const orderRes = await client.createOrder({
+    orderRes = await client.createOrder({
       productId: product.id,
       quantity,
       email: quantity === 1 ? rawEmails[0] : undefined,
       emails: quantity > 1 ? rawEmails : undefined,
       idempotencyKey,
     });
+  } catch (err) {
+    console.warn('Digital createOrder network error', { userId: user.id, productId: product.id, error: err && err.message });
+    await refund('network_error');
+    throw new EndpointError('Network error placing order. Refunded automatically.', { code: 'NETWORK_ERROR' });
+  }
 
-    if (!orderRes.ok) {
-      await refund('provider_error');
-      throw new EndpointError(orderRes.error || 'Provider rejected order. Refunded automatically.', { code: 'PROVIDER_ERROR' });
-    }
+  if (!orderRes.ok) {
+    await refund('provider_error');
+    throw new EndpointError(orderRes.error || 'Provider rejected order. Refunded automatically.', { code: 'PROVIDER_ERROR' });
+  }
 
-    await recordDigitalOrder({
+  // The provider accepted the order: from here on never refund.
+  {
+    try {
+      await recordDigitalOrder({
       providerOrderId: orderRes.orderId,
       productId: product.id,
       productName: product.name,
@@ -119,7 +129,15 @@ export default async function (input, ctx) {
       commissionCents: paymentMethod === 'points' ? 0 : pricing.commissionCents,
       paymentMethod,
       pointsSpent: paymentMethod === 'points' ? requiredPoints : 0,
-    });
+      });
+    } catch (err) {
+      console.error('CRITICAL: digital order placed but not saved', {
+        userId: user.id,
+        providerOrderId: orderRes.orderId,
+        retailCents: pricing.retailCents,
+        error: err && err.message,
+      });
+    }
 
     return {
       providerOrderId: orderRes.orderId,
@@ -138,10 +156,20 @@ export default async function (input, ctx) {
       balanceCents: updatedWallet.balanceCents,
       pointsBalance: updatedWallet.pointsBalance,
     };
-  } catch (err) {
-    if (err instanceof EndpointError) throw err;
-    await refund('network_error');
-    throw new EndpointError('Network error placing order. Refunded automatically.', { code: 'NETWORK_ERROR' });
   }
 }
 
+
+// One purchase at a time per user: a double-tap / retried request cannot place two orders.
+export default async function (input, ctx) {
+  const uid = ctx.initData?.user?.id;
+  if (!uid) throw new EndpointError('Unauthorized', { code: 'UNAUTHORIZED' });
+  return await withUserLock(
+    uid,
+    'purchase',
+    () => handlePurchase(input, ctx),
+    () => {
+      throw new EndpointError('Another purchase is already in progress. Please wait a moment.', { code: 'BUSY' });
+    }
+  );
+}

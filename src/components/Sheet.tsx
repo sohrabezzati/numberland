@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { CloseIcon } from './Icons';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 interface SheetProps {
   open: boolean;
@@ -10,6 +11,7 @@ interface SheetProps {
 }
 
 export function Sheet({ open, title, onClose, children }: SheetProps) {
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

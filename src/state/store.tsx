@@ -1,9 +1,18 @@
 import { createContext } from 'preact';
-import { useContext, useState, useEffect, useCallback } from 'preact/hooks';
+import { useContext, useState, useEffect, useCallback, useMemo } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { BootstrapData, CurrencyCode, LangCode, ThemeMode, User } from '../types';
-import { api, getTelegramWebApp, isTelegramMiniApp } from '../api/client';
-import { isRtl, localizeError } from '../i18n';
+import { api, ApiError, getTelegramWebApp, isTelegramMiniApp } from '../api/client';
+import { isRtl, localizeError, normalizeLang } from '../i18n';
+import {
+  applyChromeColors,
+  bindBackButton,
+  disableSwipeToClose,
+  haptic,
+  initViewport,
+  subscribe,
+  tgApp,
+} from '../telegram';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -16,9 +25,11 @@ export interface ToastState {
 export interface AppStore {
   route: string;
   navigate: (path: string) => void;
+  goBack: () => void;
   authChecked: boolean;
   user: User | null;
   bootstrap: BootstrapData | null;
+  bootstrapError: string | null;
   lang: LangCode;
   currency: CurrencyCode;
   theme: ThemeMode;
@@ -35,6 +46,8 @@ export interface AppStore {
   refreshBootstrap: () => Promise<BootstrapData | null>;
   logout: () => Promise<void>;
   setUserDirect: (u: User | null) => void;
+  /** Lets a page claim the Telegram BackButton (e.g. to close an open detail view). */
+  setBackOverride: (fn: (() => void) | null) => void;
 }
 
 const StoreCtx = createContext<AppStore | null>(null);
@@ -47,6 +60,34 @@ function readLs(key: string, fallback: string) {
   }
 }
 
+function writeLs(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** First-load language: saved choice, else Telegram's language, else English. */
+function initialLang(): LangCode {
+  const saved = readLs('yt_lang', '');
+  if (saved) return normalizeLang(saved);
+  const tgLang = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { language_code?: string } } } } })
+    .Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
+  return normalizeLang(tgLang || 'en');
+}
+
+/** Theme: explicit user choice wins; otherwise follow Telegram's color scheme. */
+function initialTheme(): ThemeMode {
+  const manual = readLs('yt_theme_manual', '') === '1';
+  if (manual) return readLs('yt_theme', 'light') === 'dark' ? 'dark' : 'light';
+  const scheme = tgApp()?.colorScheme;
+  if (scheme) return scheme === 'dark' ? 'dark' : 'light';
+  return readLs('yt_theme', 'light') === 'dark' ? 'dark' : 'light';
+}
+
+const ROOT_ROUTES = new Set(['/', '/panel', '/panel/']);
+
 export function StoreProvider({ children }: { children: ComponentChildren }) {
   const [route, setRoute] = useState<string>(() => {
     const p = window.location.pathname || '/';
@@ -55,18 +96,23 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [bootstrap, setBootstrap] = useState<BootstrapData | null>(null);
-  const [lang, setLangState] = useState<LangCode>(() => (readLs('yt_lang', 'fa') as LangCode) || 'fa');
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [lang, setLangState] = useState<LangCode>(initialLang);
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => (readLs('yt_cur', 'AFN') === 'USD' ? 'USD' : 'AFN'));
-  const [theme, setThemeState] = useState<ThemeMode>(() => (readLs('yt_theme', 'light') === 'dark' ? 'dark' : 'light'));
+  const [theme, setThemeState] = useState<ThemeMode>(initialTheme);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [backOverride, setBackOverrideState] = useState<(() => void) | null>(null);
 
   const dismissToast = useCallback(() => setToast(null), []);
 
   const showToast = useCallback((msg: string, type: ToastType = 'info', action?: { label: string; path: string }) => {
     const next: ToastState = { message: msg, type, action };
     setToast(next);
-    setTimeout(() => setToast((cur) => (cur === next ? null : cur)), action ? 5200 : 3400);
+    if (type === 'success') haptic('success');
+    else if (type === 'error') haptic('error');
+    else if (type === 'warning') haptic('warning');
+    setTimeout(() => setToast((cur) => (cur === next ? null : cur)), action ? 5200 : type === 'error' ? 4600 : 3400);
   }, []);
 
   const showError = useCallback(
@@ -83,6 +129,16 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
     }
     setRoute(path);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  const goBack = useCallback(() => {
+    if (window.history.length > 1) window.history.back();
+    else navigate('/panel');
+  }, [navigate]);
+
+  const setBackOverride = useCallback((fn: (() => void) | null) => {
+    // Wrap in a thunk so useState doesn't treat the handler as an updater.
+    setBackOverrideState(() => fn);
   }, []);
 
   useEffect(() => {
@@ -102,15 +158,44 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
     };
   }, []);
 
+  // Telegram chrome: viewport/safe-area CSS vars, swipe handling, theme sync.
+  useEffect(() => {
+    const offViewport = initViewport();
+    disableSwipeToClose();
+    const offTheme = subscribe('themeChanged', () => {
+      if (readLs('yt_theme_manual', '') === '1') return;
+      const scheme = tgApp()?.colorScheme;
+      if (scheme) setThemeState(scheme === 'dark' ? 'dark' : 'light');
+    });
+    return () => {
+      offViewport();
+      offTheme();
+    };
+  }, []);
+
+  // Native Telegram BackButton: visible on every non-root screen (or when a page claims it).
+  useEffect(() => {
+    const path = route.split('?')[0];
+    const visible = Boolean(backOverride) || cmdOpen || !ROOT_ROUTES.has(path);
+    const handler = () => {
+      if (cmdOpen) setCmdOpen(false);
+      else if (backOverride) backOverride();
+      else goBack();
+    };
+    return bindBackButton(visible, handler);
+  }, [route, backOverride, cmdOpen, goBack]);
+
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = isRtl(lang) ? 'rtl' : 'ltr';
-    try { localStorage.setItem('yt_lang', lang); } catch {}
+    writeLs('yt_lang', lang);
   }, [lang]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    try { localStorage.setItem('yt_theme', theme); } catch {}
+    writeLs('yt_theme', theme);
+    // Wait for the theme's CSS variables to apply before reading --canvas.
+    requestAnimationFrame(() => applyChromeColors(theme));
   }, [theme]);
 
   const refreshBootstrap = useCallback(async () => {
@@ -118,10 +203,12 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
       const data = await api.get<BootstrapData>('/api/bootstrap');
       setBootstrap(data);
       setUser(data.user);
-      if (data.user.lang) setLangState(data.user.lang);
+      setBootstrapError(null);
+      if (data.user.lang) setLangState(normalizeLang(data.user.lang));
       if (data.user.currency) setCurrencyState(data.user.currency);
       return data;
-    } catch {
+    } catch (err) {
+      setBootstrapError(err instanceof ApiError ? err.code || 'ERROR' : 'NETWORK');
       return null;
     }
   }, []);
@@ -155,6 +242,7 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
   const setLang = useCallback(
     (next: LangCode) => {
       setLangState(next);
+      haptic('selection');
       if (user) api.post('/api/prefs', { lang: next }).catch(() => {});
     },
     [user]
@@ -163,14 +251,17 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
   const toggleCurrency = useCallback(() => {
     setCurrencyState((prev) => {
       const next: CurrencyCode = prev === 'AFN' ? 'USD' : 'AFN';
-      try { localStorage.setItem('yt_cur', next); } catch {}
+      writeLs('yt_cur', next);
       if (user) api.post('/api/prefs', { currency: next }).catch(() => {});
       return next;
     });
+    haptic('selection');
   }, [user]);
 
   const toggleTheme = useCallback(() => {
+    writeLs('yt_theme_manual', '1');
     setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    haptic('selection');
   }, []);
 
   const logout = useCallback(async () => {
@@ -182,35 +273,61 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
 
   const afnPerUsd = bootstrap?.config?.afnPerUsd || 70;
 
-  return (
-    <StoreCtx.Provider
-      value={{
-        route,
-        navigate,
-        authChecked,
-        user,
-        bootstrap,
-        lang,
-        currency,
-        theme,
-        afnPerUsd,
-        toast,
-        cmdOpen,
-        setCmdOpen,
-        showToast,
-        showError,
-        dismissToast,
-        setLang,
-        toggleCurrency,
-        toggleTheme,
-        refreshBootstrap,
-        logout,
-        setUserDirect: setUser,
-      }}
-    >
-      {children}
-    </StoreCtx.Provider>
+  // Memoized so consumers only re-render when something they can observe actually changed.
+  const value = useMemo<AppStore>(
+    () => ({
+      route,
+      navigate,
+      goBack,
+      authChecked,
+      user,
+      bootstrap,
+      bootstrapError,
+      lang,
+      currency,
+      theme,
+      afnPerUsd,
+      toast,
+      cmdOpen,
+      setCmdOpen,
+      showToast,
+      showError,
+      dismissToast,
+      setLang,
+      toggleCurrency,
+      toggleTheme,
+      refreshBootstrap,
+      logout,
+      setUserDirect: setUser,
+      setBackOverride,
+    }),
+    [
+      route,
+      navigate,
+      goBack,
+      authChecked,
+      user,
+      bootstrap,
+      bootstrapError,
+      lang,
+      currency,
+      theme,
+      afnPerUsd,
+      toast,
+      cmdOpen,
+      showToast,
+      showError,
+      dismissToast,
+      setLang,
+      toggleCurrency,
+      toggleTheme,
+      refreshBootstrap,
+      logout,
+      setBackOverride,
+    ]
   );
+
+  return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
 
 export function useStore(): AppStore {
@@ -218,4 +335,3 @@ export function useStore(): AppStore {
   if (!ctx) throw new Error('useStore must be inside StoreProvider');
   return ctx;
 }
-

@@ -1,11 +1,17 @@
 import { api, db, EndpointError } from 'sdk';
 import { desc, eq, sql } from 'sdk/db';
-import { depositRequests, orders, smmOrders, digitalOrders, wallets, smmServices } from '../schema.js';
+import {
+  depositRequests,
+  orders,
+  smmOrders,
+  digitalOrders,
+  wallets,
+  smmServices,
+} from '../schema.js';
 import {
   checkAccess,
   getSetting,
   setSetting,
-  getUserLang,
   getApiConfig,
   getMarkupPercent,
   setMarkupPercent,
@@ -33,25 +39,46 @@ import {
   usdToCents,
   getDepositRequest,
   resolveDepositRequest,
+  approveDepositAndCredit,
+  blockUser,
+  unblockUser,
 } from '../lib/store.js';
 import { createProviderClient } from '../lib/provider.js';
 import { createProSmmClient, syncSmmCatalog } from '../lib/prosmm.js';
 import { createProdSellerClient } from '../lib/prodseller.js';
 import { MINI_APP_URL } from '../lib/ui.js';
+import { loadPromos, savePromos } from '../lib/promos.js';
+import { notifyDepositApproved, notifyDepositRejected } from '../lib/deposit_notify.js';
 
-async function loadPromos() {
-  const raw = await getSetting('tg_promo_codes');
-  if (!raw) return [];
-  try {
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
+const BEP20_ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
+const BINANCE_UID_RE = /^\d{5,20}$/;
+
+function validatePaymentAddress(kind, value) {
+  const v = String(value || '').trim();
+  if (!v) return v; // empty = disable the method
+  if ((kind === 'usdt_bep20' || kind === 'usdc_bep20') && !BEP20_ADDRESS_RE.test(v)) {
+    throw new EndpointError('Invalid BEP20 address. Expected 0x followed by 40 hex characters.', { code: 'INVALID_INPUT' });
   }
+  if (kind === 'binance' && !BINANCE_UID_RE.test(v)) {
+    throw new EndpointError('Invalid Binance Pay UID. Expected digits only.', { code: 'INVALID_INPUT' });
+  }
+  return v;
 }
 
-async function savePromos(list) {
-  await setSetting('tg_promo_codes', JSON.stringify(list));
+function validatePercent(name, value, max = 500) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > max) {
+    throw new EndpointError(`${name} must be between 0 and ${max}.`, { code: 'INVALID_INPUT' });
+  }
+  return n;
+}
+
+function validatePositive(name, value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) {
+    throw new EndpointError(`${name} must be a positive number.`, { code: 'INVALID_INPUT' });
+  }
+  return n;
 }
 
 export default async function (input, ctx) {
@@ -102,8 +129,8 @@ export default async function (input, ctx) {
         userCount: Number(stats.userCount || 0),
         vnOrders: Number(stats.totalOrders || 0),
         smmOrders: Number(stats.smmOrdersCount || 0),
-        digitalOrders: 0,
-        totalOrders: Number(stats.totalOrders || 0) + Number(stats.smmOrdersCount || 0),
+        digitalOrders: Number(stats.digitalOrdersCount || 0),
+        totalOrders: Number(stats.totalOrders || 0) + Number(stats.smmOrdersCount || 0) + Number(stats.digitalOrdersCount || 0),
         pendingDeposits: Number(stats.pendingDeposits || 0),
         totalRevenueCents: Number(stats.totalRevenueCents || 0),
         totalCommissionCents: Number(stats.totalCommissionCents || 0),
@@ -143,10 +170,18 @@ export default async function (input, ctx) {
     const decision = input?.decision === 'approve' ? 'approved' : 'rejected';
     const dep = await getDepositRequest(id);
     if (!dep) throw new EndpointError('Deposit not found.', { code: 'NOT_FOUND' });
-    const ok = await resolveDepositRequest(id, decision);
-    if (!ok) throw new EndpointError('Deposit already resolved.', { code: 'ALREADY_RESOLVED' });
     if (decision === 'approved') {
-      await creditWallet({ userId: dep.userId, amountCents: dep.amountCents, type: 'deposit', referenceId: `dep:${id}`, note: `Approved #${id}` });
+      const approval = await approveDepositAndCredit(dep, { note: `Approved #${id}` });
+      if (!approval.ok) {
+        throw approval.reason === 'duplicate_tx'
+          ? new EndpointError('This TxID was already credited on another order.', { code: 'DUPLICATE_TX' })
+          : new EndpointError('Deposit already resolved.', { code: 'ALREADY_RESOLVED' });
+      }
+      await notifyDepositApproved(dep, approval.wallet);
+    } else {
+      const ok = await resolveDepositRequest(id, decision);
+      if (!ok) throw new EndpointError('Deposit already resolved.', { code: 'ALREADY_RESOLVED' });
+      await notifyDepositRejected(dep);
     }
     return { ok: true, status: decision };
   }
@@ -184,23 +219,54 @@ export default async function (input, ctx) {
   }
 
   if (action === 'users') {
-    const q = String(input?.q || '').trim().toLowerCase();
-    const rows = await db.select().from(wallets).orderBy(desc(wallets.balanceCents)).limit(60).all();
-    const list = rows
-      .filter((w) => !q || String(w.userId).includes(q))
-      .map((w) => ({
-        id: w.userId,
-        name: `Telegram #${w.userId}`,
+    const q = String(input?.q || '').trim().replace(/[^0-9]/g, '').slice(0, 20);
+    const pageSize = Math.max(1, Math.min(50, Number(input?.pageSize) || 30));
+    const page = Math.max(0, Math.floor(Number(input?.page) || 0));
+    const where = q ? sql`WHERE CAST(w.user_id AS TEXT) LIKE ${`%${q}%`}` : sql`WHERE 1 = 1`;
+    const countRow = await db.get(sql`SELECT COUNT(*) AS c FROM wallets w ${where}`);
+    const total = Number(countRow?.c || 0);
+    const rows = await db.all(
+      sql`SELECT w.user_id, w.balance_cents, w.points_balance,
+                 (SELECT COUNT(*) FROM orders o WHERE o.user_id = w.user_id)
+                   + (SELECT COUNT(*) FROM smm_orders s WHERE s.user_id = w.user_id)
+                   + (SELECT COUNT(*) FROM digital_orders d WHERE d.user_id = w.user_id) AS order_count,
+                 (SELECT COUNT(*) FROM referrals r WHERE r.referrer_user_id = w.user_id) AS referral_count,
+                 (SELECT role FROM allowed_users a WHERE a.tg_id = w.user_id LIMIT 1) AS access_role
+          FROM wallets w ${where}
+          ORDER BY w.balance_cents DESC, w.user_id DESC
+          LIMIT ${pageSize} OFFSET ${page * pageSize}`
+    );
+    const list = (rows || []).map((w) => {
+      const uid = Number(w.user_id);
+      const role = uid === Number(user.id) || w.access_role === 'owner' ? 'owner' : 'user';
+      return {
+        id: uid,
+        name: `Telegram #${uid}`,
         email: null,
-        phone: String(w.userId),
-        role: w.userId === user.id ? 'owner' : 'user',
-        status: 'active',
-        balanceCents: w.balanceCents || 0,
-        pointsBalance: w.pointsBalance || 0,
-        orderCount: 0,
-        referralCount: 0,
-      }));
-    return { users: list, total: list.length, page: 0, totalPages: 1 };
+        phone: String(uid),
+        role,
+        status: w.access_role === 'blocked' ? 'blocked' : 'active',
+        balanceCents: Number(w.balance_cents || 0),
+        pointsBalance: Number(w.points_balance || 0),
+        orderCount: Number(w.order_count || 0),
+        referralCount: Number(w.referral_count || 0),
+      };
+    });
+    return { users: list, total, page, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+  }
+
+  if (action === 'set_user_status') {
+    const targetId = Number(input?.targetId ?? input?.id);
+    const status = String(input?.status || '');
+    if (!Number.isInteger(targetId) || targetId <= 0 || !['active', 'blocked'].includes(status)) {
+      throw new EndpointError('Valid user and status (active|blocked) required.', { code: 'INVALID_INPUT' });
+    }
+    if (targetId === Number(user.id)) {
+      throw new EndpointError('You cannot change your own status.', { code: 'INVALID_INPUT' });
+    }
+    if (status === 'blocked') await blockUser(targetId, 'Blocked from admin panel');
+    else await unblockUser(targetId);
+    return { ok: true, id: targetId, status };
   }
 
   if (action === 'adjust_user') {
@@ -309,14 +375,25 @@ export default async function (input, ctx) {
   }
 
   if (action === 'settings_save') {
-    if (input?.markupPercent !== undefined) await setMarkupPercent(Number(input.markupPercent));
-    if (input?.smmMarkupPercent !== undefined) await setSmmMarkupPercent(Number(input.smmMarkupPercent));
-    if (input?.digitalMarkupPercent !== undefined) await setDigitalMarkupPercent(Number(input.digitalMarkupPercent));
-    if (input?.afnPerUsd !== undefined) await setAfnPerUsd(Number(input.afnPerUsd));
-    if (input?.pointsPerUsd !== undefined) await setPointsPerUsd(Number(input.pointsPerUsd));
-    if (input?.binanceUid !== undefined) await setPaymentAddress('binance', String(input.binanceUid).trim());
-    if (input?.usdtBep20 !== undefined) await setPaymentAddress('usdt_bep20', String(input.usdtBep20).trim());
-    if (input?.usdcBep20 !== undefined) await setPaymentAddress('usdc_bep20', String(input.usdcBep20).trim());
+    // Validate everything first so a bad field never leaves settings half-saved.
+    const v = {};
+    if (input?.markupPercent !== undefined) v.markupPercent = validatePercent('Number markup', input.markupPercent);
+    if (input?.smmMarkupPercent !== undefined) v.smmMarkupPercent = validatePercent('SMM markup', input.smmMarkupPercent);
+    if (input?.digitalMarkupPercent !== undefined) v.digitalMarkupPercent = validatePercent('Digital markup', input.digitalMarkupPercent);
+    if (input?.afnPerUsd !== undefined) v.afnPerUsd = validatePositive('AFN rate', input.afnPerUsd);
+    if (input?.pointsPerUsd !== undefined) v.pointsPerUsd = validatePositive('Points rate', input.pointsPerUsd);
+    if (input?.binanceUid !== undefined) v.binanceUid = validatePaymentAddress('binance', input.binanceUid);
+    if (input?.usdtBep20 !== undefined) v.usdtBep20 = validatePaymentAddress('usdt_bep20', input.usdtBep20);
+    if (input?.usdcBep20 !== undefined) v.usdcBep20 = validatePaymentAddress('usdc_bep20', input.usdcBep20);
+
+    if (v.markupPercent !== undefined) await setMarkupPercent(v.markupPercent);
+    if (v.smmMarkupPercent !== undefined) await setSmmMarkupPercent(v.smmMarkupPercent);
+    if (v.digitalMarkupPercent !== undefined) await setDigitalMarkupPercent(v.digitalMarkupPercent);
+    if (v.afnPerUsd !== undefined) await setAfnPerUsd(v.afnPerUsd);
+    if (v.pointsPerUsd !== undefined) await setPointsPerUsd(v.pointsPerUsd);
+    if (v.binanceUid !== undefined) await setPaymentAddress('binance', v.binanceUid);
+    if (v.usdtBep20 !== undefined) await setPaymentAddress('usdt_bep20', v.usdtBep20);
+    if (v.usdcBep20 !== undefined) await setPaymentAddress('usdc_bep20', v.usdcBep20);
     if (input?.providerApiKey) await setSetting('provider_api_key', String(input.providerApiKey).trim());
     if (input?.prosmmApiKey) await setProSmmApiKey(String(input.prosmmApiKey).trim());
     if (input?.prodsellerApiKey) await setProdSellerApiKey(String(input.prodsellerApiKey).trim());
@@ -349,16 +426,28 @@ export default async function (input, ctx) {
     await setSetting('tg_broadcasts', JSON.stringify([item, ...existing].slice(0, 20)));
 
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const walletRows = await db.select({ userId: wallets.userId }).from(wallets).all();
-    const userIds = Array.from(new Set(walletRows.map((r) => Number(r.userId)).filter(Boolean)));
+    // One query for all recipients (excluding blocked users) and one for all saved languages.
+    const walletRows = await db.all(
+      sql`SELECT w.user_id FROM wallets w
+          WHERE NOT EXISTS (SELECT 1 FROM allowed_users a WHERE a.tg_id = w.user_id AND a.role = 'blocked')`
+    );
+    const userIds = Array.from(new Set((walletRows || []).map((r) => Number(r.user_id)).filter(Boolean)));
+    const langRows = await db.all(
+      sql`SELECT key, value FROM settings WHERE key >= 'user_lang:' AND key < 'user_lang;'`
+    );
+    const langByUser = new Map(
+      (langRows || []).map((r) => [Number(String(r.key).slice('user_lang:'.length)), String(r.value)])
+    );
 
     let sent = 0;
-    const BATCH = 15;
+    // Telegram allows ~30 messages/second for broadcasts: 25 per batch, ~1s apart.
+    const BATCH = 25;
     for (let i = 0; i < userIds.length; i += BATCH) {
+      if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
       const chunk = userIds.slice(i, i + BATCH);
       const settled = await Promise.allSettled(
         chunk.map(async (uid) => {
-          const uLang = await getUserLang(uid).catch(() => 'fa');
+          const uLang = langByUser.get(uid) === 'fa' ? 'fa' : 'en';
           const tTitle = uLang === 'fa' ? titleFa : titleEn;
           const tBody = uLang === 'fa' ? bodyFa : bodyEn;
           await api.sendMessage({

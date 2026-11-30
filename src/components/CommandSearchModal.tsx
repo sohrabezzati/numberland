@@ -1,13 +1,15 @@
 import { useState, useMemo, useEffect, useRef } from 'preact/hooks';
 import { useStore } from '../state/store';
 import { SERVICE_REGISTRY } from '../data/servicesRegistry';
-import { tr } from '../i18n';
+import { tr, L } from '../i18n';
 import { SearchIcon, ServiceCategoryIcon, CloseIcon, ArrowUpRightIcon } from './Icons';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 export function CommandSearchModal() {
   const { cmdOpen, setCmdOpen, lang, navigate, bootstrap, user, showToast } = useStore();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  useScrollLock(cmdOpen);
 
   useEffect(() => {
     if (cmdOpen) {
@@ -78,7 +80,7 @@ export function CommandSearchModal() {
         <div class="sheet-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
             <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--ink-3)', marginBottom: '8px' }}>
-              {lang === 'fa' ? 'دسته‌بندی خدمات' : 'Service Categories'}
+              {L(lang, { fa: 'دسته‌بندی خدمات', en: 'Service Categories', ar: 'فئات الخدمات', ru: 'Категории услуг', tr: 'Hizmet Kategorileri' })}
             </div>
             <div class="list-stack">
               {matchedCategories.map((svc) => (
@@ -121,7 +123,7 @@ export function CommandSearchModal() {
               onClick={() => go(`/panel/social?q=${encodeURIComponent(q)}`)}
             >
               <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--sky-600)' }}>
-                {lang === 'fa' ? `جستجو «${query}» در شبکه‌های اجتماعی` : `Search "${query}" in Social Media`}
+                {L(lang, { fa: `جستجو «${query}» در شبکه‌های اجتماعی`, en: `Search "${query}" in Social Media`, ar: `ابحث عن «${query}» في وسائل التواصل الاجتماعي`, ru: `Искать «${query}» в соцсетях`, tr: `Sosyal Medyada "${query}" ara` })}
               </span>
               <ArrowUpRightIcon size={15} />
             </button>
@@ -130,7 +132,7 @@ export function CommandSearchModal() {
           {matchedApps.length > 0 && (
             <div>
               <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--ink-3)', marginBottom: '8px' }}>
-                {lang === 'fa' ? 'شماره مجازی — سرویس‌ها' : 'Virtual Numbers — Apps'}
+                {L(lang, { fa: 'شماره مجازی — سرویس‌ها', en: 'Virtual Numbers — Apps', ar: 'الأرقام الافتراضية — التطبيقات', ru: 'Виртуальные номера — приложения', tr: 'Sanal Numaralar — Uygulamalar' })}
               </div>
               <div class="chip-strip" style={{ marginBottom: 0 }}>
                 {matchedApps.map((app) => (

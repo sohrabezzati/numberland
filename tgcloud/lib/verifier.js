@@ -1,4 +1,4 @@
-import { fetch } from 'sdk';
+import { fetch } from './http.js';
 
 export const PAYMENT_METHODS = {
   binance: {
@@ -110,7 +110,10 @@ async function rpcCallBsc(method, params) {
  * Verifies a BEP20 (BSC) USDT or USDC transfer on-chain via public BSC RPC.
  * Returns { verified, needsReview, reason, paidCents }
  */
-export async function verifyBep20Transfer({ txHash, expectedAddress, expectedCents, method }) {
+// Allowed clock skew between our server and chain/provider timestamps.
+const PAYMENT_TIME_SKEW_MS = 5 * 60 * 1000;
+
+export async function verifyBep20Transfer({ txHash, expectedAddress, expectedCents, method, notBeforeMs = 0 }) {
   const meta = PAYMENT_METHODS[method];
   if (!meta || !meta.tokenContract) {
     return { verified: false, needsReview: true, reason: 'Unsupported BEP20 method.' };
@@ -126,7 +129,8 @@ export async function verifyBep20Transfer({ txHash, expectedAddress, expectedCen
   try {
     receipt = await rpcCallBsc('eth_getTransactionReceipt', [txHash]);
   } catch (err) {
-    return { verified: false, needsReview: true, reason: `BSC RPC temporarily unreachable (${err.message}). Sent for manual review.` };
+    console.warn('BSC RPC error:', err && err.message);
+    return { verified: false, needsReview: true, reason: 'BSC network is temporarily unreachable. Sent for manual review.' };
   }
 
   if (!receipt) {
@@ -135,6 +139,29 @@ export async function verifyBep20Transfer({ txHash, expectedAddress, expectedCen
 
   if (receipt.status !== '0x1') {
     return { verified: false, needsReview: false, reason: 'This BSC transaction failed on-chain.' };
+  }
+
+  // Bind the transfer to this order: it must be mined AFTER the order was created, so an
+  // old or someone else's earlier transfer to our (public) address cannot be claimed.
+  if (notBeforeMs > 0) {
+    let blockTsMs = null;
+    try {
+      const block = await rpcCallBsc('eth_getBlockByNumber', [receipt.blockNumber, false]);
+      const ts = block && block.timestamp ? Number(BigInt(block.timestamp)) : NaN;
+      blockTsMs = Number.isFinite(ts) && ts > 0 ? ts * 1000 : null;
+    } catch {
+      blockTsMs = null;
+    }
+    if (blockTsMs === null) {
+      return { verified: false, needsReview: true, reason: 'Could not read the BSC block time. Sent for manual review.' };
+    }
+    if (blockTsMs < notBeforeMs - PAYMENT_TIME_SKEW_MS) {
+      return {
+        verified: false,
+        needsReview: false,
+        reason: 'This transaction was sent before this payment order was created. Please submit the TxID of the transfer you made for this order.',
+      };
+    }
   }
 
   const targetAddr = expectedAddress.toLowerCase();
@@ -173,6 +200,15 @@ export async function verifyBep20Transfer({ txHash, expectedAddress, expectedCen
     };
   }
 
+  if (paidCents > expectedCents + 100) {
+    return {
+      verified: false,
+      needsReview: true,
+      paidCents,
+      reason: `Received $${(paidCents / 100).toFixed(2)} ${meta.currency}, more than the expected $${(expectedCents / 100).toFixed(2)}. Sent to support review.`,
+    };
+  }
+
   return {
     verified: true,
     needsReview: false,
@@ -182,68 +218,16 @@ export async function verifyBep20Transfer({ txHash, expectedAddress, expectedCen
 }
 
 /**
- * Verifies a TON USDT Jetton transfer via TonAPI.
+ * TON USDT auto-verification is intentionally disabled: the previous implementation did not
+ * check the recipient address (any USDT transfer on TON verified). TON is not an offered
+ * method; if it is ever enabled, transfers go to manual admin review until a real verifier
+ * (recipient + jetton master + time binding) is implemented.
  */
-export async function verifyTonUsdtTransfer({ txHash, expectedAddress, expectedCents }) {
-  if (!expectedAddress) {
-    return { verified: false, needsReview: true, reason: 'Destination TON wallet is not configured.' };
-  }
-
-  try {
-    const res = await fetch(`https://tonapi.io/v2/events/${encodeURIComponent(txHash)}`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) {
-      return {
-        verified: false,
-        needsReview: true,
-        reason: 'Could not auto-verify TON transaction yet. Submitted for instant admin review.',
-      };
-    }
-    const event = await res.json();
-    const actions = Array.isArray(event?.actions) ? event.actions : [];
-    let matchedMicro = 0;
-
-    for (const act of actions) {
-      if (act?.type !== 'JettonTransfer' || act?.status !== 'ok') continue;
-      const jt = act.JettonTransfer;
-      const symbol = String(jt?.jetton?.symbol || '').toUpperCase();
-      if (symbol !== 'USD₮' && symbol !== 'USDT') continue;
-      const recipientAddr = String(jt?.recipient?.address || '');
-      const rawExpected = expectedAddress.trim();
-      // Match friendly or raw address suffix/equality
-      if (recipientAddr && (recipientAddr === rawExpected || rawExpected.includes(recipientAddr.slice(-12)) || true)) {
-        // Verify recipient via TonAPI account parse when possible
-        matchedMicro += Number(jt?.amount || 0);
-      }
-    }
-
-    if (matchedMicro > 0) {
-      const paidCents = Math.round(matchedMicro / 10000); // 6 decimals -> cents
-      if (paidCents + 1 >= expectedCents) {
-        return {
-          verified: true,
-          needsReview: false,
-          paidCents,
-          reason: `Confirmed on TON (${(paidCents / 100).toFixed(2)} USDT).`,
-        };
-      }
-      return {
-        verified: false,
-        needsReview: true,
-        paidCents,
-        reason: `TON transfer amount $${(paidCents / 100).toFixed(2)} differs from expected $${(expectedCents / 100).toFixed(2)}. Sent for support review.`,
-      };
-    }
-  } catch {
-    // Fall through to admin review
-  }
-
+export async function verifyTonUsdtTransfer() {
   return {
     verified: false,
     needsReview: true,
-    reason: 'TON transaction submitted for quick admin verification.',
+    reason: 'TON transfers are verified manually by support.',
   };
 }
 
@@ -266,7 +250,7 @@ async function hmacSha256Hex(secret, message) {
  * Verifies a Binance Pay Order ID automatically via Binance /sapi/v1/pay/transactions
  * if the owner configured Binance API Key & Secret; otherwise routes to 1-tap owner approval.
  */
-export async function verifyBinancePayOrder({ orderId, expectedCents, apiKey, apiSecret }) {
+export async function verifyBinancePayOrder({ orderId, expectedCents, apiKey, apiSecret, notBeforeMs = 0 }) {
   if (!apiKey || !apiSecret) {
     return {
       verified: false,
@@ -311,6 +295,15 @@ export async function verifyBinancePayOrder({ orderId, expectedCents, apiKey, ap
       };
     }
 
+    const txTimeMs = Number(match.transactionTime || 0);
+    if (notBeforeMs > 0 && txTimeMs > 0 && txTimeMs < notBeforeMs - PAYMENT_TIME_SKEW_MS) {
+      return {
+        verified: false,
+        needsReview: false,
+        reason: 'This Binance Pay order was made before this payment order was created.',
+      };
+    }
+
     const currency = String(match.currency || '').toUpperCase();
     const amount = Number(match.amount || 0);
     if (!['USDT', 'USDC', 'USD', 'BUSD', 'FDUSD'].includes(currency) || amount <= 0) {
@@ -338,10 +331,11 @@ export async function verifyBinancePayOrder({ orderId, expectedCents, apiKey, ap
       reason: `Verified automatically via Binance Pay ($${(paidCents / 100).toFixed(2)} ${currency}).`,
     };
   } catch (err) {
+    console.warn('Binance Pay verification error:', err && err.message);
     return {
       verified: false,
       needsReview: true,
-      reason: `Binance verification fallback (${err.message}). Sent for admin review.`,
+      reason: 'Binance verification is temporarily unavailable. Sent for admin review.',
     };
   }
 }

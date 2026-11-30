@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
-import { tr } from '../../i18n';
+import { tr, L } from '../../i18n';
 import type { User } from '../../types';
 import { BoltIcon, GlobeIcon, CheckIcon } from '../../components/Icons';
 
@@ -41,7 +41,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         });
         setUserDirect(res.user);
         await refreshBootstrap();
-        showToast(isFa ? `خوش آمدید، ${res.user.name}` : `Welcome back, ${res.user.name}`);
+        showToast(L(lang, { fa: `خوش آمدید، ${res.user.name}`, en: `Welcome back, ${res.user.name}`, ar: `مرحبًا بعودتك، ${res.user.name}`, ru: `С возвращением, ${res.user.name}`, tr: `Tekrar hoş geldiniz, ${res.user.name}` }));
         navigate('/panel');
       } else {
         const res = await api.post<{ user: User }>('/api/auth/register', {
@@ -54,7 +54,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         });
         setUserDirect(res.user);
         await refreshBootstrap();
-        showToast(isFa ? 'حساب شما ساخته شد' : 'Account created');
+        showToast(L(lang, { fa: 'حساب شما ساخته شد', en: 'Account created', ar: 'تم إنشاء حسابك', ru: 'Аккаунт создан', tr: 'Hesabınız oluşturuldu' }));
         navigate('/panel');
       }
     } catch (err: unknown) {
@@ -83,15 +83,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {tr(lang, 'tagline')}
           </h1>
           <p style={{ color: 'rgba(248, 250, 252, 0.78)', fontSize: '15px', lineHeight: 1.8, margin: '0 0 24px', maxWidth: '420px' }}>
-            {isFa
-              ? 'پنل کامل خدمات شبکه‌های اجتماعی، شماره مجازی و ابزارهای دیجیتال با قیمت‌گذاری زنده به افغانی و دلار.'
-              : 'Your all-in-one dashboard for Social Media growth, Virtual Numbers, Wallet top-ups, and Referral Points.'}
+            {L(lang, { fa: 'پنل کامل خدمات شبکه‌های اجتماعی، شماره مجازی و ابزارهای دیجیتال با قیمت‌گذاری زنده به افغانی و دلار.', en: 'Your all-in-one dashboard for Social Media growth, Virtual Numbers, Wallet top-ups, and Referral Points.', ar: 'لوحتك الشاملة لنمو وسائل التواصل الاجتماعي والأرقام الافتراضية وشحن المحفظة ونقاط الإحالة.', ru: 'Единая панель для продвижения в соцсетях, виртуальных номеров, пополнения кошелька и реферальных баллов.', tr: 'Sosyal medya büyümesi, sanal numaralar, cüzdan yükleme ve davet puanları için hepsi bir arada panel.' })}
           </p>
           <div class="list-stack" style={{ gap: '10px' }}>
-            {(isFa
-              ? ['تحویل آنی و خودکار ۲۴ ساعته', 'پرداخت از کیف پول یا امتیاز دعوت رایگان', 'پشتیبانی کامل از افغانی (AFG) و دلار (USD)']
-              : ['Instant 24/7 automated fulfillment', 'Pay via Wallet or free Referral Points', 'Live AFG & USD currency switching']
-            ).map((txt) => (
+            {[
+              L(lang, { fa: 'تحویل آنی و خودکار ۲۴ ساعته', en: 'Instant 24/7 automated fulfillment', ar: 'تنفيذ فوري وتلقائي على مدار الساعة', ru: 'Мгновенное автоматическое выполнение 24/7', tr: '7/24 anında otomatik teslimat' }),
+              L(lang, { fa: 'پرداخت از کیف پول یا امتیاز دعوت رایگان', en: 'Pay via Wallet or free Referral Points', ar: 'ادفع من المحفظة أو بنقاط الإحالة المجانية', ru: 'Оплата с кошелька или бесплатными реферальными баллами', tr: 'Cüzdanla veya ücretsiz davet puanlarıyla ödeyin' }),
+              L(lang, { fa: 'پشتیبانی کامل از افغانی (AFG) و دلار (USD)', en: 'Live AFG & USD currency switching', ar: 'تبديل مباشر بين الأفغاني (AFG) والدولار (USD)', ru: 'Переключение валют AFG и USD в реальном времени', tr: 'Canlı AFG ve USD para birimi geçişi' }),
+            ].map((txt) => (
               <div key={txt} style={{ display: 'flex', alignItems: 'center', gap: '9px', fontSize: '13.5px', fontWeight: 600 }}>
                 <span style={{ color: '#38bdf8', display: 'inline-flex' }}>
                   <CheckIcon size={16} />
@@ -111,7 +110,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <div class="auth-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
             <button type="button" class="btn btn-soft btn-sm" onClick={() => navigate('/')}>
-              {isFa ? 'صفحه اصلی' : 'Home'}
+              {L(lang, { fa: 'صفحه اصلی', en: 'Home', ar: 'الرئيسية', ru: 'Главная', tr: 'Ana sayfa' })}
             </button>
             <button type="button" class="pill-control" onClick={() => setLang(isFa ? 'en' : 'fa')}>
               <GlobeIcon size={14} />
@@ -148,7 +147,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {tab === 'login' ? (
               <>
                 <div class="field">
-                  <label>{isFa ? 'ایمیل یا شماره موبایل' : 'Email or Phone Number'}</label>
+                  <label>{L(lang, { fa: 'ایمیل یا شماره موبایل', en: 'Email or Phone Number', ar: 'البريد الإلكتروني أو رقم الهاتف', ru: 'Email или номер телефона', tr: 'E-posta veya telefon numarası' })}</label>
                   <input
                     class="input"
                     dir="ltr"
@@ -159,7 +158,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   />
                 </div>
                 <div class="field">
-                  <label>{isFa ? 'رمز عبور' : 'Password'}</label>
+                  <label>{L(lang, { fa: 'رمز عبور', en: 'Password', ar: 'كلمة المرور', ru: 'Пароль', tr: 'Şifre' })}</label>
                   <input
                     class="input"
                     type="password"
@@ -171,23 +170,23 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 </div>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', marginBottom: '14px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe((e.target as HTMLInputElement).checked)} />
-                  <span>{isFa ? 'مرا به خاطر بسپار' : 'Remember me'}</span>
+                  <span>{L(lang, { fa: 'مرا به خاطر بسپار', en: 'Remember me', ar: 'تذكرني', ru: 'Запомнить меня', tr: 'Beni hatırla' })}</span>
                 </label>
               </>
             ) : (
               <>
                 <div class="field">
-                  <label>{isFa ? 'نام کامل' : 'Full Name'}</label>
+                  <label>{L(lang, { fa: 'نام کامل', en: 'Full Name', ar: 'الاسم الكامل', ru: 'Полное имя', tr: 'Ad soyad' })}</label>
                   <input
                     class="input"
                     required
-                    placeholder={isFa ? 'مثلاً احمد رحیمی' : 'e.g. Alex Morgan'}
+                    placeholder={L(lang, { fa: 'مثلاً احمد رحیمی', en: 'e.g. Alex Morgan', ar: 'مثلًا أحمد علي', ru: 'например, Алексей Морозов', tr: 'örn. Ahmet Yılmaz' })}
                     value={name}
                     onInput={(e) => setName((e.target as HTMLInputElement).value)}
                   />
                 </div>
                 <div class="field">
-                  <label>{isFa ? 'ایمیل (یا موبایل)' : 'Email'}</label>
+                  <label>{L(lang, { fa: 'ایمیل (یا موبایل)', en: 'Email', ar: 'البريد الإلكتروني', ru: 'Email', tr: 'E-posta' })}</label>
                   <input
                     class="input"
                     type="email"
@@ -198,7 +197,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   />
                 </div>
                 <div class="field">
-                  <label>{isFa ? 'شماره موبایل (اختیاری)' : 'Phone (optional if email provided)'}</label>
+                  <label>{L(lang, { fa: 'شماره موبایل (اختیاری)', en: 'Phone (optional if email provided)', ar: 'رقم الهاتف (اختياري عند إدخال البريد الإلكتروني)', ru: 'Телефон (необязательно, если указан email)', tr: 'Telefon (e-posta girildiyse isteğe bağlı)' })}</label>
                   <input
                     class="input"
                     dir="ltr"
@@ -208,7 +207,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   />
                 </div>
                 <div class="field">
-                  <label>{isFa ? 'رمز عبور (حداقل ۶ کاراکتر)' : 'Password (min 6 chars)'}</label>
+                  <label>{L(lang, { fa: 'رمز عبور (حداقل ۶ کاراکتر)', en: 'Password (min 6 chars)', ar: 'كلمة المرور (6 أحرف على الأقل)', ru: 'Пароль (минимум 6 символов)', tr: 'Şifre (en az 6 karakter)' })}</label>
                   <input
                     class="input"
                     type="password"
@@ -220,7 +219,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   />
                 </div>
                 <div class="field">
-                  <label>{isFa ? 'کد دعوت (اختیاری)' : 'Referral Code (optional)'}</label>
+                  <label>{L(lang, { fa: 'کد دعوت (اختیاری)', en: 'Referral Code (optional)', ar: 'رمز الدعوة (اختياري)', ru: 'Реферальный код (необязательно)', tr: 'Davet kodu (isteğe bağlı)' })}</label>
                   <input
                     class="input"
                     dir="ltr"
@@ -250,9 +249,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
             <button type="submit" class="btn btn-navy" disabled={loading} style={{ width: '100%', height: '44px' }}>
               {loading
-                ? isFa
-                  ? 'لطفاً صبر کنید…'
-                  : 'Please wait…'
+                ? L(lang, { fa: 'لطفاً صبر کنید…', en: 'Please wait…', ar: 'يرجى الانتظار…', ru: 'Пожалуйста, подождите…', tr: 'Lütfen bekleyin…' })
                 : tab === 'login'
                   ? tr(lang, 'sign_in')
                   : tr(lang, 'sign_up')}

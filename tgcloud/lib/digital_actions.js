@@ -18,6 +18,7 @@ import {
   clearUserState,
   formatMoneyUsd,
   formatMoneyCents,
+  withUserLock,
 } from './store.js';
 import {
   DIGITAL_CATEGORIES,
@@ -26,6 +27,7 @@ import {
   calculateDigitalOrderPricing,
 } from './prodseller.js';
 import { escapeHtml, sendHtml, editHtml } from './ui.js';
+import { refundDigitalIfEligible } from './order_refunds.js';
 
 const PAGE_SIZE = 8;
 
@@ -192,7 +194,7 @@ export async function runDigitalProductDetailAction({ chatId, userId, productId,
   await sendOrEdit(chatId, messageId, text, { inline_keyboard: rows });
 }
 
-export async function runDigitalBuyAction({ chatId, userId, productId, paymentMethod = 'wallet', email = null, messageId = null }) {
+async function runDigitalBuyActionUnlocked({ chatId, userId, productId, paymentMethod = 'wallet', email = null, messageId = null }) {
   const [lang, apiKey, markupPct, pointsPerUsd] = await Promise.all([
     getUserLang(userId),
     getProdSellerApiKey(),
@@ -211,7 +213,7 @@ export async function runDigitalBuyAction({ chatId, userId, productId, paymentMe
   }
 
   if (p.requiresEmailActivation && !email) {
-    await setUserState(userId, 'digital_email', { productId, paymentMethod });
+    await setUserState(userId, { mode: 'digital_email', productId, paymentMethod });
     const prompt = p.activationPrompt
       ? `\n\n<i>${escapeHtml(p.activationPrompt)}</i>`
       : '';
@@ -264,6 +266,11 @@ export async function runDigitalBuyAction({ chatId, userId, productId, paymentMe
     }
   };
 
+  // Once the provider has accepted the order, a later failure (DB write, Telegram send)
+  // must never refund the user — the keys are delivered / retrievable.
+  let fulfilled = false;
+  let refunded = false;
+  let providerOrderId = null;
   try {
     const orderRes = await client.createOrder({
       productId: p.id,
@@ -274,6 +281,7 @@ export async function runDigitalBuyAction({ chatId, userId, productId, paymentMe
 
     if (!orderRes.ok) {
       await refund('provider_error');
+      refunded = true;
       await sendOrEdit(
         chatId,
         messageId,
@@ -282,6 +290,8 @@ export async function runDigitalBuyAction({ chatId, userId, productId, paymentMe
       return;
     }
 
+    fulfilled = true;
+    providerOrderId = orderRes.orderId;
     await recordDigitalOrder({
       providerOrderId: orderRes.orderId,
       productId: p.id,
@@ -325,9 +335,26 @@ export async function runDigitalBuyAction({ chatId, userId, productId, paymentMe
       `✅ <b>${escapeHtml(p.name)}</b>\nID: <code>${escapeHtml(orderRes.orderId)}</code> · ${escapeHtml(orderRes.status)}${keyBlock}${instrBlock}`,
       { inline_keyboard: kb }
     );
-  } catch {
+  } catch (err) {
+    if (refunded) {
+      console.warn('Digital refund notice could not be delivered:', err && err.message);
+      return;
+    }
+    if (fulfilled) {
+      console.error('Digital order placed but post-processing failed (no refund issued)', {
+        userId,
+        providerOrderId,
+        error: err && err.message,
+      });
+      return;
+    }
+    console.warn('Digital createOrder network error', { userId, productId: p.id, error: err && err.message });
     await refund('network');
-    await sendOrEdit(chatId, messageId, isFa ? '❌ خطای شبکه؛ مبلغ بازگشت داده شد.' : '❌ Network error; refunded automatically.');
+    try {
+      await sendOrEdit(chatId, messageId, isFa ? '❌ خطای شبکه؛ مبلغ بازگشت داده شد.' : '❌ Network error; refunded automatically.');
+    } catch (sendErr) {
+      console.warn('Digital refund notice could not be delivered:', sendErr && sendErr.message);
+    }
   }
 }
 
@@ -387,6 +414,41 @@ export async function runCheckDigitalOrderAction({ chatId, userId, providerOrder
     deliveredKeys: res.deliveredKeys,
     activationInstructions: res.activationInstructions,
   });
+  // Provider failed/cancelled the order without delivering anything -> refund (idempotent).
+  const refund = await refundDigitalIfEligible(order, res.status, res.deliveredKeys);
+  if (refund.refundedCents > 0 || refund.refundedPoints > 0) {
+    try {
+      await sendHtml(
+        chatId,
+        refund.refundedPoints > 0
+          ? `♻️ ${isFa ? 'بازگشت خودکار' : 'Auto-refunded'}: <code>+${refund.refundedPoints.toLocaleString()} ${isFa ? 'امتیاز' : 'pts'}</code>`
+          : `♻️ ${isFa ? 'بازگشت خودکار' : 'Auto-refunded'}: <code>+$${(refund.refundedCents / 100).toFixed(2)}</code>`
+      );
+    } catch (err) {
+      console.warn('Could not deliver digital refund notice:', err && err.message);
+    }
+  }
   await runDigitalOrdersListAction({ chatId, userId, messageId });
 }
 
+
+// One purchase at a time per user: a double-tapped button cannot place two orders.
+export async function runDigitalBuyAction(args) {
+  return await withUserLock(
+    args.userId,
+    'purchase',
+    () => runDigitalBuyActionUnlocked(args),
+    async () => {
+      try {
+        await sendHtml(
+          args.chatId,
+          args.lang === 'fa'
+            ? '⏳ یک خرید دیگر در حال انجام است. لطفاً چند لحظه صبر کنید.'
+            : '⏳ Another purchase is already in progress. Please wait a moment.'
+        );
+      } catch {
+        // ignore
+      }
+    }
+  );
+}

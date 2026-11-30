@@ -309,6 +309,12 @@ adminRoutes.post('/users/:id/status', async (c) => {
   const targetId = Number(c.req.param('id'));
   if (targetId === actor.id) return c.json({ error: 'You cannot modify your own role/status.' }, 400);
   const body = await c.req.json().catch(() => ({}));
+  const target = db.prepare('SELECT role FROM users WHERE id = ?').get(targetId) as { role?: string } | undefined;
+  if (!target) return c.json({ error: 'User not found.' }, 404);
+  // Only the owner may change other admins; nobody may change the owner.
+  if (target.role === 'owner' || (target.role === 'admin' && actor.role !== 'owner')) {
+    return c.json({ error: 'You cannot modify this account.' }, 403);
+  }
   if (body.status === 'active' || body.status === 'blocked') {
     db.prepare('UPDATE users SET status = ? WHERE id = ?').run(body.status, targetId);
     if (body.status === 'blocked') db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetId);

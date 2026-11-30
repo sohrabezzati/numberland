@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { SERVICE_REGISTRY, type PlatformServiceDef } from '../../data/servicesRegistry';
 import { api } from '../../api/client';
-import { tr, formatMoneyCents } from '../../i18n';
+import { tr, L, formatMoneyCents } from '../../i18n';
 import {
   ServiceCategoryIcon,
   GiftIcon,
@@ -59,7 +59,7 @@ export function HomePage() {
     try {
       await api.post('/api/promos/redeem', { code: promo.code });
       await refreshBootstrap();
-      showToast(isFa ? `کد هدیه ${promo.code} با موفقیت اعمال شد!` : `Gift code ${promo.code} redeemed!`, 'success');
+      showToast(L(lang, { fa: `کد هدیه ${promo.code} با موفقیت اعمال شد!`, en: `Gift code ${promo.code} redeemed!`, ar: `تم استخدام رمز الهدية ${promo.code}!`, ru: `Подарочный код ${promo.code} активирован!`, tr: `${promo.code} hediye kodu kullanıldı!` }), 'success');
     } catch (err: unknown) {
       showError(err);
     } finally {
@@ -70,7 +70,7 @@ export function HomePage() {
   const copyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      showToast(isFa ? 'کد کپی شد' : 'Code copied');
+      showToast(L(lang, { fa: 'کد کپی شد', en: 'Code copied', ar: 'تم نسخ الرمز', ru: 'Код скопирован', tr: 'Kod kopyalandı' }));
     } catch {}
   };
 
@@ -123,7 +123,7 @@ export function HomePage() {
             <button
               type="button"
               class="icon-btn"
-              style={{ width: '30px', height: '30px' }}
+              style={{ width: '40px', height: '40px' }}
               aria-label="Dismiss"
               onClick={() => setDismissedPromoId(promo.id)}
             >

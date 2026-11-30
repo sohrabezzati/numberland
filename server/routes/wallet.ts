@@ -99,12 +99,17 @@ walletRoutes.post('/verify-order', requireAuth, async (c) => {
   }
 
   if (result.verified && !isExpired) {
-    const creditedCents = Math.max(Number(dep.amount_cents), result.paidCents || Number(dep.amount_cents));
-    db.prepare("UPDATE deposit_requests SET tx_id = ?, proof_text = ?, status = 'approved', auto_verified = 1 WHERE id = ?").run(
-      txId,
-      rawTx,
-      orderId
-    );
+    const creditedCents = Number(dep.amount_cents);
+    // Conditional transition + duplicate-tx check in one synchronous step: concurrent
+    // submissions (or the same TxID on two orders) can credit at most once.
+    const dupTx = db.prepare('SELECT id FROM deposit_requests WHERE tx_id = ? AND id != ?').get(txId, orderId);
+    if (dupTx) return c.json({ error: 'This TxID / Order ID has already been used.' }, 400);
+    const won = db
+      .prepare(
+        "UPDATE deposit_requests SET tx_id = ?, proof_text = ?, status = 'approved', auto_verified = 1 WHERE id = ? AND status IN ('pending', 'review')"
+      )
+      .run(txId, rawTx, orderId);
+    if (!won.changes) return c.json({ error: 'This payment order has already been processed.' }, 409);
     const wallet = creditWallet({
       userId: user.id,
       amountCents: creditedCents,
@@ -131,6 +136,33 @@ walletRoutes.post('/verify-order', requireAuth, async (c) => {
   );
   return c.json({ status: 'review', reason: isExpired ? `Late transfer submitted for review. ${result.reason}` : result.reason });
 });
+
+const HESAB_SUCCESS_STATUSES = new Set(['success', 'successful', 'succeeded', 'completed', 'complete', 'paid', 'approved', 'done']);
+
+/**
+ * Validates a HesabPay transaction (as reported by HesabPay's own API, never by a client or
+ * webhook body) against a deposit order. Returns an error message, or null when it may be credited.
+ */
+function checkHesabDetail(
+  dep: Record<string, unknown>,
+  detail: { status: string; amountAfn: number; transactionDate?: string | null },
+  afnPerUsd: number
+): string | null {
+  if (String(dep.method || '') !== 'hesabpay') return 'Deposit order not found.';
+  if (!HESAB_SUCCESS_STATUSES.has(String(detail.status || '').toLowerCase())) {
+    return `HesabPay transaction status is "${detail.status || 'unknown'}". Contact support if you were charged.`;
+  }
+  const expectedAfn = (Number(dep.amount_cents) / 100) * afnPerUsd;
+  if (!(detail.amountAfn > 0) || detail.amountAfn < expectedAfn * 0.97) {
+    return `Received ${detail.amountAfn} AFN is below the expected ${Math.ceil(expectedAfn)} AFN.`;
+  }
+  const createdMs = Number(dep.created_at || 0) * 1000;
+  const txMs = detail.transactionDate ? Date.parse(detail.transactionDate) : NaN;
+  if (createdMs > 0 && Number.isFinite(txMs) && txMs < createdMs - 24 * 60 * 60 * 1000) {
+    return 'This HesabPay transaction is older than the deposit order.';
+  }
+  return null;
+}
 
 function approveHesabDeposit(orderId: number, txId: string, noteSuffix: string) {
   const dep = db.prepare('SELECT * FROM deposit_requests WHERE id = ?').get(orderId) as Record<string, unknown> | undefined;
@@ -240,14 +272,8 @@ walletRoutes.post('/hesab-verify', requireAuth, async (c) => {
   const detail = await createHesabPayClient(cfg.hesabpayApiKey, cfg.hesabpayBaseUrl).getTransactionDetail(transactionId);
   if (!detail.ok) return c.json({ error: detail.error }, 400);
 
-  if (detail.status && /(fail|cancel|reject|declin)/i.test(detail.status)) {
-    return c.json({ error: `HesabPay transaction status is "${detail.status}".` }, 400);
-  }
-
-  const expectedAfn = (Number(dep.amount_cents) / 100) * cfg.afnPerUsd;
-  if (detail.amountAfn > 0 && detail.amountAfn < expectedAfn * 0.88) {
-    return c.json({ error: `Received ${detail.amountAfn} AFN is below expected ${Math.round(expectedAfn)} AFN.` }, 400);
-  }
+  const problem = checkHesabDetail(dep, detail, cfg.afnPerUsd);
+  if (problem) return c.json({ error: problem }, 400);
 
   const approved = approveHesabDeposit(orderId, detail.transactionId, 'Verified');
   if (!approved.ok) return c.json({ error: approved.error }, 400);
@@ -274,7 +300,20 @@ walletRoutes.post('/hesab-webhook', async (c) => {
   const orderId = Number(match[1]);
 
   if (body.success === true && body.transaction_id) {
-    approveHesabDeposit(orderId, String(body.transaction_id), 'Webhook');
+    // The signature check does not cover the body, so never trust its fields: re-fetch the
+    // transaction from HesabPay and validate it against the order before crediting.
+    const dep = db.prepare('SELECT * FROM deposit_requests WHERE id = ?').get(orderId) as Record<string, unknown> | undefined;
+    if (!dep) return c.json({ success: true });
+    const detail = await createHesabPayClient(cfg.hesabpayApiKey, cfg.hesabpayBaseUrl).getTransactionDetail(
+      String(body.transaction_id)
+    );
+    if (!detail.ok) return c.json({ success: true });
+    const problem = checkHesabDetail(dep, detail, cfg.afnPerUsd);
+    if (problem) {
+      console.warn('HesabPay webhook rejected', { orderId, problem });
+      return c.json({ success: true });
+    }
+    approveHesabDeposit(orderId, detail.transactionId, 'Webhook');
   } else if (body.success === false) {
     db.prepare("UPDATE deposit_requests SET status = 'rejected' WHERE id = ? AND status = 'pending'").run(orderId);
   }

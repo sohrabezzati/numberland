@@ -152,3 +152,26 @@ The platform manages the bot's webhook for you, derived from your deployed
 `handlers/*`, and refreshes it on `push`. If it ever drifts — e.g. someone called
 `setWebhook` with the raw bot token — `npx tgcloud webhook` shows the mismatch and
 `npx tgcloud webhook sync` repairs it.
+
+## Project conventions (money safety & checks)
+
+- **Run `npm run check` before pushing** (`tsc` for `src/`+`server/`, plus
+  `scripts/check-tgcloud.mjs`: parses every `tgcloud/` module, verifies `.js` imports,
+  `sdk`-only bare imports, named exports, and undefined identifiers via `tsconfig.tgcloud.json`).
+  `npm run deploy` runs the tgcloud check automatically.
+- **Data access:** import from `tgcloud/lib/store.js` (a facade); implementations live in
+  `tgcloud/lib/store/*.js` by domain (wallet, deposits, orders, points, smm, digital, …).
+- **Crediting external payments:** always `claimPaymentReceipt({ provider, externalId, … })`
+  first and credit only if it returns `true` (table `payment_receipts`, one row per Stars charge,
+  tx hash, Binance order or HesabPay transaction). Move deposits with the guarded
+  `attachDepositTxId` / `resolveDepositRequest` (only from `pending`/`review`). Admin approval
+  goes through `approveDepositAndCredit`.
+- **Purchases:** debit → provider call → refund **only** if the provider call failed. Never put
+  Telegram messaging or DB writes inside the block whose `catch` refunds. Wrap purchase entry
+  points with `withUserLock(userId, 'purchase', …)`.
+- **Refunds after the fact** (expired numbers, partial SMM, failed digital orders) go through
+  `tgcloud/lib/order_refunds.js`, which is idempotent via the orders' `refunded` flag.
+- **Outbound HTTP** in provider clients uses `tgcloud/lib/http.js` (`fetch` with a timeout).
+- **Mini App UI text:** use `tr(lang, key)` for shared keys or `L(lang, { fa, en, ar, ru, tr })`
+  for one-off strings; never `isFa ? … : …` for user-visible text. Telegram SDK access goes
+  through `src/telegram.ts`.

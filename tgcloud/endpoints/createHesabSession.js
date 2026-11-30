@@ -4,6 +4,8 @@ import {
   getHesabPayApiKey,
   getAfnPerUsd,
   createDepositRequest,
+  countOpenDeposits,
+  MAX_OPEN_DEPOSITS_PER_USER,
 } from '../lib/store.js';
 import { createHesabPayClient } from '../lib/hesabpay.js';
 import { MINI_APP_URL } from '../lib/ui.js';
@@ -14,6 +16,12 @@ export default async function (input, ctx) {
 
   const access = await checkAccess(user.id);
   if (!access.authorized) throw new EndpointError('Your account is restricted.', { code: 'RESTRICTED' });
+
+  if ((await countOpenDeposits(user.id)) >= MAX_OPEN_DEPOSITS_PER_USER) {
+    throw new EndpointError('You have too many open payment orders. Complete or cancel one first.', {
+      code: 'TOO_MANY_OPEN_ORDERS',
+    });
+  }
 
   const amountCents = Math.round(Number(input?.amountCents || 0));
   if (!Number.isFinite(amountCents) || amountCents < 100 || amountCents > 1000000) {
@@ -29,8 +37,10 @@ export default async function (input, ctx) {
     chatId: user.id,
     amountCents,
     method: 'hesabpay',
-    expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+    sessionMinutes: 15,
+    quoteAmount: amountAfn,
   });
+  if (!dep) throw new EndpointError('Could not create deposit order.', { code: 'DB_ERROR' });
 
   const base = MINI_APP_URL.replace(/\/+$/, '');
   const res = await createHesabPayClient(apiKey).createSession({
@@ -41,7 +51,10 @@ export default async function (input, ctx) {
     failureUrl: `${base}/panel/wallet?hesab=failure&orderId=${dep.id}`,
   });
 
-  if (!res.ok) throw new EndpointError(res.error || 'Could not create HesabPay session.', { code: 'PROVIDER_ERROR' });
+  if (!res.ok) {
+    console.warn('HesabPay create-session failed', { status: res.status, error: res.error, depositId: dep.id });
+    throw new EndpointError('Could not create a HesabPay session. Please try again shortly.', { code: 'PROVIDER_ERROR' });
+  }
 
   return {
     orderId: dep.id,

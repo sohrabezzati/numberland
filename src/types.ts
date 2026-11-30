@@ -146,7 +146,7 @@ export interface BootstrapData {
   notifications: NotificationItem[];
   featuredPromo: FeaturedPromo | null;
   referral: {
-    code: string;
+    inviteLink: string;
     referralCount: number;
     totalEarnedFromReferrals: number;
     pointsBalance: number;
@@ -169,7 +169,8 @@ export interface BootstrapData {
     smmConfigured: boolean;
     vnConfigured: boolean;
     digitalConfigured?: boolean;
-    methods: { hesabpay?: boolean; binance: boolean; usdt_bep20: boolean; usdc_bep20: boolean };
+    starsPerUsd?: number;
+    methods: { hesabpay?: boolean; stars?: boolean; binance: boolean; usdt_bep20: boolean; usdc_bep20: boolean };
   };
 }
 

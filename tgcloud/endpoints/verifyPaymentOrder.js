@@ -57,63 +57,81 @@ export default async function (input, ctx) {
   ) {
     const serviceCode = res.deposit.targetService;
     const countryId = res.deposit.targetCountry;
-    const { apiKey, baseUrl } = await getApiConfig();
-    if (apiKey) {
-      const client = createProviderClient(apiKey, baseUrl);
-      const markupPercent = await getMarkupPercent();
-      const priceRes = await client.getPrices(serviceCode, countryId);
-      const live = priceRes.ok ? priceRes.byCountry.get(countryId) : null;
-      if (live && Number.isFinite(live.basePrice)) {
-        const retailPrice = applyMarkup(live.basePrice, markupPercent);
-        const wholesaleCents = usdToCents(live.basePrice);
-        const retailCents = Math.max(1, usdToCents(retailPrice));
-        const commissionCents = Math.max(0, retailCents - wholesaleCents);
-        const ctry = findCountry(countryId);
+    // The deposit is already credited; a failure in the optional auto-purchase must never turn
+    // this into an error response, and must never leave the wallet debited without a number.
+    try {
+      const { apiKey, baseUrl } = await getApiConfig();
+      if (apiKey) {
+        const client = createProviderClient(apiKey, baseUrl);
+        const markupPercent = await getMarkupPercent();
+        const priceRes = await client.getPrices(serviceCode, countryId);
+        const live = priceRes.ok ? priceRes.byCountry.get(countryId) : null;
+        if (live && Number.isFinite(live.basePrice)) {
+          const retailPrice = applyMarkup(live.basePrice, markupPercent);
+          const wholesaleCents = usdToCents(live.basePrice);
+          const retailCents = Math.max(1, usdToCents(retailPrice));
+          const commissionCents = Math.max(0, retailCents - wholesaleCents);
+          const ctry = findCountry(countryId);
 
-        const debit = await debitWalletAtomic({
-          userId: user.id,
-          amountCents: retailCents,
-          type: 'purchase',
-          note: `Number: ${serviceCode.toUpperCase()} (${ctry ? ctry.name : countryId})`,
-        });
+          const debit = await debitWalletAtomic({
+            userId: user.id,
+            amountCents: retailCents,
+            type: 'purchase',
+            note: `Number: ${serviceCode.toUpperCase()} (${ctry ? ctry.name : countryId})`,
+          });
 
-        if (debit.ok) {
-          const numRes = await client.getNumber(serviceCode, countryId, live.basePrice);
-          if (numRes.ok && numRes.activationId && numRes.phoneNumber) {
-            await saveOrder({
-              activationId: numRes.activationId,
-              phoneNumber: numRes.phoneNumber,
-              serviceCode,
-              countryId,
-              userId: user.id,
-              chatId: user.id,
-              wholesaleCents,
-              retailCents,
-              commissionCents,
-            });
-            const svc = findService(serviceCode);
-            finalBalanceCents = debit.wallet ? debit.wallet.balanceCents : finalBalanceCents;
-            activatedOrder = {
-              activationId: numRes.activationId,
-              phoneNumber: numRes.phoneNumber,
-              serviceCode,
-              serviceName: svc ? svc.name : serviceCode,
-              countryId,
-              countryName: ctry ? ctry.name : `Country #${countryId}`,
-              countryFlag: ctry ? ctry.flag : '🌍',
-              retailCents,
-              status: 'WAIT_CODE',
-            };
-          } else {
-            await creditWallet({
-              userId: user.id,
-              amountCents: retailCents,
-              type: 'refund',
-              note: `Auto-refund (unavailable): ${serviceCode.toUpperCase()}`,
-            });
+          if (debit.ok) {
+            let numRes;
+            try {
+              numRes = await client.getNumber(serviceCode, countryId, live.basePrice);
+            } catch (err) {
+              console.warn('Auto-purchase getNumber network error', { userId: user.id, error: err && err.message });
+              numRes = { ok: false };
+            }
+            if (numRes.ok && numRes.activationId && numRes.phoneNumber) {
+              finalBalanceCents = debit.wallet ? debit.wallet.balanceCents : finalBalanceCents;
+              await saveOrder({
+                activationId: numRes.activationId,
+                phoneNumber: numRes.phoneNumber,
+                serviceCode,
+                countryId,
+                userId: user.id,
+                chatId: user.id,
+                wholesaleCents,
+                retailCents,
+                commissionCents,
+              });
+              const svc = findService(serviceCode);
+              activatedOrder = {
+                activationId: numRes.activationId,
+                phoneNumber: numRes.phoneNumber,
+                serviceCode,
+                serviceName: svc ? svc.name : serviceCode,
+                countryId,
+                countryName: ctry ? ctry.name : `Country #${countryId}`,
+                countryFlag: ctry ? ctry.flag : '🌍',
+                retailCents,
+                status: 'WAIT_CODE',
+              };
+            } else {
+              await creditWallet({
+                userId: user.id,
+                amountCents: retailCents,
+                type: 'refund',
+                referenceId: `dep:${res.deposit.id}:autobuy`,
+                note: `Auto-refund (unavailable): ${serviceCode.toUpperCase()}`,
+              });
+            }
           }
         }
       }
+    } catch (err) {
+      console.error('Auto-purchase after deposit failed', {
+        userId: user.id,
+        depositId: res.deposit.id,
+        activationId: activatedOrder ? activatedOrder.activationId : null,
+        error: err && err.message,
+      });
     }
   }
 

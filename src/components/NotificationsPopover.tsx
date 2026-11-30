@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'preact/hooks';
 import { useStore } from '../state/store';
 import { api } from '../api/client';
 import { BellIcon, CheckIcon } from './Icons';
+import { L } from '../i18n';
 
 export function NotificationsPopover() {
   const { bootstrap, lang, refreshBootstrap } = useStore();
@@ -30,7 +31,7 @@ export function NotificationsPopover() {
       <button
         type="button"
         class="icon-btn"
-        aria-label={lang === 'fa' ? 'اعلان‌ها' : 'Notifications'}
+        aria-label={L(lang, { fa: 'اعلان‌ها', en: 'Notifications', ar: 'الإشعارات', ru: 'Уведомления', tr: 'Bildirimler' })}
         onClick={() => setOpen((v) => !v)}
       >
         <BellIcon size={17} />
@@ -40,18 +41,18 @@ export function NotificationsPopover() {
       {open && (
         <div class="notif-popover">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-            <strong style={{ fontSize: '13.5px' }}>{lang === 'fa' ? 'اعلان‌ها' : 'Notifications'}</strong>
+            <strong style={{ fontSize: '13.5px' }}>{L(lang, { fa: 'اعلان‌ها', en: 'Notifications', ar: 'الإشعارات', ru: 'Уведомления', tr: 'Bildirimler' })}</strong>
             {unread > 0 && (
               <button type="button" class="btn btn-soft btn-sm" onClick={markRead}>
                 <CheckIcon size={13} />
-                <span>{lang === 'fa' ? 'خوانده شد' : 'Mark read'}</span>
+                <span>{L(lang, { fa: 'خوانده شد', en: 'Mark read', ar: 'تحديد كمقروء', ru: 'Прочитано', tr: 'Okundu' })}</span>
               </button>
             )}
           </div>
 
           {items.length === 0 ? (
             <div class="empty-box" style={{ padding: '20px 8px' }}>
-              {lang === 'fa' ? 'اعلانی وجود ندارد.' : 'No notifications yet.'}
+              {L(lang, { fa: 'اعلانی وجود ندارد.', en: 'No notifications yet.', ar: 'لا توجد إشعارات بعد.', ru: 'Уведомлений пока нет.', tr: 'Henüz bildirim yok.' })}
             </div>
           ) : (
             <div class="list-stack" style={{ gap: '8px' }}>

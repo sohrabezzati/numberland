@@ -1,0 +1,173 @@
+/*
+ * Telegram Mini App ergonomics layer (loaded last).
+ * - Uses Telegram's stable viewport height (--app-height) and safe-area insets (--safe-top/bottom),
+ *   both maintained by src/telegram.ts → initViewport().
+ * - 44px minimum touch targets and 16px inputs on touch screens (prevents iOS focus-zoom).
+ * - Sheets/modals are sized to the visible viewport and never scroll the page behind them.
+ */
+
+:root {
+  --app-height: 100dvh;
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --touch-min: 44px;
+}
+
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
+body.scroll-locked {
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* Viewport: Telegram's stable height instead of 100vh (which jumps with browser chrome). */
+.panel-shell {
+  min-height: var(--app-height);
+}
+.panel-sidebar {
+  height: var(--app-height);
+}
+
+/* Top bar clears Telegram's fullscreen header / notch. */
+.panel-topbar {
+  padding-top: var(--safe-top);
+  box-sizing: content-box;
+}
+
+/* Sheets & modals: fit the visible viewport (keyboard-aware via --app-height), scroll inside. */
+.sheet-panel {
+  max-height: calc(var(--app-height) - 24px - var(--safe-top));
+}
+.sheet-panel > :not(.sheet-head) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Language select styled as a pill. */
+.pill-select {
+  position: relative;
+  cursor: pointer;
+}
+.pill-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.pill-select select:focus-visible {
+  outline: none;
+}
+.pill-select:focus-within {
+  outline: 2px solid var(--sky-500);
+  outline-offset: 2px;
+}
+
+.icon-btn.active {
+  background: var(--surface-2);
+  border-color: var(--hairline-strong);
+  color: var(--ink);
+}
+
+/* Loading placeholder used by lazy pages. */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 0%,
+    var(--surface-hover, var(--surface-2)) 50%,
+    var(--surface-2) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Visibility helpers for the compact (phone) top bar. */
+.show-sm {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .panel-content {
+    padding-bottom: calc(92px + var(--safe-bottom) + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-bottom-nav {
+    padding-bottom: calc(8px + max(var(--safe-bottom), env(safe-area-inset-bottom, 0px)));
+  }
+  .mobile-nav-btn {
+    min-height: var(--touch-min);
+  }
+  .toast-banner {
+    top: calc(12px + var(--safe-top));
+  }
+}
+
+@media (max-width: 640px) {
+  .hide-sm {
+    display: none !important;
+  }
+  .show-sm {
+    display: inline-flex !important;
+  }
+  .cmd-trigger {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  .topbar-actions {
+    gap: 6px;
+  }
+  .sheet-panel {
+    max-height: calc(var(--app-height) - var(--safe-top));
+    padding-bottom: max(var(--safe-bottom), env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Touch devices: comfortable targets & no focus-zoom. */
+@media (pointer: coarse) {
+  .btn,
+  .btn-sm {
+    min-height: var(--touch-min);
+  }
+  .btn-sm {
+    font-size: 13px;
+  }
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+  }
+  .pill-control {
+    height: 40px;
+  }
+  .chip-btn {
+    min-height: 40px;
+  }
+  .input,
+  .select,
+  textarea,
+  input:not([type='checkbox']):not([type='radio']) {
+    font-size: 16px;
+  }
+  .input,
+  .select {
+    height: var(--touch-min);
+  }
+}

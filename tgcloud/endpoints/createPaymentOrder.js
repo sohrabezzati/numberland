@@ -3,6 +3,8 @@ import {
   checkAccess,
   getPaymentAddresses,
   createDepositRequest,
+  countOpenDeposits,
+  MAX_OPEN_DEPOSITS_PER_USER,
 } from '../lib/store.js';
 import {
   PAYMENT_METHODS,
@@ -19,6 +21,12 @@ export default async function (input, ctx) {
   const access = await checkAccess(user.id);
   if (!access.authorized) {
     throw new EndpointError('Your account is restricted.', { code: 'RESTRICTED' });
+  }
+
+  if ((await countOpenDeposits(user.id)) >= MAX_OPEN_DEPOSITS_PER_USER) {
+    throw new EndpointError('You have too many open payment orders. Complete or cancel one first.', {
+      code: 'TOO_MANY_OPEN_ORDERS',
+    });
   }
 
   const method = String(input?.method || '').trim().toLowerCase();

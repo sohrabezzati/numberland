@@ -23,13 +23,14 @@ import {
   calculateSmmRequiredPoints,
   saveSmmOrder,
   updateSmmOrderStatus,
-  markSmmOrderRefunded,
   getSmmOrderByProviderId,
   getRecentSmmOrders,
   setUserState,
   clearUserState,
+  withUserLock,
 } from './store.js';
-import { escapeHtml, sendHtml, editHtml, buildMainMenuKeyboard } from './ui.js';
+import { escapeHtml, sendHtml, editHtml } from './ui.js';
+import { refundSmmIfEligible } from './order_refunds.js';
 import { t } from './i18n.js';
 
 const SMM_PAGE_SIZE = 8;
@@ -413,7 +414,7 @@ export async function runSmmCheckoutAction({
   }
 }
 
-export async function runPlaceSmmOrderAction({
+async function runPlaceSmmOrderActionUnlocked({
   chatId,
   userId,
   serviceId,
@@ -529,6 +530,11 @@ export async function runPlaceSmmOrderAction({
     }
   };
 
+  // Once the provider has accepted the order, a later failure (DB write, Telegram send)
+  // must never refund the user — they will receive the service.
+  let fulfilled = false;
+  let refunded = false;
+  let providerOrderId = null;
   try {
     const client = createProSmmClient(apiKey);
     const res = await client.addOrder({
@@ -539,6 +545,7 @@ export async function runPlaceSmmOrderAction({
 
     if (!res.ok || !res.orderId) {
       await refundOnFailure('provider_error');
+      refunded = true;
       const errMsg = [
         isFa ? '❌ <b>خطا در ثبت سفارش SMM</b>' : '❌ <b>Could Not Place SMM Order</b>',
         `<code>${escapeHtml(res.error || 'Provider error')}</code>`,
@@ -549,6 +556,8 @@ export async function runPlaceSmmOrderAction({
       return;
     }
 
+    fulfilled = true;
+    providerOrderId = res.orderId;
     await clearUserState(userId);
     await saveSmmOrder({
       providerOrderId: res.orderId,
@@ -597,14 +606,30 @@ export async function runPlaceSmmOrderAction({
     if (editMessageId) await editHtml(chatId, editMessageId, text, kb);
     else await sendHtml(chatId, text, kb);
   } catch (err) {
+    if (refunded) {
+      console.warn('SMM refund notice could not be delivered:', err && err.message);
+      return;
+    }
+    if (fulfilled) {
+      console.error('SMM order placed but post-processing failed (no refund issued)', {
+        userId,
+        providerOrderId,
+        error: err && err.message,
+      });
+      return;
+    }
+    console.warn('SMM addOrder network error', { userId, serviceId: svc.serviceId, error: err && err.message });
     await refundOnFailure('network_error');
     const msg = [
       isFa ? '⚠️ <b>خطای شبکه در ثبت سفارش</b>' : '⚠️ <b>Network Error Placing Order</b>',
-      `<code>${escapeHtml(err.message)}</code>`,
       isFa ? 'مبلغ / امتیاز به حساب شما برگشت داده شد.' : 'Your balance/points have been refunded automatically.',
     ].join('\n');
-    if (editMessageId) await editHtml(chatId, editMessageId, msg);
-    else await sendHtml(chatId, msg);
+    try {
+      if (editMessageId) await editHtml(chatId, editMessageId, msg);
+      else await sendHtml(chatId, msg);
+    } catch (sendErr) {
+      console.warn('SMM refund notice could not be delivered:', sendErr && sendErr.message);
+    }
   }
 }
 
@@ -705,35 +730,18 @@ export async function runCheckSmmOrderAction(
           remains,
         });
 
-        // Auto-refund if provider cancelled the order
-        if (/^cancel/i.test(statusText)) {
-          const didMark = await markSmmOrderRefunded(providerOrderId);
-          if (didMark) {
-            if (orderRow.paymentMethod === 'points' && orderRow.pointsSpent > 0) {
-              await creditPoints({
-                userId: orderRow.userId,
-                amountPoints: orderRow.pointsSpent,
-                type: 'refund',
-                referenceId: `smm:${providerOrderId}`,
-                note: `Cancelled SMM #${providerOrderId}`,
-              });
-              refundNote = isFa
-                ? `♻️ بازگشت خودکار: <code>+${orderRow.pointsSpent.toLocaleString()} امتیاز</code>`
-                : `♻️ Auto-refunded: <code>+${orderRow.pointsSpent.toLocaleString()} pts</code>`;
-            } else if (orderRow.retailCents > 0) {
-              await creditWallet({
-                userId: orderRow.userId,
-                amountCents: orderRow.retailCents,
-                type: 'refund',
-                referenceId: `smm:${providerOrderId}`,
-                note: `Cancelled SMM #${providerOrderId}`,
-              });
-              const [currency, afnRate] = await Promise.all([getUserCurrency(userId), getAfnPerUsd()]);
-              refundNote = isFa
-                ? `♻️ بازگشت خودکار: <code>+${escapeHtml(formatMoneyCents(orderRow.retailCents, currency, afnRate, lang))}</code>`
-                : `♻️ Auto-refunded: <code>+${escapeHtml(formatMoneyCents(orderRow.retailCents, currency, afnRate, lang))}</code>`;
-            }
-          }
+        // Auto-refund: cancelled -> full, partial -> undelivered part (idempotent)
+        const refund = await refundSmmIfEligible(orderRow, statusText, remains);
+        if (refund.refundedPoints > 0) {
+          refundNote = isFa
+            ? `♻️ بازگشت خودکار: <code>+${refund.refundedPoints.toLocaleString()} امتیاز</code>`
+            : `♻️ Auto-refunded: <code>+${refund.refundedPoints.toLocaleString()} pts</code>`;
+        } else if (refund.refundedCents > 0) {
+          const [currency, afnRate] = await Promise.all([getUserCurrency(userId), getAfnPerUsd()]);
+          const amt = escapeHtml(formatMoneyCents(refund.refundedCents, currency, afnRate, lang));
+          refundNote = isFa
+            ? `♻️ بازگشت خودکار: <code>+${amt}</code>`
+            : `♻️ Auto-refunded: <code>+${amt}</code>`;
         }
       }
     } catch {
@@ -771,3 +779,24 @@ export async function runCheckSmmOrderAction(
   return { status: statusText };
 }
 
+
+// One purchase at a time per user: a double-tapped button cannot place two orders.
+export async function runPlaceSmmOrderAction(args) {
+  return await withUserLock(
+    args.userId,
+    'purchase',
+    () => runPlaceSmmOrderActionUnlocked(args),
+    async () => {
+      try {
+        await sendHtml(
+          args.chatId,
+          args.lang === 'fa'
+            ? '⏳ یک خرید دیگر در حال انجام است. لطفاً چند لحظه صبر کنید.'
+            : '⏳ Another purchase is already in progress. Please wait a moment.'
+        );
+      } catch {
+        // ignore
+      }
+    }
+  );
+}

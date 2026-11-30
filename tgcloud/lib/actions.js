@@ -26,11 +26,11 @@ import {
   getRecentTransactions,
   saveOrder,
   updateOrderStatus,
-  markOrderRefunded,
   getOrderByActivationId,
   getRecentOrders,
   getPlatformStats,
   getAdminUsersPage,
+  withUserLock,
 } from './store.js';
 import { createProSmmClient } from './prosmm.js';
 import {
@@ -58,6 +58,7 @@ import {
   buildOrdersListKeyboard,
   formatOrderStatusText,
 } from './ui.js';
+import { refundActivationIfEligible } from './order_refunds.js';
 import { t } from './i18n.js';
 
 const POPULAR_RANK = new Map(POPULAR_COUNTRY_IDS.map((id, idx) => [id, idx]));
@@ -773,7 +774,7 @@ export async function runPricesAction(chatId, serviceCode, countryId, editMessag
   }
 }
 
-export async function runBuyNumberAction({
+async function runBuyNumberActionUnlocked({
   chatId,
   userId,
   serviceCode,
@@ -936,12 +937,42 @@ export async function runBuyNumberAction({
     }
   };
 
-  // 3. Call gateway API
+  // 3. Call gateway API. ONLY the provider call may trigger a refund: once the provider has
+  // issued a number, a later failure (DB write, Telegram send) must never refund the user.
+  let res;
   try {
-    const res = await client.getNumber(serviceCode, countryId, wholesalePrice);
+    res = await client.getNumber(serviceCode, countryId, wholesalePrice);
+  } catch (err) {
+    // 4b. Network error -> immediately refund user
+    console.warn('getNumber network error', { userId, serviceCode, countryId, error: err && err.message });
+    await refundOnFailure('network error');
 
+    const refundNote = isPoints
+      ? `<code>${requiredPoints.toLocaleString()} pts</code> returned to your points balance.`
+      : `<code>${escapeHtml(centsToUsdString(retailCents))}</code> returned to your wallet.`;
+
+    const errText = [
+      '<b>Network Error Activating Number</b>',
+      'The number provider could not be reached.',
+      `Refunded: ${refundNote}`,
+    ].join('\n');
+
+    try {
+      if (editMessageId) {
+        await editHtml(chatId, editMessageId, errText, buildMainMenuKeyboard(false, null, lang));
+      } else {
+        await sendHtml(chatId, errText, buildMainMenuKeyboard(false, null, lang));
+      }
+    } catch (sendErr) {
+      console.warn('Could not deliver refund notice:', sendErr && sendErr.message);
+    }
+    return;
+  }
+
+  {
     if (res.ok && res.activationId && res.phoneNumber) {
-      await saveOrder({
+      try {
+        await saveOrder({
         activationId: res.activationId,
         phoneNumber: res.phoneNumber,
         serviceCode,
@@ -953,7 +984,19 @@ export async function runBuyNumberAction({
         commissionCents: isPoints ? 0 : commissionCents,
         paymentMethod: isPoints ? 'points' : 'wallet',
         pointsSpent: isPoints ? requiredPoints : 0,
-      });
+        });
+      } catch (err) {
+        // Number is issued and paid for — do NOT refund. Log for manual reconciliation.
+        console.error('CRITICAL: number issued but order not saved', {
+          userId,
+          activationId: res.activationId,
+          phoneNumber: res.phoneNumber,
+          serviceCode,
+          countryId,
+          retailCents,
+          error: err && err.message,
+        });
+      }
 
       const phone = res.phoneNumber.replace(/^\+/, '');
       const paidLine = isPoints
@@ -981,10 +1024,18 @@ export async function runBuyNumberAction({
       ].join('\n');
 
       const kb = buildActivationControlKeyboard(res.activationId, serviceCode, countryId, lang);
-      if (editMessageId) {
-        await editHtml(chatId, editMessageId, text, kb);
-      } else {
-        await sendHtml(chatId, text, kb);
+      try {
+        if (editMessageId) {
+          await editHtml(chatId, editMessageId, text, kb);
+        } else {
+          await sendHtml(chatId, text, kb);
+        }
+      } catch (err) {
+        console.warn('Number activated but confirmation could not be delivered', {
+          userId,
+          activationId: res.activationId,
+          error: err && err.message,
+        });
       }
       return;
     }
@@ -1001,7 +1052,7 @@ export async function runBuyNumberAction({
       '',
       t(lang, 'svc_label', { svc: escapeHtml(findServiceName(serviceCode)) }),
       t(lang, 'country_label', { country: escapeHtml(findCountryName(countryId)) }),
-      `Reason: <code>${escapeHtml(res.error || res.raw)}</code>`,
+      `Reason: <code>${escapeHtml(res.error || 'Provider error')}</code>`,
       `Refunded: ${refundNote}`,
     ].join('\n');
 
@@ -1011,29 +1062,14 @@ export async function runBuyNumberAction({
         [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
       ],
     };
-    if (editMessageId) {
-      await editHtml(chatId, editMessageId, errText, kb);
-    } else {
-      await sendHtml(chatId, errText, kb);
-    }
-  } catch (err) {
-    // 4b. Network error -> immediately refund user
-    await refundOnFailure('network error');
-
-    const refundNote = isPoints
-      ? `<code>${requiredPoints.toLocaleString()} pts</code> returned to your points balance.`
-      : `<code>${escapeHtml(centsToUsdString(retailCents))}</code> returned to your wallet.`;
-
-    const errText = [
-      '<b>Network Error Activating Number</b>',
-      `<code>${escapeHtml(err.message)}</code>`,
-      `Refunded: ${refundNote}`,
-    ].join('\n');
-
-    if (editMessageId) {
-      await editHtml(chatId, editMessageId, errText, buildMainMenuKeyboard(false, null, lang));
-    } else {
-      await sendHtml(chatId, errText, buildMainMenuKeyboard(false, null, lang));
+    try {
+      if (editMessageId) {
+        await editHtml(chatId, editMessageId, errText, kb);
+      } else {
+        await sendHtml(chatId, errText, kb);
+      }
+    } catch (err) {
+      console.warn('Could not deliver refund notice:', err && err.message);
     }
   }
 }
@@ -1077,7 +1113,16 @@ export async function runCheckStatusAction(
       await updateOrderStatus(activationId, res.state, res.code);
     }
 
-    const text = formatOrderStatusText(activationId, res, orderRow, lang);
+    // Provider expired/cancelled the activation without delivering a code -> refund (idempotent).
+    const refund = res.ok
+      ? await refundActivationIfEligible(orderRow, res.state)
+      : { refundedCents: 0, refundedPoints: 0 };
+    let text = formatOrderStatusText(activationId, res, orderRow, lang);
+    if (refund.refundedCents > 0) {
+      text += `\n\n♻️ ${lang === 'fa' ? 'بازپرداخت' : 'Refunded'}: <code>+${escapeHtml(centsToUsdString(refund.refundedCents))}</code>`;
+    } else if (refund.refundedPoints > 0) {
+      text += `\n\n♻️ ${lang === 'fa' ? 'بازپرداخت' : 'Refunded'}: <code>+${refund.refundedPoints.toLocaleString()} ${lang === 'fa' ? 'امتیاز' : 'pts'}</code>`;
+    }
     const kb = buildActivationControlKeyboard(
       activationId,
       orderRow.serviceCode || '',
@@ -1125,6 +1170,21 @@ export async function runSetStatusAction(
     return { ok: false, error: 'Order not found.' };
   }
 
+  // An activation that already delivered an SMS code is consumed: it cannot be cancelled for a refund.
+  const codeReceived =
+    Boolean(orderRow.smsCode) || orderRow.status === 'OK' || orderRow.status === 'COMPLETE';
+  if (statusNum === ActivationSetStatus.CANCEL && codeReceived) {
+    const msg = lang === 'fa'
+      ? '⛔ <b>کد پیامک قبلاً دریافت شده است</b>\nاین فعال‌سازی قابل لغو و بازپرداخت نیست.'
+      : '⛔ <b>SMS code already received</b>\nThis activation can no longer be cancelled for a refund.';
+    if (editMessageId) {
+      await editHtml(chatId, editMessageId, msg, buildMainMenuKeyboard(isOwner, null, lang));
+    } else {
+      await sendHtml(chatId, msg, buildMainMenuKeyboard(isOwner, null, lang));
+    }
+    return { ok: false, error: 'Code already received.' };
+  }
+
   const client = await getClientOrWarn(chatId, editMessageId);
   if (!client) return null;
 
@@ -1143,36 +1203,19 @@ export async function runSetStatusAction(
 
       let refundLine = null;
       if (statusNum === ActivationSetStatus.CANCEL) {
-        if (orderRow.paymentMethod === 'points' && Number(orderRow.pointsSpent || 0) > 0) {
-          const didMark = await markOrderRefunded(activationId);
-          if (didMark) {
-            const updatedWallet = await creditPoints({
-              userId: orderRow.userId,
-              amountPoints: orderRow.pointsSpent,
-              type: 'refund',
-              referenceId: activationId,
-              note: `Cancelled activation #${activationId}`,
-            });
-            refundLine = t(lang, 'refunded_points_line', {
-              amt: Number(orderRow.pointsSpent).toLocaleString(),
-              bal: Number(updatedWallet?.pointsBalance || 0).toLocaleString(),
-            });
-          }
-        } else if (Number(orderRow.retailCents || 0) > 0) {
-          const didMark = await markOrderRefunded(activationId);
-          if (didMark) {
-            const updatedWallet = await creditWallet({
-              userId: orderRow.userId,
-              amountCents: orderRow.retailCents,
-              type: 'refund',
-              referenceId: activationId,
-              note: `Cancelled activation #${activationId}`,
-            });
-            refundLine = t(lang, 'refunded_line', {
-              amt: escapeHtml(centsToUsdString(orderRow.retailCents)),
-              bal: escapeHtml(centsToUsdString(updatedWallet.balanceCents)),
-            });
-          }
+        const refund = await refundActivationIfEligible(orderRow, 'CANCEL');
+        if (refund.refundedPoints > 0 || refund.refundedCents > 0) {
+          const updatedWallet = await getWallet(orderRow.userId);
+          refundLine =
+            refund.refundedPoints > 0
+              ? t(lang, 'refunded_points_line', {
+                  amt: refund.refundedPoints.toLocaleString(),
+                  bal: Number(updatedWallet?.pointsBalance || 0).toLocaleString(),
+                })
+              : t(lang, 'refunded_line', {
+                  amt: escapeHtml(centsToUsdString(refund.refundedCents)),
+                  bal: escapeHtml(centsToUsdString(updatedWallet?.balanceCents || 0)),
+                });
         }
       }
 
@@ -1208,7 +1251,7 @@ export async function runSetStatusAction(
     } else if (!editMessageId) {
       await sendHtml(
         chatId,
-        `⚠️ <b>Could not update activation</b>\n🆔 ID: <code>${escapeHtml(activationId)}</code>\n❌ Reason: <code>${escapeHtml(res.error || res.raw)}</code>`
+        `⚠️ <b>Could not update activation</b>\n🆔 ID: <code>${escapeHtml(activationId)}</code>\n❌ Reason: <code>${escapeHtml(res.error || "Provider error")}</code>`
       );
     }
 
@@ -1244,4 +1287,25 @@ export async function runOrdersListAction(chatId, userId, editMessageId, lang = 
   } else {
     await sendHtml(chatId, text, kb);
   }
+}
+
+// One purchase at a time per user: a double-tapped button cannot place two orders.
+export async function runBuyNumberAction(args) {
+  return await withUserLock(
+    args.userId,
+    'purchase',
+    () => runBuyNumberActionUnlocked(args),
+    async () => {
+      try {
+        await sendHtml(
+          args.chatId,
+          args.lang === 'fa'
+            ? '⏳ یک خرید دیگر در حال انجام است. لطفاً چند لحظه صبر کنید.'
+            : '⏳ Another purchase is already in progress. Please wait a moment.'
+        );
+      } catch {
+        // ignore
+      }
+    }
+  );
 }

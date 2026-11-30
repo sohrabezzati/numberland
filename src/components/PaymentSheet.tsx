@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { api } from '../api/client';
 import { useStore } from '../state/store';
-import { formatMoneyCents } from '../i18n';
+import { formatMoneyCents, localizeError, L } from '../i18n';
 import { CopyIcon, CheckIcon, CloseIcon } from './Icons';
 
 export interface DepositOrderData {
@@ -39,7 +39,7 @@ export function PaymentSheet({
     try {
       await navigator.clipboard.writeText(order.address);
       setCopied(true);
-      showToast(lang === 'fa' ? 'آدرس کپی شد' : 'Address copied');
+      showToast(L(lang, { fa: 'آدرس کپی شد', en: 'Address copied', ar: 'تم نسخ العنوان', ru: 'Адрес скопирован', tr: 'Adres kopyalandı' }));
       setTimeout(() => setCopied(false), 1800);
     } catch {}
   };
@@ -55,20 +55,18 @@ export function PaymentSheet({
         txId: txId.trim(),
       });
       await refreshBootstrap();
-      setMsg({ type: 'ok', text: res.reason || (res.status === 'approved' ? 'Credited!' : 'Submitted for review.') });
+      setMsg({ type: 'ok', text: res.status === 'approved'
+          ? L(lang, { fa: 'کیف پول شارژ شد!', en: 'Credited!', ar: 'تمت إضافة الرصيد!', ru: 'Зачислено!', tr: 'Hesaba eklendi!' })
+          : L(lang, { fa: 'برای بررسی ارسال شد.', en: 'Submitted for review.', ar: 'أُرسل للمراجعة.', ru: 'Отправлено на проверку.', tr: 'İncelemeye gönderildi.' }) });
       showToast(
         res.status === 'approved'
-          ? lang === 'fa'
-            ? 'پرداخت تایید و کیف پول شارژ شد'
-            : 'Payment verified & credited!'
-          : lang === 'fa'
-            ? 'رسید برای بررسی ادمین ثبت شد'
-            : 'Submitted for admin review'
+          ? L(lang, { fa: 'پرداخت تایید و کیف پول شارژ شد', en: 'Payment verified & credited!', ar: 'تم تأكيد الدفع وإضافة الرصيد!', ru: 'Платёж подтверждён и зачислен!', tr: 'Ödeme doğrulandı ve bakiyeye eklendi!' })
+          : L(lang, { fa: 'رسید برای بررسی ادمین ثبت شد', en: 'Submitted for admin review', ar: 'تم الإرسال لمراجعة المشرف', ru: 'Отправлено на проверку администратору', tr: 'Yönetici incelemesine gönderildi' })
       );
       setTxId('');
       onVerified?.();
     } catch (err: unknown) {
-      setMsg({ type: 'err', text: err instanceof Error ? err.message : 'Verification failed' });
+      setMsg({ type: 'err', text: localizeError(err, lang).message });
     } finally {
       setSubmitting(false);
     }
@@ -88,7 +86,7 @@ export function PaymentSheet({
         <div class="item-row" style={{ background: 'var(--sky-50)', borderColor: 'var(--sky-200)' }}>
           <div>
             <div style={{ fontSize: '11.5px', color: 'var(--ink-3)', fontWeight: 700 }}>
-              {lang === 'fa' ? 'مبلغ قابل پرداخت' : 'Exact Amount to Send'}
+              {L(lang, { fa: 'مبلغ قابل پرداخت', en: 'Exact Amount to Send', ar: 'المبلغ الدقيق للإرسال', ru: 'Точная сумма к отправке', tr: 'Gönderilecek Tam Tutar' })}
             </div>
             <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--sky-600)' }}>
               ${(order.amountCents / 100).toFixed(2)} {order.currency}
@@ -98,7 +96,7 @@ export function PaymentSheet({
             </div>
           </div>
           <div style={{ textAlign: 'end', fontSize: '11.5px', color: 'var(--ink-2)' }}>
-            <div>{lang === 'fa' ? 'مهلت پرداخت (کابل)' : 'Deadline (Kabul)'}</div>
+            <div>{L(lang, { fa: 'مهلت پرداخت (کابل)', en: 'Deadline (Kabul)', ar: 'الموعد النهائي (كابول)', ru: 'Срок оплаты (Кабул)', tr: 'Son Ödeme (Kabil)' })}</div>
             <strong dir="ltr">{order.kabulDeadline}</strong>
           </div>
         </div>
@@ -129,12 +127,8 @@ export function PaymentSheet({
           <div class="field" style={{ marginBottom: 0 }}>
             <label>
               {order.method === 'binance'
-                ? lang === 'fa'
-                  ? 'شناسه سفارش بایننس (Order ID)'
-                  : 'Binance Pay Order ID'
-                : lang === 'fa'
-                  ? 'هش تراکنش (TxID / Hash)'
-                  : 'BEP20 Transaction Hash (TxID)'}
+                ? L(lang, { fa: 'شناسه سفارش بایننس (Order ID)', en: 'Binance Pay Order ID', ar: 'معرّف طلب Binance Pay', ru: 'ID заказа Binance Pay', tr: 'Binance Pay Sipariş Kimliği' })
+                : L(lang, { fa: 'هش تراکنش (TxID / Hash)', en: 'BEP20 Transaction Hash (TxID)', ar: 'هاش معاملة BEP20 (TxID)', ru: 'Хеш транзакции BEP20 (TxID)', tr: 'BEP20 İşlem Hash’i (TxID)' })}
             </label>
             <input
               class="input"
@@ -163,12 +157,8 @@ export function PaymentSheet({
 
           <button type="submit" class="btn btn-primary" disabled={submitting} style={{ width: '100%' }}>
             {submitting
-              ? lang === 'fa'
-                ? 'در حال بررسی…'
-                : 'Verifying…'
-              : lang === 'fa'
-                ? 'تایید و شارژ خودکار'
-                : 'Verify & Credit Automatically'}
+              ? L(lang, { fa: 'در حال بررسی…', en: 'Verifying…', ar: 'جارٍ التحقق…', ru: 'Проверка…', tr: 'Doğrulanıyor…' })
+              : L(lang, { fa: 'تایید و شارژ خودکار', en: 'Verify & Credit Automatically', ar: 'تحقق وأضف الرصيد تلقائيًا', ru: 'Проверить и зачислить автоматически', tr: 'Doğrula ve Otomatik Yükle' })}
           </button>
         </form>
       </div>

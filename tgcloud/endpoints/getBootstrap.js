@@ -21,7 +21,9 @@ import {
   getPayInfo,
   getPaymentAddresses,
   getReferralSummary,
+  getApiConfig,
 } from '../lib/store.js';
+import { loadPromos } from '../lib/promos.js';
 import {
   ALL_SERVICES,
   ALL_COUNTRIES,
@@ -30,6 +32,31 @@ import {
   findService,
   findCountry,
 } from '../lib/catalog.js';
+
+// Internal business fields that must never reach the client.
+const PRIVATE_ORDER_FIELDS = ['wholesaleCents', 'commissionCents', 'chatId'];
+
+function toUnixSeconds(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return v > 1e12 ? Math.floor(v / 1000) : Math.floor(v);
+  const ms = new Date(v).getTime();
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
+}
+
+function toClientRow(row) {
+  if (!row || typeof row !== 'object') return row;
+  const out = { ...row };
+  if ('createdAt' in out) out.createdAt = toUnixSeconds(out.createdAt);
+  if ('updatedAt' in out) out.updatedAt = toUnixSeconds(out.updatedAt);
+  return out;
+}
+
+function toClientOrder(row) {
+  const out = toClientRow(row);
+  if (!out || typeof out !== 'object') return out;
+  for (const k of PRIVATE_ORDER_FIELDS) delete out[k];
+  return out;
+}
 
 export default async function (_input, ctx) {
   const user = ctx.initData?.user;
@@ -87,6 +114,18 @@ export default async function (_input, ctx) {
     getSetting('tg_broadcasts').catch(() => null),
     getSetting(`tg_notif_read_${user.id}`).catch(() => '0'),
   ]);
+  const [apiCfg, promos] = await Promise.all([getApiConfig(), loadPromos().catch(() => [])]);
+  const featured = promos.find((p) => p.active && p.featured && Number(p.usedCount || 0) < Number(p.maxUses || 0));
+  const featuredPromo = featured
+    ? {
+        id: Number(featured.id) || 0,
+        code: featured.code,
+        titleEn: featured.titleEn,
+        titleFa: featured.titleFa,
+        rewardType: featured.rewardType,
+        rewardValue: featured.rewardValue,
+      }
+    : null;
 
   let notifications = [];
   try {
@@ -106,7 +145,8 @@ export default async function (_input, ctx) {
     }
   } catch {}
 
-  const enrichedOrders = orders.map((o) => {
+  const enrichedOrders = orders.map((raw) => {
+    const o = toClientOrder(raw);
     const svc = findService(o.serviceCode);
     const ctry = findCountry(o.countryId);
     return {
@@ -130,12 +170,15 @@ export default async function (_input, ctx) {
     langSelected,
     currency,
     afnPerUsd,
-    wallet,
-    referral,
+    wallet: toClientRow(wallet),
     orders: enrichedOrders,
-    smmOrders,
+    smmOrders: smmOrders.map(toClientOrder),
     digitalOrders,
-    transactions,
+    transactions: transactions.map(toClientRow),
+    referral: referral
+      ? { ...referral, pointTransactions: (referral.pointTransactions || []).map(toClientRow) }
+      : referral,
+    featuredPromo,
     notifications,
     popularServices: POPULAR_SERVICES,
     popularCountries: POPULAR_COUNTRIES,
@@ -151,6 +194,8 @@ export default async function (_input, ctx) {
       digitalMarkupPercent,
       smmConfigured: Boolean(proSmmApiKey),
       digitalConfigured: Boolean(prodSellerApiKey),
+      vnConfigured: Boolean(apiCfg && apiCfg.apiKey),
+      pointsPerUsd: referral ? referral.pointsPerUsd : 100,
       afnPerUsd,
       starsPerUsd,
       payInfo: payInfo || '',

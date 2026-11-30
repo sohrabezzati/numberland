@@ -1,4 +1,4 @@
-import { fetch } from 'sdk';
+import { fetch } from './http.js';
 
 export const DEFAULT_BASE_URL = 'https://secondnumber.io/stubs/handler_api.php';
 export const DEFAULT_MARKUP_PERCENT = 20;
@@ -57,7 +57,10 @@ function formatError(code) {
     EARLY_CANCEL_DENIED: 'Cannot cancel yet — please wait a couple of minutes before cancelling.',
     ERROR_SQL: 'Temporary gateway error. Please try again shortly.',
   };
-  return errors[code] || `Gateway Error: ${code}`;
+  if (errors[code]) return errors[code];
+  // Never echo raw upstream bodies (HTML error pages, internal codes) to end users.
+  console.warn('Unrecognized gateway response:', String(code || '').slice(0, 200));
+  return 'The number provider returned an unexpected response. Please try again shortly.';
 }
 
 function isNumericId(val) {

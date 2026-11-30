@@ -1,4 +1,5 @@
-import { fetch, db } from 'sdk';
+import { db } from 'sdk';
+import { fetch } from './http.js';
 import { eq, desc, sql } from 'sdk/db';
 import { smmServices } from '../schema.js';
 import { getSetting, setSetting } from './store.js';
@@ -398,18 +399,37 @@ export async function syncSmmCatalog({ force = false } = {}) {
     return { ok: false, synced: false, count: existingCount, error: 'Could not fetch ProSMM services.' };
   }
 
-  // Replace cached catalog using batched multi-row inserts (~20 queries instead of 3,000+)
-  await db.run(sql`DELETE FROM smm_services`);
-
+  // Upsert in batches, then deactivate services missing from this sync. Never empties the
+  // catalog: a failure mid-way leaves the previous rows intact and active.
   const CHUNK = 150;
   for (let i = 0; i < rowsToUpsert.length; i += CHUNK) {
     const slice = rowsToUpsert.slice(i, i + CHUNK);
     await db
       .insert(smmServices)
       .values(slice)
-      .onConflictDoNothing({ target: smmServices.serviceId })
+      .onConflictDoUpdate({
+        target: smmServices.serviceId,
+        set: {
+          categoryId: sql`excluded.category_id`,
+          platform: sql`excluded.platform`,
+          categoryEn: sql`excluded.category_en`,
+          categoryFa: sql`excluded.category_fa`,
+          nameEn: sql`excluded.name_en`,
+          nameFa: sql`excluded.name_fa`,
+          type: sql`excluded.type`,
+          rateUsd: sql`excluded.rate_usd`,
+          minQty: sql`excluded.min_qty`,
+          maxQty: sql`excluded.max_qty`,
+          refill: sql`excluded.refill`,
+          cancel: sql`excluded.cancel`,
+          active: sql`excluded.active`,
+          updatedAt: sql`excluded.updated_at`,
+        },
+      })
       .run();
   }
+  const syncStartedSec = Math.floor(now.getTime() / 1000);
+  await db.run(sql`UPDATE smm_services SET active = 0 WHERE updated_at < ${syncStartedSec}`);
 
   await setSetting('smm_catalog_synced_at', String(Date.now()));
 

@@ -1,4 +1,4 @@
-import { fetch } from 'sdk';
+import { fetch } from './http.js';
 
 export const DEFAULT_HESABPAY_BASE_URL = 'https://api.hesab.com';
 
@@ -32,11 +32,16 @@ export function createHesabPayClient(apiKey, baseUrl = DEFAULT_HESABPAY_BASE_URL
       if (successUrl) payload.redirect_success_url = successUrl;
       if (failureUrl) payload.redirect_failure_url = failureUrl;
 
-      const res = await fetch(`${base}/api/v1/payment/create-session`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-      });
+      let res;
+      try {
+        res = await fetch(`${base}/api/v1/payment/create-session`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        });
+      } catch (err) {
+        return { ok: false, status: 0, error: `HesabPay unreachable: ${err && err.message}` };
+      }
       const text = await res.text();
       let data = {};
       try { data = JSON.parse(text); } catch {}
@@ -54,10 +59,15 @@ export function createHesabPayClient(apiKey, baseUrl = DEFAULT_HESABPAY_BASE_URL
     async getTransactionDetail(transactionId) {
       const id = String(transactionId || '').trim();
       if (!id) return { ok: false, status: 400, error: 'Transaction ID is required.' };
-      const res = await fetch(`${base}/api/v1/hesab/get/transaction-detail/${encodeURIComponent(id)}`, {
-        method: 'GET',
-        headers: { Authorization: `API-KEY ${key}`, Accept: 'application/json' },
-      });
+      let res;
+      try {
+        res = await fetch(`${base}/api/v1/hesab/get/transaction-detail/${encodeURIComponent(id)}`, {
+          method: 'GET',
+          headers: { Authorization: `API-KEY ${key}`, Accept: 'application/json' },
+        });
+      } catch (err) {
+        return { ok: false, status: 0, error: `HesabPay unreachable: ${err && err.message}` };
+      }
       const text = await res.text();
       let data = {};
       try { data = JSON.parse(text); } catch {}
@@ -70,6 +80,8 @@ export function createHesabPayClient(apiKey, baseUrl = DEFAULT_HESABPAY_BASE_URL
         transactionId: String(d.hesab_transaction_id || id),
         status: String(d.status || '').toLowerCase(),
         amountAfn: Number.isFinite(Number(d.amount)) ? Number(d.amount) : 0,
+        transactionDate: d.transaction_date ? String(d.transaction_date) : null,
+        toAccount: d.to_account_number ? String(d.to_account_number) : null,
       };
     },
   };

@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'preact/hooks';
+import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import type { DigitalProductItem } from '../../types';
-import { tr, formatMoneyUsd, formatMoneyCents } from '../../i18n';
+import { tr, L, formatMoneyUsd, formatMoneyCents } from '../../i18n';
 import { MonitorIcon, SearchIcon, RefreshIcon, CopyIcon, CheckIcon } from '../../components/Icons';
 
 interface DigitalCatalogRes {
@@ -48,8 +48,12 @@ export function DigitalAccountsPage() {
     return () => clearTimeout(t);
   }, [query]);
 
+  // Ignore responses that arrive after a newer request (fast filter/search changes).
+  const latestReq = useRef(0);
+
   const loadCatalog = useCallback(
     async (forceRefresh = false) => {
+      const reqId = ++latestReq.current;
       setLoading(true);
       try {
         const qs = new URLSearchParams({
@@ -59,14 +63,15 @@ export function DigitalAccountsPage() {
         if (debouncedQ) qs.set('query', debouncedQ);
         if (forceRefresh) qs.set('refresh', '1');
         const data = await api.get<DigitalCatalogRes>(`/api/digital/catalog?${qs.toString()}`);
+        if (reqId !== latestReq.current) return;
         setCatalog(data);
       } catch (err: unknown) {
-        showError(err);
+        if (reqId === latestReq.current) showError(err);
       } finally {
-        setLoading(false);
+        if (reqId === latestReq.current) setLoading(false);
       }
     },
-    [category, debouncedQ, inStockOnly, showToast]
+    [category, debouncedQ, inStockOnly, showError]
   );
 
   useEffect(() => {
@@ -95,7 +100,7 @@ export function DigitalAccountsPage() {
     if (selected.requiresEmailActivation) {
       const valid = emails.slice(0, qty).every((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()));
       if (!valid) {
-        showToast(isFa ? 'لطفاً ایمیل معتبر برای فعال‌سازی وارد کنید' : 'Enter a valid email address for activation');
+        showToast(L(lang, { fa: 'لطفاً ایمیل معتبر برای فعال‌سازی وارد کنید', en: 'Enter a valid email address for activation', ar: 'أدخل بريدًا إلكترونيًا صالحًا للتفعيل', ru: 'Введите корректный email для активации', tr: 'Etkinleştirme için geçerli bir e-posta adresi girin' }));
         return;
       }
     }
@@ -117,12 +122,8 @@ export function DigitalAccountsPage() {
       setTab('orders');
       showToast(
         res.status === 'delivered'
-          ? isFa
-            ? 'حساب دیجیتال با موفقیت تحویل شد!'
-            : 'Account delivered instantly!'
-          : isFa
-            ? 'سفارش فعال‌سازی ثبت شد!'
-            : 'Activation order placed!',
+          ? L(lang, { fa: 'حساب دیجیتال با موفقیت تحویل شد!', en: 'Account delivered instantly!', ar: 'تم تسليم الحساب فورًا!', ru: 'Аккаунт выдан мгновенно!', tr: 'Hesap anında teslim edildi!' })
+          : L(lang, { fa: 'سفارش فعال‌سازی ثبت شد!', en: 'Activation order placed!', ar: 'تم تقديم طلب التفعيل!', ru: 'Заказ на активацию оформлен!', tr: 'Etkinleştirme siparişi oluşturuldu!' }),
         'success'
       );
     } catch (err: unknown) {
@@ -137,7 +138,7 @@ export function DigitalAccountsPage() {
     try {
       const res = await api.post<{ status: string }>('/api/digital/status', { providerOrderId });
       await refreshBootstrap();
-      showToast(`${isFa ? 'وضعیت' : 'Status'}: ${res.status}`);
+      showToast(`${L(lang, { fa: 'وضعیت', en: 'Status', ar: 'الحالة', ru: 'Статус', tr: 'Durum' })}: ${res.status}`);
     } catch (err: unknown) {
       showError(err);
     } finally {
@@ -148,7 +149,7 @@ export function DigitalAccountsPage() {
   const copyKey = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      showToast(isFa ? 'اطلاعات حساب کپی شد' : 'Credentials copied');
+      showToast(L(lang, { fa: 'اطلاعات حساب کپی شد', en: 'Credentials copied', ar: 'تم نسخ بيانات الحساب', ru: 'Данные аккаунта скопированы', tr: 'Hesap bilgileri kopyalandı' }));
     } catch {}
   };
 
@@ -162,11 +163,11 @@ export function DigitalAccountsPage() {
         <div class="page-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <button type="button" class="btn btn-soft btn-sm" onClick={() => setSelected(null)}>
-              {isFa ? '→ بازگشت به فروشگاه' : '← Back to Store'}
+              {L(lang, { fa: '→ بازگشت به فروشگاه', en: '← Back to Store', ar: '→ العودة إلى المتجر', ru: '← Назад в магазин', tr: '← Mağazaya dön' })}
             </button>
             <div>
               <h1>{selected.name}</h1>
-              <p>{isFa ? 'مشخصات محصول و تکمیل سفارش' : 'Product details & instant checkout'}</p>
+              <p>{L(lang, { fa: 'مشخصات محصول و تکمیل سفارش', en: 'Product details & instant checkout', ar: 'تفاصيل المنتج والدفع الفوري', ru: 'Описание товара и быстрое оформление', tr: 'Ürün detayları ve hızlı ödeme' })}</p>
             </div>
           </div>
         </div>
@@ -180,15 +181,11 @@ export function DigitalAccountsPage() {
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
                   <span class={`badge ${selected.requiresEmailActivation ? 'badge-sky' : 'badge-live'}`}>
                     {selected.requiresEmailActivation
-                      ? isFa
-                        ? 'فعال‌سازی روی ایمیل شما'
-                        : 'Email Activation'
-                      : isFa
-                        ? 'تحویل آنی کلید / اکانت'
-                        : 'Instant Delivery'}
+                      ? L(lang, { fa: 'فعال‌سازی روی ایمیل شما', en: 'Email Activation', ar: 'التفعيل عبر البريد الإلكتروني', ru: 'Активация по email', tr: 'E-posta ile etkinleştirme' })
+                      : L(lang, { fa: 'تحویل آنی کلید / اکانت', en: 'Instant Delivery', ar: 'تسليم فوري', ru: 'Мгновенная выдача', tr: 'Anında teslimat' })}
                   </span>
                   {selected.sold > 0 && (
-                    <span class="badge badge-muted">{selected.sold.toLocaleString()}+ {isFa ? 'فروش' : 'sold'}</span>
+                    <span class="badge badge-muted">{selected.sold.toLocaleString()}+ {L(lang, { fa: 'فروش', en: 'sold', ar: 'مبيعات', ru: 'продано', tr: 'satıldı' })}</span>
                   )}
                 </div>
               </div>
@@ -211,18 +208,18 @@ export function DigitalAccountsPage() {
                 {selected.description}
               </div>
             ) : (
-              <div class="empty-box">{isFa ? 'تحویل خودکار بلافاصله پس از پرداخت.' : 'Automated delivery immediately after checkout.'}</div>
+              <div class="empty-box">{L(lang, { fa: 'تحویل خودکار بلافاصله پس از پرداخت.', en: 'Automated delivery immediately after checkout.', ar: 'تسليم تلقائي فور إتمام الدفع.', ru: 'Автоматическая выдача сразу после оплаты.', tr: 'Ödemeden hemen sonra otomatik teslimat.' })}</div>
             )}
           </section>
 
           <section class="card" style={{ position: 'sticky', top: '84px' }}>
             <h2 style={{ margin: '0 0 14px', fontSize: '16px', fontWeight: 800 }}>
-              {isFa ? 'تکمیل سفارش' : 'Checkout'}
+              {L(lang, { fa: 'تکمیل سفارش', en: 'Checkout', ar: 'إتمام الطلب', ru: 'Оформление заказа', tr: 'Ödeme' })}
             </h2>
 
             <div class="list-stack" style={{ gap: '14px' }}>
               <div class="field" style={{ marginBottom: 0 }}>
-                <label>{isFa ? 'تعداد' : 'Quantity'}</label>
+                <label>{L(lang, { fa: 'تعداد', en: 'Quantity', ar: 'الكمية', ru: 'Количество', tr: 'Miktar' })}</label>
                 <input
                   class="input"
                   type="number"
@@ -237,7 +234,7 @@ export function DigitalAccountsPage() {
               {selected.requiresEmailActivation && (
                 <div class="list-stack" style={{ gap: '8px' }}>
                   <div style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--sky-600)' }}>
-                    {selected.activationPrompt || (isFa ? 'ایمیل خود را برای فعال‌سازی اشتراک وارد کنید:' : 'Enter the email address for activation:')}
+                    {selected.activationPrompt || (L(lang, { fa: 'ایمیل خود را برای فعال‌سازی اشتراک وارد کنید:', en: 'Enter the email address for activation:', ar: 'أدخل البريد الإلكتروني للتفعيل:', ru: 'Введите email для активации:', tr: 'Etkinleştirme için e-posta adresini girin:' }))}
                   </div>
                   {emails.slice(0, qty).map((val, idx) => (
                     <input
@@ -260,13 +257,13 @@ export function DigitalAccountsPage() {
 
               <div class="item-row" style={{ background: 'var(--sky-50)', borderColor: 'var(--sky-200)' }}>
                 <div>
-                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'مبلغ کل' : 'Total Price'}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{L(lang, { fa: 'مبلغ کل', en: 'Total Price', ar: 'السعر الإجمالي', ru: 'Итого', tr: 'Toplam tutar' })}</div>
                   <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--sky-600)' }}>
                     {formatMoneyUsd(totalUsd, currency, afnPerUsd, lang)}
                   </div>
                 </div>
                 <div style={{ textAlign: 'end' }}>
-                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{isFa ? 'معادل امتیاز' : 'Or Points'}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-3)', fontWeight: 700 }}>{L(lang, { fa: 'معادل امتیاز', en: 'Or Points', ar: 'أو بالنقاط', ru: 'Или баллами', tr: 'Veya puan' })}</div>
                   <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--emerald)' }}>
                     {totalPts.toLocaleString()} {tr(lang, 'pts')}
                   </div>
@@ -297,10 +294,10 @@ export function DigitalAccountsPage() {
         </div>
         <div class="seg-bar" style={{ marginBottom: 0 }}>
           <button type="button" class={`seg-btn ${tab === 'catalog' ? 'active' : ''}`} onClick={() => setTab('catalog')}>
-            {isFa ? 'فروشگاه' : 'Store'}
+            {L(lang, { fa: 'فروشگاه', en: 'Store', ar: 'المتجر', ru: 'Магазин', tr: 'Mağaza' })}
           </button>
           <button type="button" class={`seg-btn ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
-            {isFa ? 'اکانت‌های من' : 'My Accounts'} ({digitalOrders.length})
+            {L(lang, { fa: 'اکانت‌های من', en: 'My Accounts', ar: 'حساباتي', ru: 'Мои аккаунты', tr: 'Hesaplarım' })} ({digitalOrders.length})
           </button>
         </div>
       </div>
@@ -332,7 +329,7 @@ export function DigitalAccountsPage() {
             <div style={{ position: 'relative', flex: '1 1 260px' }}>
               <input
                 class="input"
-                placeholder={isFa ? 'جستجو (مثلاً ChatGPT، CapCut، Canva، VPN)…' : 'Search (e.g. ChatGPT, CapCut, Canva, VPN)…'}
+                placeholder={L(lang, { fa: 'جستجو (مثلاً ChatGPT، CapCut، Canva، VPN)…', en: 'Search (e.g. ChatGPT, CapCut, Canva, VPN)…', ar: 'ابحث (مثل ChatGPT، CapCut، Canva، VPN)…', ru: 'Поиск (напр. ChatGPT, CapCut, Canva, VPN)…', tr: 'Ara (ör. ChatGPT, CapCut, Canva, VPN)…' })}
                 value={query}
                 onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
               />
@@ -343,7 +340,7 @@ export function DigitalAccountsPage() {
 
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}>
               <input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly((e.target as HTMLInputElement).checked)} />
-              <span>{isFa ? 'فقط موجود' : 'In stock only'}</span>
+              <span>{L(lang, { fa: 'فقط موجود', en: 'In stock only', ar: 'المتوفر فقط', ru: 'Только в наличии', tr: 'Yalnızca stoktakiler' })}</span>
             </label>
 
             <button type="button" class="btn btn-soft btn-sm" onClick={() => loadCatalog(true)}>
@@ -354,14 +351,12 @@ export function DigitalAccountsPage() {
 
           {!loading && catalog && !catalog.configured ? (
             <div class="card empty-box">
-              {isFa
-                ? 'درگاه حساب‌های دیجیتال (ProdSeller) هنوز تنظیم نشده است. مدیر می‌تواند از پنل مدیریت کلید API را وارد کند.'
-                : 'Digital Accounts gateway (ProdSeller) is not configured yet. Set the API key in Admin -> Settings.'}
+              {L(lang, { fa: 'درگاه حساب‌های دیجیتال (ProdSeller) هنوز تنظیم نشده است. مدیر می‌تواند از پنل مدیریت کلید API را وارد کند.', en: 'Digital Accounts gateway (ProdSeller) is not configured yet. Set the API key in Admin -> Settings.', ar: 'لم يتم إعداد بوابة الحسابات الرقمية (ProdSeller) بعد. أدخل مفتاح API من الإدارة ← الإعدادات.', ru: 'Шлюз цифровых аккаунтов (ProdSeller) ещё не настроен. Укажите API-ключ в разделе Админ -> Настройки.', tr: 'Dijital hesap ağ geçidi (ProdSeller) henüz yapılandırılmadı. API anahtarını Yönetim -> Ayarlar bölümünden girin.' })}
             </div>
           ) : loading ? (
-            <div class="card empty-box">{isFa ? 'در حال بارگذاری محصولات…' : 'Loading digital accounts…'}</div>
+            <div class="card empty-box">{L(lang, { fa: 'در حال بارگذاری محصولات…', en: 'Loading digital accounts…', ar: 'جارٍ تحميل الحسابات الرقمية…', ru: 'Загрузка цифровых аккаунтов…', tr: 'Dijital hesaplar yükleniyor…' })}</div>
           ) : !catalog || catalog.items.length === 0 ? (
-            <div class="card empty-box">{isFa ? 'محصولی با این فیلتر یافت نشد.' : 'No products matched your filter.'}</div>
+            <div class="card empty-box">{L(lang, { fa: 'محصولی با این فیلتر یافت نشد.', en: 'No products matched your filter.', ar: 'لا توجد منتجات مطابقة للتصفية.', ru: 'Нет товаров по вашему фильтру.', tr: 'Filtreyle eşleşen ürün bulunamadı.' })}</div>
           ) : (
             <div class="digital-grid">
               {catalog.items.map((p) => (
@@ -372,14 +367,14 @@ export function DigitalAccountsPage() {
                       <div style={{ fontWeight: 900, fontSize: '14.5px', lineHeight: 1.4 }}>{p.name}</div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '6px' }}>
                         {!p.inStock ? (
-                          <span class="badge badge-danger">{isFa ? 'ناموجود' : 'Out of Stock'}</span>
+                          <span class="badge badge-danger">{L(lang, { fa: 'ناموجود', en: 'Out of Stock', ar: 'غير متوفر', ru: 'Нет в наличии', tr: 'Stokta yok' })}</span>
                         ) : p.requiresEmailActivation ? (
-                          <span class="badge badge-sky">{isFa ? 'فعال‌سازی روی ایمیل' : 'Email Activation'}</span>
+                          <span class="badge badge-sky">{L(lang, { fa: 'فعال‌سازی روی ایمیل', en: 'Email Activation', ar: 'التفعيل عبر البريد الإلكتروني', ru: 'Активация по email', tr: 'E-posta ile etkinleştirme' })}</span>
                         ) : (
-                          <span class="badge badge-live">{isFa ? 'تحویل آنی' : 'Instant Key'}</span>
+                          <span class="badge badge-live">{L(lang, { fa: 'تحویل آنی', en: 'Instant Key', ar: 'مفتاح فوري', ru: 'Мгновенный ключ', tr: 'Anında anahtar' })}</span>
                         )}
                         {p.sold > 0 && (
-                          <span class="badge badge-muted">{p.sold.toLocaleString()}+ {isFa ? 'فروش' : 'sold'}</span>
+                          <span class="badge badge-muted">{p.sold.toLocaleString()}+ {L(lang, { fa: 'فروش', en: 'sold', ar: 'مبيعات', ru: 'продано', tr: 'satıldı' })}</span>
                         )}
                       </div>
                     </div>
@@ -426,7 +421,7 @@ export function DigitalAccountsPage() {
                       disabled={!p.inStock}
                       onClick={() => openProduct(p)}
                     >
-                      {p.inStock ? (isFa ? 'مشاهده و خرید' : 'View & Buy') : isFa ? 'ناموجود' : 'Sold Out'}
+                      {p.inStock ? L(lang, { fa: 'مشاهده و خرید', en: 'View & Buy', ar: 'عرض وشراء', ru: 'Подробнее и купить', tr: 'İncele ve satın al' }) : L(lang, { fa: 'ناموجود', en: 'Sold Out', ar: 'نفدت الكمية', ru: 'Распродано', tr: 'Tükendi' })}
                     </button>
                   </div>
                 </div>
@@ -468,14 +463,14 @@ export function DigitalAccountsPage() {
                       onClick={() => checkOrder(o.providerOrderId)}
                     >
                       <RefreshIcon size={13} />
-                      <span>{isFa ? 'بررسی تحویل' : 'Check Delivery'}</span>
+                      <span>{L(lang, { fa: 'بررسی تحویل', en: 'Check Delivery', ar: 'التحقق من التسليم', ru: 'Проверить выдачу', tr: 'Teslimatı kontrol et' })}</span>
                     </button>
                   )}
                 </div>
 
                 {o.activationEmails.length > 0 && (
                   <div style={{ fontSize: '12px', color: 'var(--ink-2)', marginTop: '10px' }} dir="ltr">
-                    Activation email: <strong>{o.activationEmails.join(', ')}</strong>
+                    {L(lang, { fa: 'ایمیل فعال‌سازی', en: 'Activation email', ar: 'بريد التفعيل', ru: 'Email для активации', tr: 'Aktivasyon e-postası' })}: <strong>{o.activationEmails.join(', ')}</strong>
                   </div>
                 )}
 
@@ -484,9 +479,9 @@ export function DigitalAccountsPage() {
                     {o.deliveredKeys.map((k, idx) => (
                       <div key={idx} class="key-vault" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                         <span dir="ltr">{k}</span>
-                        <button type="button" class="btn btn-soft btn-sm" aria-label="Copy credential" onClick={() => copyKey(k)}>
+                        <button type="button" class="btn btn-soft btn-sm" aria-label={L(lang, { fa: 'کپی اطلاعات', en: 'Copy credential', ar: 'نسخ بيانات الدخول', ru: 'Копировать данные', tr: 'Bilgiyi kopyala' })} onClick={() => copyKey(k)}>
                           <CopyIcon size={13} />
-                          <span>{isFa ? 'کپی' : 'Copy'}</span>
+                          <span>{L(lang, { fa: 'کپی', en: 'Copy', ar: 'نسخ', ru: 'Копировать', tr: 'Kopyala' })}</span>
                         </button>
                       </div>
                     ))}

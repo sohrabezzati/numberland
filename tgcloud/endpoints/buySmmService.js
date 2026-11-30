@@ -9,6 +9,7 @@ import {
   debitPointsAtomic,
   creditPoints,
   saveSmmOrder,
+  withUserLock,
 } from '../lib/store.js';
 import {
   calculateSmmOrderPricing,
@@ -16,7 +17,7 @@ import {
   getSmmServiceById,
 } from '../lib/prosmm.js';
 
-export default async function (input, ctx) {
+async function handlePurchase(input, ctx) {
   const user = ctx.initData?.user;
   if (!user?.id) {
     throw new EndpointError('Unauthorized', { code: 'UNAUTHORIZED' });
@@ -113,22 +114,32 @@ export default async function (input, ctx) {
     }
   };
 
+  let res;
   try {
-    const client = createProSmmClient(apiKey);
-    const res = await client.addOrder({
+    res = await createProSmmClient(apiKey).addOrder({
       service: svc.serviceId,
       link,
       quantity,
     });
+  } catch (err) {
+    console.warn('SMM addOrder network error', { userId: user.id, serviceId: svc.serviceId, error: err && err.message });
+    await refundOnFailure('network_error');
+    throw new EndpointError('Network error placing SMM order. Refunded automatically.', {
+      code: 'NETWORK_ERROR',
+    });
+  }
 
-    if (!res.ok || !res.orderId) {
-      await refundOnFailure('provider_error');
-      throw new EndpointError(res.error || 'Could not place SMM order. Refunded automatically.', {
-        code: 'GATEWAY_ERROR',
-      });
-    }
+  if (!res.ok || !res.orderId) {
+    await refundOnFailure('provider_error');
+    throw new EndpointError(res.error || 'Could not place SMM order. Refunded automatically.', {
+      code: 'GATEWAY_ERROR',
+    });
+  }
 
-    await saveSmmOrder({
+  // The provider accepted the order: from here on never refund.
+  {
+    try {
+      await saveSmmOrder({
       providerOrderId: res.orderId,
       serviceId: svc.serviceId,
       serviceNameEn: svc.nameEn,
@@ -146,7 +157,15 @@ export default async function (input, ctx) {
       pointsSpent: paymentMethod === 'points' ? requiredPoints : 0,
       refillAllowed: Boolean(svc.refill),
       cancelAllowed: Boolean(svc.cancel),
-    });
+      });
+    } catch (err) {
+      console.error('CRITICAL: SMM order placed but not saved', {
+        userId: user.id,
+        providerOrderId: res.orderId,
+        retailCents: pricing.retailCents,
+        error: err && err.message,
+      });
+    }
 
     return {
       providerOrderId: res.orderId,
@@ -166,12 +185,20 @@ export default async function (input, ctx) {
       balanceCents: updatedWallet ? Number(updatedWallet.balanceCents || 0) : 0,
       pointsBalance: updatedWallet ? Number(updatedWallet.pointsBalance || 0) : 0,
     };
-  } catch (err) {
-    if (err instanceof EndpointError) throw err;
-    await refundOnFailure('network_error');
-    throw new EndpointError('Network error placing SMM order. Refunded automatically.', {
-      code: 'NETWORK_ERROR',
-    });
   }
 }
 
+
+// One purchase at a time per user: a double-tap / retried request cannot place two orders.
+export default async function (input, ctx) {
+  const uid = ctx.initData?.user?.id;
+  if (!uid) throw new EndpointError('Unauthorized', { code: 'UNAUTHORIZED' });
+  return await withUserLock(
+    uid,
+    'purchase',
+    () => handlePurchase(input, ctx),
+    () => {
+      throw new EndpointError('Another purchase is already in progress. Please wait a moment.', { code: 'BUSY' });
+    }
+  );
+}

@@ -3,6 +3,7 @@ import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/landing.css';
 import './styles/panels.css';
+import './styles/miniapp.css';
 import { App } from './App';
 
 render(<App />, document.getElementById('app')!);

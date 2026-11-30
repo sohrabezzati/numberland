@@ -4,12 +4,10 @@ import {
   getProSmmApiKey,
   getSmmOrderByProviderId,
   updateSmmOrderStatus,
-  markSmmOrderRefunded,
-  creditWallet,
-  creditPoints,
   getWallet,
 } from '../lib/store.js';
 import { createProSmmClient } from '../lib/prosmm.js';
+import { refundSmmIfEligible } from '../lib/order_refunds.js';
 
 export default async function (input, ctx) {
   const user = ctx.initData?.user;
@@ -23,7 +21,7 @@ export default async function (input, ctx) {
   }
 
   const providerOrderId = String(input?.providerOrderId || '').trim();
-  if (!providerOrderId) {
+  if (!providerOrderId || providerOrderId.length > 64) {
     throw new EndpointError('providerOrderId is required.', { code: 'BAD_INPUT' });
   }
 
@@ -37,7 +35,13 @@ export default async function (input, ctx) {
     throw new EndpointError('ProSMM gateway is not configured yet.', { code: 'NO_GATEWAY' });
   }
 
-  const res = await createProSmmClient(apiKey).getOrderStatus(providerOrderId);
+  let res;
+  try {
+    res = await createProSmmClient(apiKey).getOrderStatus(providerOrderId);
+  } catch (err) {
+    console.warn('SMM status network error', { providerOrderId, error: err && err.message });
+    throw new EndpointError('Could not reach the SMM provider. Please try again.', { code: 'NETWORK_ERROR' });
+  }
   if (!res.ok) {
     throw new EndpointError(res.error || 'Could not check order status.', { code: 'GATEWAY_ERROR' });
   }
@@ -48,32 +52,8 @@ export default async function (input, ctx) {
     remains: res.remains,
   });
 
-  let refundedCents = 0;
-  let refundedPoints = 0;
-  if (/^cancel/i.test(res.status)) {
-    const didMark = await markSmmOrderRefunded(providerOrderId);
-    if (didMark) {
-      if (orderRow.paymentMethod === 'points' && orderRow.pointsSpent > 0) {
-        await creditPoints({
-          userId: orderRow.userId,
-          amountPoints: orderRow.pointsSpent,
-          type: 'refund',
-          referenceId: `smm:${providerOrderId}`,
-          note: `Cancelled SMM #${providerOrderId}`,
-        });
-        refundedPoints = orderRow.pointsSpent;
-      } else if (orderRow.retailCents > 0) {
-        await creditWallet({
-          userId: orderRow.userId,
-          amountCents: orderRow.retailCents,
-          type: 'refund',
-          referenceId: `smm:${providerOrderId}`,
-          note: `Cancelled SMM #${providerOrderId}`,
-        });
-        refundedCents = orderRow.retailCents;
-      }
-    }
-  }
+  // Cancelled -> full refund; Partial -> refund of the undelivered part (idempotent).
+  const { refundedCents, refundedPoints } = await refundSmmIfEligible(orderRow, res.status, res.remains);
 
   const wallet = await getWallet(user.id);
   return {
@@ -87,4 +67,3 @@ export default async function (input, ctx) {
     pointsBalance: Number(wallet?.pointsBalance || 0),
   };
 }
-

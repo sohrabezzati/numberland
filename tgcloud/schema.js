@@ -1,4 +1,4 @@
-import { table, integer, text, boolean, index, check, sql } from 'sdk/db';
+import { table, integer, text, real, boolean, index, check, sql } from 'sdk/db';
 
 /**
  * Key-value bot settings (e.g. provider_api_key, owner_id, markup_percent, pay_info, stars_rate, referral/points settings).
@@ -113,6 +113,8 @@ export const depositRequests = table(
     targetService: text('target_service'),
     targetCountry: text('target_country'),
     autoVerified: boolean('auto_verified').default(false),
+    // Amount quoted to an external gateway in its own currency (e.g. AFN for HesabPay), frozen at creation.
+    quoteAmount: real('quote_amount'),
     expiresAt: integer('expires_at', { mode: 'timestamp' }),
     status: text('status').notNull().default('pending'), // 'pending' | 'review' | 'approved' | 'rejected' | 'expired'
     createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
@@ -120,6 +122,28 @@ export const depositRequests = table(
   (t) => ({
     statusIdx: index('idx_deposit_requests_status').on(t.status, t.createdAt),
     txIdx: index('idx_deposit_requests_tx').on(t.txId),
+  })
+);
+
+/**
+ * Idempotency ledger for external payments. The primary key `<provider>:<external id>`
+ * (Stars charge id, BEP20 tx hash, Binance Pay order id, HesabPay transaction id) guarantees
+ * that one external payment can credit a wallet at most once, even under concurrent requests.
+ */
+export const paymentReceipts = table(
+  'payment_receipts',
+  {
+    receiptKey: text('receipt_key').primaryKey(),
+    provider: text('provider').notNull(),
+    externalId: text('external_id').notNull(),
+    userId: integer('user_id').notNull(),
+    depositId: integer('deposit_id'),
+    amountCents: integer('amount_cents').notNull().default(0),
+    status: text('status').notNull().default('claimed'), // 'claimed' | 'credited'
+    createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    userIdx: index('idx_payment_receipts_user').on(t.userId, t.createdAt),
   })
 );
 
