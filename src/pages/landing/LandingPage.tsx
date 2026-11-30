@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { SERVICE_REGISTRY } from '../../data/servicesRegistry';
 import { tr, L } from '../../i18n';
@@ -8,7 +8,7 @@ import {
   SunIcon,
   MoonIcon,
   ServiceCategoryIcon,
-  ChevronDownIcon,
+  PlatformIcon,
   ArrowUpRightIcon,
   CheckIcon,
   LockIcon,
@@ -144,42 +144,143 @@ export function LandingPage() {
   ];
 
   const ctaTarget = user ? '/panel' : '/login';
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Scroll-reveal: sections fade up once as they enter the viewport. Content stays visible without JS/IO.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const items = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'));
+    root.classList.add('reveal-ready');
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-in');
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+    );
+    items.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  // Headline: second clause gets the accent treatment ("Your digital world, / all in YekTap.").
+  const h1 = tr(lang, 'hero_h1');
+  const cut = h1.search(/[,،]/);
+  const h1Lead = cut > 0 ? h1.slice(0, cut + 1) : h1;
+  const h1Accent = cut > 0 ? h1.slice(cut + 1).trim() : '';
+  // Display weights leave a visible gap before trailing punctuation; pull it in optically.
+  const withPunct = (text: string) => {
+    const m = /^(.*?)([.,،。!?]+)$/.exec(text);
+    return m ? (
+      <>
+        {m[1]}
+        <span class="lp-punct">{m[2]}</span>
+      </>
+    ) : (
+      text
+    );
+  };
+
+  const numbersSvc = SERVICE_REGISTRY.find((s) => s.id === 'numbers');
+  const socialSvc = SERVICE_REGISTRY.find((s) => s.id === 'social');
+
+  const platforms: Array<{ id: string; name: string }> = [
+    { id: 'telegram', name: 'Telegram' },
+    { id: 'instagram', name: 'Instagram' },
+    { id: 'whatsapp', name: 'WhatsApp' },
+    { id: 'tiktok', name: 'TikTok' },
+    { id: 'youtube', name: 'YouTube' },
+    { id: 'google', name: 'Google' },
+    { id: 'chatgpt', name: 'ChatGPT' },
+    { id: 'twitter', name: 'X' },
+    { id: 'discord', name: 'Discord' },
+    { id: 'facebook', name: 'Facebook' },
+    { id: 'spotify', name: 'Spotify' },
+    { id: 'canva', name: 'Canva' },
+  ];
+
+  const sectionLabel = (n: string, text: string) => (
+    <div class="lp-label">
+      <span class="lp-label-num" dir="ltr">{n}</span>
+      <span class="lp-label-rule" aria-hidden="true" />
+      <span>{text}</span>
+    </div>
+  );
+
+  const detail = (
+    <div class="lp-detail-inner">
+      <div class="lp-detail-head">
+        <span class={`svc-icon-box accent-${selectedSvc.accent}`}>
+          <ServiceCategoryIcon id={selectedSvc.id} size={20} />
+        </span>
+        <span class={`badge ${selectedSvc.soon ? 'badge-soon' : 'badge-live'}`}>
+          {selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'live_now')}
+        </span>
+      </div>
+      <h3 class="lp-detail-title">{selectedSvc.title(lang)}</h3>
+      <p class="lp-detail-desc">{selectedSvc.soon ? selectedSvc.soonNote?.(lang) : selectedSvc.shortDesc(lang)}</p>
+      <ul class="lp-detail-list" role="list">
+        {selectedSvc.previewItems(lang).map((item) => (
+          <li key={item}>
+            <CheckIcon size={13} />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        class="lp-btn lp-btn-primary lp-btn-block"
+        disabled={selectedSvc.soon}
+        onClick={() => navigate(user ? selectedSvc.route : '/register')}
+      >
+        <span>{selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'view_service')}</span>
+        {!selectedSvc.soon && <ArrowUpRightIcon size={15} />}
+      </button>
+    </div>
+  );
 
   return (
-    <div class="landing-page">
+    <div class="landing-page" ref={rootRef}>
       <a class="landing-skip" href="#main">
         {L(lang, { fa: 'رفتن به محتوا', en: 'Skip to content', ar: 'انتقل إلى المحتوى', ru: 'К содержимому', tr: 'İçeriğe geç' })}
       </a>
-      <header class="landing-header">
-        <div class="landing-header-inner">
+
+      <div class="lp-backdrop" aria-hidden="true">
+        <span class="lp-backdrop-grid" />
+        <span class="lp-backdrop-glow" />
+      </div>
+
+      <header class="lp-header">
+        <div class="lp-header-bar">
           <a
             href="/"
-            class="landing-brand"
+            class="lp-brand"
             onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <span class="brand-mark">
-              <BoltIcon size={20} />
+            <span class="lp-brand-mark">
+              <BoltIcon size={17} />
             </span>
-            <span class="landing-brand-text">
-              <span class="brand-title">{tr(lang, 'brand')}</span>
-              <span class="brand-sub">{tr(lang, 'brand_sub')}</span>
-            </span>
+            <span class="lp-brand-name">{tr(lang, 'brand')}</span>
           </a>
 
-          <nav class="landing-nav" aria-label={L(lang, { fa: 'بخش‌های صفحه', en: 'Page sections', ar: 'أقسام الصفحة', ru: 'Разделы страницы', tr: 'Sayfa bölümleri' })}>
+          <nav class="lp-nav" aria-label={L(lang, { fa: 'بخش‌های صفحه', en: 'Page sections', ar: 'أقسام الصفحة', ru: 'Разделы страницы', tr: 'Sayfa bölümleri' })}>
             <a href="#services">{tr(lang, 'services_nav')}</a>
             <a href="#how">{tr(lang, 'how_nav')}</a>
             <a href="#faq">{tr(lang, 'faq_nav')}</a>
           </nav>
 
-          <div class="landing-header-actions">
+          <div class="lp-header-actions">
             <LangSwitcher />
             <button
               type="button"
-              class="icon-btn landing-icon-btn"
+              class="lp-icon-btn"
               aria-label={theme === 'dark' ? L(lang, { fa: 'حالت روشن', en: 'Light mode', ar: 'الوضع الفاتح', ru: 'Светлая тема', tr: 'Açık tema' }) : L(lang, { fa: 'حالت تیره', en: 'Dark mode', ar: 'الوضع الداكن', ru: 'Тёмная тема', tr: 'Koyu tema' })}
               onClick={toggleTheme}
             >
@@ -187,144 +288,213 @@ export function LandingPage() {
             </button>
             <button
               type="button"
-              class="landing-cta-dark landing-header-cta"
+              class="lp-btn lp-btn-primary lp-header-cta"
               aria-label={user ? tr(lang, 'open_panel') : tr(lang, 'sign_in')}
               onClick={() => navigate(ctaTarget)}
             >
               <span aria-hidden="true">{user ? tr(lang, 'open_panel') : tr(lang, 'sign_in')}</span>
-              <ArrowUpRightIcon size={15} />
+              <ArrowUpRightIcon size={14} />
             </button>
           </div>
         </div>
       </header>
 
       <main id="main">
-        <section class="landing-hero" aria-labelledby="landing-hero-title">
-          <div class="eyebrow-pill">
-            <BoltIcon size={13} />
-            <span>{tr(lang, 'hero_eyebrow')}</span>
+        {/* ---------- Hero ---------- */}
+        <section class="lp-hero" aria-labelledby="landing-hero-title">
+          <div class="lp-hero-copy">
+            <div class="lp-eyebrow">
+              <span class="lp-eyebrow-dot" aria-hidden="true" />
+              <span>{tr(lang, 'hero_eyebrow')}</span>
+            </div>
+
+            <h1 id="landing-hero-title" class="lp-hero-title">
+              <span>{withPunct(h1Lead)}</span>
+              {h1Accent && <span class="lp-hero-accent">{withPunct(h1Accent)}</span>}
+            </h1>
+
+            <p class="lp-hero-lead">{tr(lang, 'hero_p')}</p>
+
+            <div class="lp-hero-actions">
+              <button type="button" class="lp-btn lp-btn-primary lp-btn-lg" onClick={() => navigate(ctaTarget)}>
+                <span>{tr(lang, 'hero_cta_primary')}</span>
+                <ArrowUpRightIcon size={16} />
+              </button>
+              <button type="button" class="lp-btn lp-btn-ghost lp-btn-lg" onClick={() => navigate(user ? '/panel/orders' : '/register')}>
+                {user
+                  ? L(lang, { fa: 'رفتن به سفارش‌ها', en: 'Go to orders', ar: 'الذهاب إلى الطلبات', ru: 'Перейти к заказам', tr: 'Siparişlere git' })
+                  : tr(lang, 'hero_cta_secondary')}
+              </button>
+            </div>
+
+            <ul class="lp-trust" role="list">
+              {trust.map((t) => (
+                <li key={t.txt}>
+                  <span class="lp-trust-icon" aria-hidden="true">{t.icon}</span>
+                  <span>{t.txt}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <h1 id="landing-hero-title">{tr(lang, 'hero_h1')}</h1>
-          <p class="landing-hero-lead">{tr(lang, 'hero_p')}</p>
+          {/* Product vignette: real-looking moments from the panel, not a stock illustration. */}
+          <div class="lp-stage" aria-hidden="true">
+            <span class="lp-ripple" />
+            <span class="lp-ripple lp-ripple-2" />
+            <span class="lp-ripple lp-ripple-3" />
 
-          <div class="landing-hero-actions">
-            <button type="button" class="landing-cta-dark landing-cta-lg" onClick={() => navigate(ctaTarget)}>
-              <span>{tr(lang, 'hero_cta_primary')}</span>
-              <ArrowUpRightIcon size={16} />
-            </button>
-            <button type="button" class="landing-cta-soft landing-cta-lg" onClick={() => navigate(user ? '/panel/orders' : '/register')}>
-              {user
-                ? L(lang, { fa: 'رفتن به سفارش‌ها', en: 'Go to orders', ar: 'الذهاب إلى الطلبات', ru: 'Перейти к заказам', tr: 'Siparişlere git' })
-                : tr(lang, 'hero_cta_secondary')}
-            </button>
+            <div class="lp-card lp-card-wallet">
+              <div class="lp-card-row">
+                <span class="lp-card-kicker">{L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance', ar: 'رصيد المحفظة', ru: 'Баланс кошелька', tr: 'Cüzdan bakiyesi' })}</span>
+                <WalletIcon size={15} />
+              </div>
+              <div class="lp-card-amount" dir="ltr">
+                $128<span>.40</span>
+              </div>
+              <div class="lp-card-tx">
+                <span class="lp-card-tx-dot" />
+                <span>HesabPay</span>
+                <span class="lp-card-tx-amt" dir="ltr">+$25.00</span>
+              </div>
+            </div>
+
+            <div class="lp-card lp-card-sms">
+              <div class="lp-card-row">
+                <span class="lp-card-app">
+                  <span class="lp-card-app-icon"><PlatformIcon id="telegram" size={14} /></span>
+                  <span>
+                    <strong>Telegram</strong>
+                    <small>{numbersSvc?.title(lang)}</small>
+                  </span>
+                </span>
+                <span class="lp-live">
+                  <span class="lp-live-dot" />
+                  <span dir="ltr">0:07</span>
+                </span>
+              </div>
+              <div class="lp-card-number" dir="ltr">+1 (415) ••• 0187</div>
+              <div class="lp-code" dir="ltr">
+                {'48291'.split('').map((d, i) => (
+                  <span key={i} style={{ animationDelay: `${0.5 + i * 0.09}s` }}>{d}</span>
+                ))}
+              </div>
+              <div class="lp-card-foot">
+                <CheckIcon size={13} />
+                <span>{L(lang, { fa: 'کد دریافت شد', en: 'Code received', ar: 'تم استلام الرمز', ru: 'Код получен', tr: 'Kod alındı' })}</span>
+              </div>
+            </div>
+
+            <div class="lp-card lp-card-order">
+              <div class="lp-card-row">
+                <span class="lp-card-app">
+                  <span class="lp-card-app-icon lp-ig"><PlatformIcon id="instagram" size={14} /></span>
+                  <span>
+                    <strong>Instagram</strong>
+                    <small>{socialSvc?.title(lang)}</small>
+                  </span>
+                </span>
+                <span class="lp-card-pct" dir="ltr">80%</span>
+              </div>
+              <div class="lp-progress"><span /></div>
+              <div class="lp-card-meta">
+                <span dir="ltr">2,400 / 3,000</span>
+                <span>{L(lang, { fa: 'در حال انجام', en: 'In progress', ar: 'قيد التنفيذ', ru: 'Выполняется', tr: 'İşleniyor' })}</span>
+              </div>
+            </div>
           </div>
+        </section>
 
-          <ul class="landing-trust" role="list">
-            {trust.map((t) => (
-              <li key={t.txt}>
-                <span class="landing-trust-icon" aria-hidden="true">{t.icon}</span>
-                <span>{t.txt}</span>
-              </li>
+        {/* ---------- Platform ticker ---------- */}
+        <section class="lp-ticker" aria-label={L(lang, { fa: 'برای اپ‌هایی که هر روز استفاده می‌کنی', en: 'For the apps you use every day', ar: 'للتطبيقات التي تستخدمها يومياً', ru: 'Для приложений, которыми вы пользуетесь каждый день', tr: 'Her gün kullandığın uygulamalar için' })}>
+          <p class="lp-ticker-label">
+            {L(lang, { fa: 'برای اپ‌هایی که هر روز استفاده می‌کنی', en: 'For the apps you use every day', ar: 'للتطبيقات التي تستخدمها يومياً', ru: 'Для приложений, которыми вы пользуетесь каждый день', tr: 'Her gün kullandığın uygulamalar için' })}
+          </p>
+          <div class="lp-ticker-track" dir="ltr">
+            {[0, 1].map((copy) => (
+              <ul key={copy} class="lp-ticker-row" role="list" aria-hidden={copy === 1}>
+                {platforms.map((p) => (
+                  <li key={p.id}>{p.name}</li>
+                ))}
+              </ul>
             ))}
-          </ul>
+          </div>
+        </section>
 
-          <dl class="landing-metrics">
+        {/* ---------- Metrics ---------- */}
+        <section class="lp-wrap" data-reveal>
+          <dl class="lp-metrics">
             {metrics.map((m) => (
-              <div key={m.val} class="landing-metric-card">
-                <dt class="landing-metric-lbl">{m.lbl}</dt>
-                <dd class="landing-metric-val" dir="ltr">{m.val}</dd>
+              <div key={m.val} class="lp-metric">
+                <dt>{m.lbl}</dt>
+                <dd dir="ltr">{m.val}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section id="services" class="landing-section" aria-labelledby="landing-services-title">
-          <div class="landing-section-head">
-            <div class="eyebrow-pill landing-eyebrow-tight">{tr(lang, 'showcase_eyebrow')}</div>
-            <h2 id="landing-services-title">{tr(lang, 'showcase_h2')}</h2>
+        {/* ---------- Services index ---------- */}
+        <section id="services" class="lp-section lp-wrap" aria-labelledby="landing-services-title">
+          <div class="lp-section-head" data-reveal>
+            {sectionLabel('01', tr(lang, 'showcase_eyebrow'))}
+            <h2 id="landing-services-title">{withPunct(tr(lang, 'showcase_h2'))}</h2>
             <p>{tr(lang, 'showcase_sub')}</p>
           </div>
 
-          <div class="landing-cat-grid">
-            {SERVICE_REGISTRY.map((svc, i) => (
-              <button
-                key={svc.id}
-                type="button"
-                class={`landing-cat-card ${i < 2 ? 'is-featured' : ''} ${selectedId === svc.id ? 'selected' : ''} ${svc.soon ? 'is-soon' : ''}`}
-                aria-pressed={selectedId === svc.id}
-                aria-controls="landing-preview"
-                onClick={() => setSelectedId(svc.id)}
-              >
-                <span class="landing-cat-top">
-                  <span class={`svc-icon-box accent-${svc.accent}`}>
-                    <ServiceCategoryIcon id={svc.id} size={22} />
-                  </span>
-                  <span class={`badge ${svc.soon ? 'badge-soon' : 'badge-live'}`}>
-                    {svc.soon ? tr(lang, 'soon') : tr(lang, 'live_now')}
-                  </span>
-                </span>
-                <span class="landing-cat-body">
-                  <span class="landing-cat-title">{svc.title(lang)}</span>
-                  <span class="landing-cat-desc">{svc.shortDesc(lang)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div id="landing-preview" class="landing-preview-drawer" aria-live="polite">
-            <div class="landing-preview-main">
-              <div class="landing-preview-head">
-                <span class={`svc-icon-box accent-${selectedSvc.accent}`}>
-                  <ServiceCategoryIcon id={selectedSvc.id} size={20} />
-                </span>
-                <strong class="landing-preview-title">{selectedSvc.title(lang)}</strong>
-                <span class={`badge ${selectedSvc.soon ? 'badge-soon' : 'badge-live'}`}>
-                  {selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'live_now')}
-                </span>
-              </div>
-              <p class="landing-preview-desc">
-                {selectedSvc.soon ? selectedSvc.soonNote?.(lang) : selectedSvc.shortDesc(lang)}
-              </p>
-              <ul class="landing-preview-chips" role="list">
-                {selectedSvc.previewItems(lang).map((item) => (
-                  <li key={item} class="landing-chip">
-                    <CheckIcon size={12} />
-                    <span>{item}</span>
+          <div class="lp-services" data-reveal>
+            <ul class="lp-index" role="list">
+              {SERVICE_REGISTRY.map((svc, i) => {
+                const active = selectedId === svc.id;
+                return (
+                  <li key={svc.id} class={`lp-index-item ${active ? 'is-active' : ''} ${svc.soon ? 'is-soon' : ''}`}>
+                    <button
+                      type="button"
+                      class="lp-index-btn"
+                      aria-pressed={active}
+                      aria-controls="landing-preview"
+                      onClick={() => setSelectedId(svc.id)}
+                    >
+                      <span class="lp-index-num" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
+                      <span class="lp-index-body">
+                        <span class="lp-index-title">{svc.title(lang)}</span>
+                        <span class="lp-index-meta">{svc.metaTag(lang)}</span>
+                      </span>
+                      {svc.soon ? (
+                        <span class="badge badge-soon">{tr(lang, 'soon')}</span>
+                      ) : (
+                        <span class="lp-index-arrow" aria-hidden="true"><ArrowUpRightIcon size={16} /></span>
+                      )}
+                    </button>
+                    {active && <div class="lp-detail lp-detail-inline">{detail}</div>}
                   </li>
-                ))}
-              </ul>
-            </div>
+                );
+              })}
+            </ul>
 
-            <button
-              type="button"
-              class="landing-cta-dark landing-cta-lg"
-              disabled={selectedSvc.soon}
-              onClick={() => navigate(user ? selectedSvc.route : '/register')}
-            >
-              <span>{selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'view_service')}</span>
-              {!selectedSvc.soon && <ArrowUpRightIcon size={15} />}
-            </button>
+            <aside id="landing-preview" class="lp-detail lp-detail-side" aria-live="polite">
+              <span class={`lp-detail-wash accent-${selectedSvc.accent}`} aria-hidden="true" />
+              {detail}
+            </aside>
           </div>
         </section>
 
-        <section id="how" class="landing-section" aria-labelledby="landing-how-title">
-          <div class="landing-section-head">
-            <h2 id="landing-how-title">{tr(lang, 'how_nav')}</h2>
-            <p>
-              {L(lang, {
+        {/* ---------- How it works ---------- */}
+        <section id="how" class="lp-section lp-wrap" aria-labelledby="landing-how-title">
+          <div class="lp-section-head" data-reveal>
+            {sectionLabel('02', tr(lang, 'how_nav'))}
+            <h2 id="landing-how-title">
+              {withPunct(L(lang, {
                 fa: 'سه قدم ساده از ثبت‌نام تا تحویل فوری.',
                 en: 'Three simple steps from sign-up to instant delivery.',
                 ar: 'ثلاث خطوات بسيطة من التسجيل حتى التسليم الفوري.',
                 ru: 'Три простых шага от регистрации до мгновенной выдачи.',
                 tr: 'Kayıttan anında teslimata üç basit adım.',
-              })}
-            </p>
+              }))}
+            </h2>
           </div>
-          <ol class="steps-grid" role="list">
+          <ol class="lp-steps" role="list" data-reveal>
             {steps.map((st, i) => (
-              <li key={st.title} class="landing-step">
-                <span class="landing-step-num" aria-hidden="true">{i + 1}</span>
+              <li key={st.title} class="lp-step">
+                <span class="lp-step-num" dir="ltr" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                 <h3>{st.title}</h3>
                 <p>{st.desc}</p>
               </li>
@@ -332,32 +502,42 @@ export function LandingPage() {
           </ol>
         </section>
 
-        <section id="faq" class="landing-section" aria-labelledby="landing-faq-title">
-          <div class="landing-section-head">
-            <h2 id="landing-faq-title">{tr(lang, 'faq_nav')}</h2>
+        {/* ---------- FAQ ---------- */}
+        <section id="faq" class="lp-section lp-wrap lp-faq" aria-labelledby="landing-faq-title">
+          <div class="lp-faq-side" data-reveal>
+            {sectionLabel('03', tr(lang, 'faq_nav'))}
+            <h2 id="landing-faq-title">
+              {withPunct(L(lang, { fa: 'پاسخ پرسش‌های رایج', en: 'Answers, before you ask.', ar: 'إجابات قبل أن تسأل.', ru: 'Ответы на частые вопросы', tr: 'Sormadan önce yanıtlar.' }))}
+            </h2>
+            <p>
+              {L(lang, { fa: 'هنوز سؤالی داری؟', en: 'Still have a question?', ar: 'لا يزال لديك سؤال؟', ru: 'Остались вопросы?', tr: 'Hâlâ bir sorun mu var?' })}
+            </p>
+            <a class="lp-text-link" href="https://t.me/YekTapbot" target="_blank" rel="noopener noreferrer">
+              <span>{L(lang, { fa: 'ربات یک‌تپ را باز کن', en: 'Open the YekTap bot', ar: 'افتح بوت YekTap', ru: 'Открыть бота YekTap', tr: 'YekTap botunu aç' })}</span>
+              <ArrowUpRightIcon size={14} />
+            </a>
           </div>
-          <div class="faq-list">
+
+          <div class="lp-faq-list" data-reveal>
             {faqs.map((item, idx) => {
               const open = openFaq === idx;
               return (
-                <div key={idx} class={`faq-item ${open ? 'is-open' : ''}`}>
-                  <h3 class="faq-h">
+                <div key={idx} class={`lp-faq-item ${open ? 'is-open' : ''}`}>
+                  <h3 class="lp-faq-h">
                     <button
                       type="button"
-                      class="faq-q"
+                      class="lp-faq-q"
                       id={`faq-q-${idx}`}
                       aria-expanded={open}
                       aria-controls={`faq-a-${idx}`}
                       onClick={() => setOpenFaq(open ? null : idx)}
                     >
                       <span>{item.q}</span>
-                      <span class="faq-chevron" aria-hidden="true">
-                        <ChevronDownIcon size={16} />
-                      </span>
+                      <span class="lp-faq-toggle" aria-hidden="true" />
                     </button>
                   </h3>
                   {open && (
-                    <div class="faq-a" id={`faq-a-${idx}`} role="region" aria-labelledby={`faq-q-${idx}`}>
+                    <div class="lp-faq-a" id={`faq-a-${idx}`} role="region" aria-labelledby={`faq-q-${idx}`}>
                       {item.a}
                     </div>
                   )}
@@ -367,12 +547,13 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section class="landing-section">
-          <div class="landing-final-cta">
-            <div>
-              <h2>
-                {L(lang, { fa: 'آماده‌ای شروع کنی؟', en: 'Ready to get started?', ar: 'هل أنت مستعد للبدء؟', ru: 'Готовы начать?', tr: 'Başlamaya hazır mısın?' })}
-              </h2>
+        {/* ---------- Final CTA ---------- */}
+        <section class="lp-wrap lp-section-tight" data-reveal>
+          <div class="lp-final">
+            <span class="lp-final-grid" aria-hidden="true" />
+            <span class="lp-final-glow" aria-hidden="true" />
+            <div class="lp-final-copy">
+              <h2>{L(lang, { fa: 'آماده‌ای شروع کنی؟', en: 'Ready to get started?', ar: 'هل أنت مستعد للبدء؟', ru: 'Готовы начать?', tr: 'Başlamaya hazır mısın?' })}</h2>
               <p>
                 {L(lang, {
                   fa: 'ثبت‌نام رایگان است و کمتر از یک دقیقه طول می‌کشد.',
@@ -383,38 +564,54 @@ export function LandingPage() {
                 })}
               </p>
             </div>
-            <div class="landing-final-actions">
-              <button type="button" class="landing-cta-light landing-cta-lg" onClick={() => navigate(user ? '/panel' : '/register')}>
+            <div class="lp-final-actions">
+              <button type="button" class="lp-btn lp-btn-light lp-btn-lg" onClick={() => navigate(user ? '/panel' : '/register')}>
                 <span>{user ? tr(lang, 'open_panel') : tr(lang, 'hero_cta_secondary')}</span>
                 <ArrowUpRightIcon size={15} />
               </button>
+              <a class="lp-btn lp-btn-outline-light lp-btn-lg" href="https://t.me/YekTapbot" target="_blank" rel="noopener noreferrer">
+                <PlatformIcon id="telegram" size={15} />
+                <span>{L(lang, { fa: 'باز کردن در تلگرام', en: 'Open in Telegram', ar: 'افتح في تيليجرام', ru: 'Открыть в Telegram', tr: 'Telegram’da aç' })}</span>
+              </a>
             </div>
           </div>
         </section>
       </main>
 
-      <footer class="landing-footer">
-        <div class="landing-footer-inner">
-          <div class="landing-footer-brand">
-            <span class="brand-mark landing-footer-mark">
-              <BoltIcon size={16} />
-            </span>
-            <div>
-              <strong>{tr(lang, 'brand')}</strong>
-              <div class="landing-footer-tagline">{tr(lang, 'tagline')}</div>
-            </div>
+      <footer class="lp-footer">
+        <div class="lp-footer-inner">
+          <div class="lp-footer-brand">
+            <a
+              href="/"
+              class="lp-brand"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <span class="lp-brand-mark">
+                <BoltIcon size={15} />
+              </span>
+              <span class="lp-brand-name">{tr(lang, 'brand')}</span>
+            </a>
+            <p>{tr(lang, 'tagline')}</p>
           </div>
-          <div class="landing-footer-actions">
-            <button type="button" class="btn btn-soft landing-btn" onClick={() => navigate('/login')}>
-              {tr(lang, 'sign_in')}
-            </button>
-            <button type="button" class="btn btn-navy landing-btn" onClick={() => navigate('/register')}>
-              {tr(lang, 'sign_up')}
-            </button>
-          </div>
+          <nav class="lp-footer-nav" aria-label={L(lang, { fa: 'پیوندهای پانویس', en: 'Footer links', ar: 'روابط التذييل', ru: 'Ссылки в подвале', tr: 'Alt bilgi bağlantıları' })}>
+            <a href="#services">{tr(lang, 'services_nav')}</a>
+            <a href="#how">{tr(lang, 'how_nav')}</a>
+            <a href="#faq">{tr(lang, 'faq_nav')}</a>
+            <button type="button" onClick={() => navigate('/login')}>{tr(lang, 'sign_in')}</button>
+            <button type="button" onClick={() => navigate('/register')}>{tr(lang, 'sign_up')}</button>
+          </nav>
         </div>
-        <div class="landing-footer-copy">
-          © <span class="ltr-num">{new Date().getFullYear()}</span> {tr(lang, 'brand')}
+        <div class="lp-footer-copy">
+          <span>
+            © <span class="ltr-num">{new Date().getFullYear()}</span> {tr(lang, 'brand')}
+          </span>
+          <span class="lp-footer-status">
+            <span class="lp-live-dot" aria-hidden="true" />
+            {L(lang, { fa: 'همه سرویس‌ها فعال', en: 'All systems operational', ar: 'جميع الأنظمة تعمل', ru: 'Все системы работают', tr: 'Tüm sistemler çalışıyor' })}
+          </span>
         </div>
       </footer>
     </div>
