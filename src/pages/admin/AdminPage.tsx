@@ -3,6 +3,7 @@ import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import { tr, L, formatMoneyCents } from '../../i18n';
 import { RefreshIcon, PlusIcon } from '../../components/Icons';
+import { AdminOrdersPanel } from './AdminOrdersPanel';
 
 type AdminTab = 'overview' | 'deposits' | 'orders' | 'users' | 'promos' | 'settings';
 
@@ -74,8 +75,6 @@ export function AdminPage() {
   const [deposits, setDeposits] = useState<DepositRow[]>([]);
   const [depFilter, setDepFilter] = useState<'pending_all' | 'all'>('pending_all');
 
-  const [orders, setOrders] = useState<{ numbers: Record<string, unknown>[]; smm: Record<string, unknown>[]; digital?: Record<string, unknown>[] }>({ numbers: [], smm: [], digital: [] });
-
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [userQ, setUserQ] = useState('');
   const [adjustUser, setAdjustUser] = useState<AdminUserRow | null>(null);
@@ -96,8 +95,6 @@ export function AdminPage() {
       } else if (tab === 'deposits') {
         const res = await api.get<{ deposits: DepositRow[] }>(`/api/admin/deposits?status=${depFilter}`);
         setDeposits(res.deposits || []);
-      } else if (tab === 'orders') {
-        setOrders(await api.get('/api/admin/orders'));
       } else if (tab === 'users') {
         const res = await api.get<{ users: AdminUserRow[] }>(`/api/admin/users?q=${encodeURIComponent(userQ)}`);
         setUsers(res.users || []);
@@ -370,72 +367,7 @@ export function AdminPage() {
         </div>
       )}
 
-      {tab === 'orders' && (
-        <div class="two-col">
-          <div class="card">
-            <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
-              {L(lang, { fa: 'شماره مجازی', en: 'Virtual Numbers', ar: 'الأرقام الافتراضية', ru: 'Виртуальные номера', tr: 'Sanal Numaralar' })} ({orders.numbers.length})
-            </h3>
-            <div class="list-stack">
-              {orders.numbers.length === 0 ? (
-                <div class="empty-box">—</div>
-              ) : (
-                orders.numbers.map((o) => (
-                  <div key={String(o.id)} class="item-row" style={{ padding: '10px 12px' }}>
-                    <div>
-                      <strong dir="ltr">+{String(o.phoneNumber)}</strong> · {String(o.serviceCode)}
-                      <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{String(o.userName)}</div>
-                    </div>
-                    <span class="badge badge-sky">{String(o.status)}</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div class="card">
-            <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
-              {L(lang, { fa: 'شبکه‌های اجتماعی', en: 'Social Media', ar: 'وسائل التواصل الاجتماعي', ru: 'Соцсети', tr: 'Sosyal Medya' })} ({orders.smm.length})
-            </h3>
-            <div class="list-stack">
-              {orders.smm.length === 0 ? (
-                <div class="empty-box">—</div>
-              ) : (
-                orders.smm.map((s) => (
-                  <div key={String(s.id)} class="item-row" style={{ padding: '10px 12px' }}>
-                    <div>
-                      <strong dir="ltr">#{String(s.providerOrderId)}</strong> · ×{String(s.quantity)}
-                      <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{String(s.userName)}</div>
-                    </div>
-                    <span class="badge badge-sky">{String(s.status)}</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div class="card">
-            <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800 }}>
-              {L(lang, { fa: 'حساب‌های دیجیتال', en: 'Digital Accounts', ar: 'الحسابات الرقمية', ru: 'Цифровые аккаунты', tr: 'Dijital Hesaplar' })} ({(orders.digital || []).length})
-            </h3>
-            <div class="list-stack">
-              {(orders.digital || []).length === 0 ? (
-                <div class="empty-box">—</div>
-              ) : (
-                (orders.digital || []).map((d) => (
-                  <div key={String(d.id)} class="item-row" style={{ padding: '10px 12px' }}>
-                    <div>
-                      <strong>{String(d.productName)}</strong> · ×{String(d.quantity)}
-                      <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{String(d.userName)}</div>
-                    </div>
-                    <span class="badge badge-live">{String(d.status)}</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {tab === 'orders' && <AdminOrdersPanel />}
 
       {tab === 'users' && (
         <div class="card">

@@ -421,7 +421,7 @@ const ERROR_RULES: ErrRule[] = [
   { codes: ['ALREADY_RESOLVED'],
     msg: { fa: 'این سفارش پرداخت قبلاً پردازش شده است.', en: 'This payment order has already been processed.', ar: 'تمت معالجة طلب الدفع هذا مسبقاً.', ru: 'Этот платёжный заказ уже обработан.', tr: 'Bu ödeme siparişi zaten işlendi.' } },
   { codes: ['TOO_MANY_OPEN_ORDERS'],
-    msg: { fa: 'سفارش‌های پرداخت باز زیادی دارید. ابتدا یکی را تکمیل کنید.', en: 'You have too many open payment orders. Complete one first.', ar: 'لديك طلبات دفع مفتوحة كثيرة. أكمل أحدها أولاً.', ru: 'Слишком много открытых платёжных заказов. Сначала завершите один.', tr: 'Çok fazla açık ödeme siparişiniz var. Önce birini tamamlayın.' } },
+    msg: { fa: 'سفارش‌های پرداخت‌نشده زیادی دارید. یکی را پرداخت کنید یا حداکثر ۱۵ دقیقه صبر کنید تا سفارش‌های پرداخت‌نشده منقضی شوند.', en: 'You have too many unpaid payment orders. Pay one of them, or wait up to 15 minutes for unpaid orders to expire.', ar: 'لديك طلبات دفع غير مدفوعة كثيرة. ادفع أحدها أو انتظر حتى 15 دقيقة لتنتهي صلاحيتها.', ru: 'Слишком много неоплаченных заказов. Оплатите один или подождите до 15 минут, пока они истекут.', tr: 'Çok fazla ödenmemiş ödeme siparişiniz var. Birini ödeyin veya süresi dolması için en fazla 15 dakika bekleyin.' } },
   { codes: ['CODE_RECEIVED'],
     msg: { fa: 'کد پیامک دریافت شده؛ این شماره دیگر قابل لغو نیست.', en: 'The SMS code was already received; this number can no longer be cancelled.', ar: 'تم استلام رمز SMS؛ لا يمكن إلغاء هذا الرقم.', ru: 'SMS-код уже получен; номер больше нельзя отменить.', tr: 'SMS kodu zaten alındı; bu numara artık iptal edilemez.' } },
   { codes: ['ALREADY_REDEEMED', 'INVALID_PROMO', 'PROMO_EXHAUSTED'], match: ['already redeemed', 'invalid or inactive promo', 'promo code'],

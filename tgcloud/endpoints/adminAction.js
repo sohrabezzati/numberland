@@ -42,13 +42,20 @@ import {
   approveDepositAndCredit,
   blockUser,
   unblockUser,
+  getOrderByActivationId,
+  getSmmOrderByProviderId,
+  getDigitalOrderByProviderId,
+  getUserLang,
+  formatMoneyCents,
 } from '../lib/store.js';
 import { createProviderClient } from '../lib/provider.js';
 import { createProSmmClient, syncSmmCatalog } from '../lib/prosmm.js';
 import { createProdSellerClient } from '../lib/prodseller.js';
 import { MINI_APP_URL } from '../lib/ui.js';
+import { sleep } from '../lib/timers.js';
 import { loadPromos, savePromos } from '../lib/promos.js';
 import { notifyDepositApproved, notifyDepositRejected } from '../lib/deposit_notify.js';
+import { forceRefundOrder } from '../lib/order_refunds.js';
 
 const BEP20_ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 const BINANCE_UID_RE = /^\d{5,20}$/;
@@ -187,35 +194,157 @@ export default async function (input, ctx) {
   }
 
   if (action === 'orders') {
-    const [vnRows, smmRows, digRows] = await Promise.all([
-      db.select().from(orders).orderBy(desc(orders.id)).limit(30).all().catch(() => []),
-      db.select().from(smmOrders).orderBy(desc(smmOrders.id)).limit(30).all().catch(() => []),
-      db.select().from(digitalOrders).orderBy(desc(digitalOrders.id)).limit(30).all().catch(() => []),
-    ]);
-    return {
-      numbers: vnRows.map((o) => ({
-        id: o.id,
-        phoneNumber: o.phoneNumber,
-        serviceCode: o.serviceCode,
-        userName: `TG #${o.userId}`,
-        status: o.status,
-      })),
-      smm: smmRows.map((s) => ({
-        id: s.id,
-        providerOrderId: s.providerOrderId,
-        quantity: s.quantity,
-        userName: `TG #${s.userId}`,
-        status: s.status,
-      })),
-      digital: digRows.map((d) => ({
-        id: d.id,
-        providerOrderId: d.providerOrderId,
-        productName: d.productName,
-        quantity: d.quantity,
-        userName: `TG #${d.userId}`,
-        status: d.status,
-      })),
+    // Owner-only: every order on the platform, one product type at a time, with full details.
+    const kind = ['numbers', 'smm', 'digital'].includes(String(input?.kind)) ? String(input.kind) : 'numbers';
+    const pageSize = Math.max(1, Math.min(50, Number(input?.pageSize) || 25));
+    const page = Math.max(0, Math.floor(Number(input?.page) || 0));
+    const q = String(input?.q || '').trim().slice(0, 80);
+    const statusFilter = String(input?.status || 'all');
+    const like = `%${q}%`;
+    const toSec = (v) => (v instanceof Date ? Math.floor(v.getTime() / 1000) : Number(v || 0));
+    const parseList = (v) => {
+      if (!v) return [];
+      try {
+        const arr = JSON.parse(v);
+        return Array.isArray(arr) ? arr.map(String) : [String(v)];
+      } catch {
+        return [String(v)];
+      }
     };
+
+    const table = kind === 'numbers' ? sql`orders` : kind === 'smm' ? sql`smm_orders` : sql`digital_orders`;
+    const searchCols =
+      kind === 'numbers'
+        ? sql`(CAST(user_id AS TEXT) LIKE ${like} OR activation_id LIKE ${like} OR phone_number LIKE ${like} OR service_code LIKE ${like})`
+        : kind === 'smm'
+          ? sql`(CAST(user_id AS TEXT) LIKE ${like} OR provider_order_id LIKE ${like} OR link LIKE ${like} OR service_name_en LIKE ${like})`
+          : sql`(CAST(user_id AS TEXT) LIKE ${like} OR provider_order_id LIKE ${like} OR product_name LIKE ${like} OR activation_emails LIKE ${like})`;
+    const searchSql = q ? sql` AND ${searchCols}` : sql` AND 1 = 1`;
+    const statusSql =
+      statusFilter === 'refunded'
+        ? sql` AND refunded = 1`
+        : statusFilter === 'open'
+          ? kind === 'numbers'
+            ? sql` AND status IN ('WAIT_CODE', 'WAIT_RETRY', 'WAIT_RESEND', 'STATUS_WAIT_CODE', 'STATUS_WAIT_RETRY', 'STATUS_WAIT_RESEND')`
+            : sql` AND LOWER(status) IN ('pending', 'in progress', 'processing', 'awaiting_activation', 'waiting')`
+          : sql` AND 1 = 1`;
+
+    const countRow = await db.get(sql`SELECT COUNT(*) AS c FROM ${table} WHERE 1 = 1${searchSql}${statusSql}`);
+    const total = Number(countRow?.c || 0);
+    const rows = await db.all(
+      sql`SELECT * FROM ${table} WHERE 1 = 1${searchSql}${statusSql} ORDER BY id DESC LIMIT ${pageSize} OFFSET ${page * pageSize}`
+    );
+
+    const common = (r) => ({
+      id: Number(r.id),
+      userId: Number(r.user_id),
+      status: String(r.status || ''),
+      retailCents: Number(r.retail_cents || 0),
+      wholesaleCents: Number(r.wholesale_cents || 0),
+      commissionCents: Number(r.commission_cents || 0),
+      paymentMethod: String(r.payment_method || 'wallet'),
+      pointsSpent: Number(r.points_spent || 0),
+      refunded: Boolean(Number(r.refunded || 0)),
+      createdAt: toSec(r.created_at),
+    });
+    const list = (rows || []).map((r) =>
+      kind === 'numbers'
+        ? {
+            ...common(r),
+            key: String(r.activation_id),
+            activationId: String(r.activation_id),
+            phoneNumber: String(r.phone_number || ''),
+            serviceCode: String(r.service_code || ''),
+            countryId: String(r.country_id || ''),
+            smsCode: r.sms_code ? String(r.sms_code) : null,
+          }
+        : kind === 'smm'
+          ? {
+              ...common(r),
+              key: String(r.provider_order_id),
+              providerOrderId: String(r.provider_order_id),
+              serviceId: Number(r.service_id || 0),
+              serviceName: String(r.service_name_en || ''),
+              category: String(r.category_en || ''),
+              link: String(r.link || ''),
+              quantity: Number(r.quantity || 0),
+              startCount: r.start_count ? String(r.start_count) : null,
+              remains: r.remains ? String(r.remains) : null,
+              refillAllowed: Boolean(Number(r.refill_allowed || 0)),
+              cancelAllowed: Boolean(Number(r.cancel_allowed || 0)),
+            }
+          : {
+              ...common(r),
+              key: String(r.provider_order_id),
+              providerOrderId: String(r.provider_order_id),
+              productId: String(r.product_id || ''),
+              productName: String(r.product_name || ''),
+              quantity: Number(r.quantity || 1),
+              deliveryType: String(r.delivery_type || ''),
+              activationEmails: parseList(r.activation_emails),
+              deliveredKeys: parseList(r.delivered_keys),
+              activationInstructions: r.activation_instructions ? String(r.activation_instructions) : null,
+            }
+    );
+    return { kind, orders: list, total, page, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+  }
+
+  if (action === 'order_refund') {
+    // Manual full refund of any order (e.g. provider failed silently). Idempotent per order.
+    const kind = String(input?.kind || '');
+    const key = String(input?.key || '').trim();
+    if (!['numbers', 'smm', 'digital'].includes(kind) || !key) {
+      throw new EndpointError('Invalid order.', { code: 'INVALID_INPUT' });
+    }
+    const row =
+      kind === 'numbers'
+        ? await getOrderByActivationId(key)
+        : kind === 'smm'
+          ? await getSmmOrderByProviderId(key)
+          : await getDigitalOrderByProviderId(key);
+    if (!row) throw new EndpointError('Order not found.', { code: 'NOT_FOUND' });
+    if (row.refunded) throw new EndpointError('This order was already refunded.', { code: 'ALREADY_REFUNDED' });
+    const res = await forceRefundOrder(kind, row, user.id);
+    if (!res.refundedCents && !res.refundedPoints) {
+      throw new EndpointError('Nothing to refund for this order.', { code: 'NOTHING_TO_REFUND' });
+    }
+    try {
+      const lang = await getUserLang(row.userId);
+      const amount = res.refundedCents ? formatMoneyCents(res.refundedCents) : `${res.refundedPoints} pts`;
+      await api.sendMessage({
+        chat_id: row.chatId || row.userId,
+        text:
+          lang === 'fa'
+            ? `↩️ مبلغ ${amount} برای سفارش #${key} به حساب شما بازگردانده شد.`
+            : `↩️ ${amount} was refunded to your account for order #${key}.`,
+      });
+    } catch (err) {
+      console.warn('admin refund notify failed', { kind, key, err: String(err) });
+    }
+    return { ok: true, ...res };
+  }
+
+  if (action === 'order_set_status') {
+    // Local status override (no provider call), e.g. to close an order the provider lost.
+    const kind = String(input?.kind || '');
+    const key = String(input?.key || '').trim();
+    const status = String(input?.status || '').trim().slice(0, 40);
+    const allowed = {
+      numbers: ['OK', 'CANCEL', 'WAIT_CODE'],
+      smm: ['Pending', 'In progress', 'Completed', 'Partial', 'Canceled'],
+      digital: ['pending', 'completed', 'failed', 'canceled'],
+    };
+    if (!allowed[kind] || !key || !allowed[kind].includes(status)) {
+      throw new EndpointError('Invalid status.', { code: 'INVALID_INPUT' });
+    }
+    const res =
+      kind === 'numbers'
+        ? await db.run(sql`UPDATE orders SET status = ${status} WHERE activation_id = ${key}`)
+        : kind === 'smm'
+          ? await db.run(sql`UPDATE smm_orders SET status = ${status} WHERE provider_order_id = ${key}`)
+          : await db.run(sql`UPDATE digital_orders SET status = ${status} WHERE provider_order_id = ${key}`);
+    if (!res || !res.rowsAffected) throw new EndpointError('Order not found.', { code: 'NOT_FOUND' });
+    return { ok: true, status };
   }
 
   if (action === 'users') {
@@ -443,7 +572,7 @@ export default async function (input, ctx) {
     // Telegram allows ~30 messages/second for broadcasts: 25 per batch, ~1s apart.
     const BATCH = 25;
     for (let i = 0; i < userIds.length; i += BATCH) {
-      if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
+      if (i > 0) await sleep(1100);
       const chunk = userIds.slice(i, i + BATCH);
       const settled = await Promise.allSettled(
         chunk.map(async (uid) => {

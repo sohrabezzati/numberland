@@ -59,6 +59,7 @@ import {
   formatOrderStatusText,
 } from './ui.js';
 import { refundActivationIfEligible } from './order_refunds.js';
+import { sleep } from './timers.js';
 import { t } from './i18n.js';
 
 const POPULAR_RANK = new Map(POPULAR_COUNTRY_IDS.map((id, idx) => [id, idx]));
@@ -1074,8 +1075,9 @@ async function runBuyNumberActionUnlocked({
   }
 }
 
+// tgcloud has no setTimeout: sleep() is a no-op there, so the poll below degrades to quick re-checks.
 function sleepMs(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return sleep(ms);
 }
 
 export async function runCheckStatusAction(

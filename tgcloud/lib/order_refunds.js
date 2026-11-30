@@ -104,3 +104,29 @@ export async function refundDigitalIfEligible(order, status, deliveredKeys = [])
     note: `Failed digital order #${order.providerOrderId}`,
   });
 }
+
+/**
+ * Owner-initiated full refund of any order, regardless of provider status. Same idempotency as
+ * the automatic rules: the order's `refunded` flag is flipped first, so it can only pay out once.
+ * `kind` is 'numbers' | 'smm' | 'digital'; `row` is the store-mapped order.
+ */
+export async function forceRefundOrder(kind, row, adminId) {
+  if (!row || row.refunded) return NONE;
+  const key = kind === 'numbers' ? row.activationId : row.providerOrderId;
+  const won =
+    kind === 'numbers'
+      ? await markOrderRefunded(key)
+      : kind === 'smm'
+        ? await markSmmOrderRefunded(key)
+        : await markDigitalOrderRefunded(key);
+  if (!won) return NONE;
+  const prefix = kind === 'numbers' ? 'num' : kind === 'smm' ? 'smm' : 'dig';
+  return await creditBack({
+    userId: row.userId,
+    paymentMethod: row.paymentMethod,
+    retailCents: row.retailCents,
+    pointsSpent: row.pointsSpent,
+    referenceId: `${prefix}:${key}:admin`,
+    note: `Manual refund by admin ${adminId} (${kind} #${key})`,
+  });
+}

@@ -114,7 +114,9 @@ async function callTelegramBridge<T>(method: string, path: string, body?: unknow
     const id = Number(clean.split('/')[4]);
     return callTgEndpoint<T>('adminAction', { action: 'resolve_deposit', id, decision: payload.action });
   }
-  if (clean === '/api/admin/orders') return callTgEndpoint<T>('adminAction', { action: 'orders' });
+  if (clean === '/api/admin/orders') return callTgEndpoint<T>('adminAction', { action: 'orders', ...payload });
+  if (clean === '/api/admin/orders/refund') return callTgEndpoint<T>('adminAction', { action: 'order_refund', ...payload });
+  if (clean === '/api/admin/orders/status') return callTgEndpoint<T>('adminAction', { action: 'order_set_status', ...payload });
   if (clean === '/api/admin/users') return callTgEndpoint<T>('adminAction', { action: 'users', ...payload });
   if (/^\/api\/admin\/users\/\d+\/adjust$/.test(clean)) {
     const targetId = Number(clean.split('/')[4]);

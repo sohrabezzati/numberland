@@ -86,6 +86,11 @@ for (const file of files) {
   for (const g of ['require(', 'process.', 'Buffer.', '__dirname', '__filename']) {
     if (code.includes(g)) problems.push(`${rel}: uses Node-only '${g.replace(/[(.]$/, '')}'`);
   }
+  // The tgcloud isolate has no timers ("setTimeout is not defined" at runtime). Only
+  // lib/timers.js may touch them, behind a feature check.
+  if (rel !== path.join('lib', 'timers.js') && /(?<![\w$.])(setTimeout|setInterval|clearTimeout|clearInterval)\s*\(/.test(code)) {
+    problems.push(`${rel}: calls a timer directly; use sleep()/withTimeout() from lib/timers.js (no timers in tgcloud)`);
+  }
 }
 
 // 6. Undefined identifiers / missing exports / use-before-declare via tsc --checkJs.

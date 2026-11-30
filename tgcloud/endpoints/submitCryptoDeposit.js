@@ -21,8 +21,8 @@ export default async function (input, ctx) {
     throw new EndpointError('Your account is restricted.', { code: 'RESTRICTED' });
   }
 
-  if ((await countOpenDeposits(user.id)) >= MAX_OPEN_DEPOSITS_PER_USER) {
-    throw new EndpointError('You have too many open payment orders. Complete or cancel one first.', {
+  if (!access.isOwner && (await countOpenDeposits(user.id)) >= MAX_OPEN_DEPOSITS_PER_USER) {
+    throw new EndpointError('You have too many unpaid payment orders. Pay one of them, or wait up to 15 minutes for unpaid orders to expire.', {
       code: 'TOO_MANY_OPEN_ORDERS',
     });
   }

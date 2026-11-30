@@ -77,7 +77,7 @@ export async function createDepositRequest({
   return rows[0] || null;
 }
 
-export const MAX_OPEN_DEPOSITS_PER_USER = 5;
+export const MAX_OPEN_DEPOSITS_PER_USER = 8;
 
 /** Number of the user's deposits that are still open (pending/review) and created in the last 24h. */
 export async function countOpenDeposits(userId) {
