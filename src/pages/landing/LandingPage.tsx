@@ -3,14 +3,15 @@ import { useStore } from '../../state/store';
 import { SERVICE_REGISTRY } from '../../data/servicesRegistry';
 import { tr, L } from '../../i18n';
 import { LangSwitcher } from './LangSwitcher';
+import appIcon from '../../../assets/yektap-icon-512.png';
 import {
-  BoltIcon,
   SunIcon,
   MoonIcon,
+  GlobeIcon,
   ServiceCategoryIcon,
   PlatformIcon,
   ArrowUpRightIcon,
-  CheckIcon,
+  ChevronDownIcon,
   LockIcon,
   WalletIcon,
   ShieldIcon,
@@ -18,42 +19,48 @@ import {
 
 export function LandingPage() {
   const { user, lang, theme, toggleTheme, navigate } = useStore();
-  const [selectedId, setSelectedId] = useState(SERVICE_REGISTRY[0].id);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const selectedSvc = SERVICE_REGISTRY.find((s) => s.id === selectedId) || SERVICE_REGISTRY[0];
+  const rtl = lang === 'fa' || lang === 'ar';
+  // Persian and Arabic pages use their own digits and thousands separator; a leading "+" reads as "more than".
+  const num = (v: string) => {
+    if (!rtl) return v;
+    const digits = lang === 'fa' ? '۰۱۲۳۴۵۶۷۸۹' : '٠١٢٣٤٥٦٧٨٩';
+    const s = v.endsWith('+') ? `+${v.slice(0, -1)}` : v;
+    return s.replace(/\d/g, (d) => digits[Number(d)]).replace(/,/g, '٬');
+  };
 
   const metrics = [
     {
-      val: '3,000+',
-      lbl: L(lang, { fa: 'سرویس شبکه‌های اجتماعی', en: 'Social media services', ar: 'خدمة للتواصل الاجتماعي', ru: 'услуг для соцсетей', tr: 'sosyal medya hizmeti' }),
+      val: num('3,000+'),
+      lbl: L(lang, { fa: 'خدمت برای شبکه‌های اجتماعی', en: 'Social media services', ar: 'خدمة للشبكات الاجتماعية', ru: 'услуг для соцсетей', tr: 'sosyal medya hizmeti' }),
     },
     {
-      val: '198',
+      val: num('198'),
       lbl: L(lang, { fa: 'کشور برای شماره مجازی', en: 'Countries for virtual numbers', ar: 'دولة للأرقام الافتراضية', ru: 'стран для виртуальных номеров', tr: 'ülkede sanal numara' }),
     },
     {
-      val: 'AFG · USD',
-      lbl: L(lang, { fa: 'قیمت زنده به افغانی و دلار', en: 'Live prices in two currencies', ar: 'أسعار مباشرة بعملتين', ru: 'актуальные цены в двух валютах', tr: 'iki para biriminde canlı fiyat' }),
+      val: num('68+'),
+      lbl: L(lang, { fa: 'محصول دیجیتال با تحویل فوری', en: 'Digital products, delivered instantly', ar: 'منتجاً رقمياً بتسليم فوري', ru: 'цифровых товаров с моментальной выдачей', tr: 'anında teslim edilen dijital ürün' }),
     },
     {
-      val: '24/7',
-      lbl: L(lang, { fa: 'تحویل خودکار و آنی', en: 'Instant automated delivery', ar: 'تسليم فوري وتلقائي', ru: 'мгновенная автовыдача', tr: 'anında otomatik teslimat' }),
+      val: num('24/7'),
+      lbl: L(lang, { fa: 'تحویل خودکار، شبانه‌روزی', en: 'Automatic delivery, around the clock', ar: 'تسليم تلقائي على مدار الساعة', ru: 'автоматическая выдача круглосуточно', tr: 'günün her saati otomatik teslimat' }),
     },
   ];
 
   const trust = [
     {
       icon: <LockIcon size={15} />,
-      txt: L(lang, { fa: 'بدون نصب اپ؛ در تلگرام یا مرورگر', en: 'No app to install — Telegram or browser', ar: 'بلا تطبيق — عبر تيليجرام أو المتصفح', ru: 'Без установки — в Telegram или браузере', tr: 'Uygulama yok — Telegram’da veya tarayıcıda' }),
+      txt: L(lang, { fa: 'نیازی به نصب برنامه نیست', en: 'Nothing to install', ar: 'لا حاجة لتثبيت أي تطبيق', ru: 'Ничего не нужно устанавливать', tr: 'Kurulum gerekmez' }),
     },
     {
       icon: <ShieldIcon size={15} />,
-      txt: L(lang, { fa: 'بازگشت خودکار وجه اگر سفارش انجام نشود', en: 'Automatic refund if an order fails', ar: 'استرداد تلقائي إذا تعذّر تنفيذ الطلب', ru: 'Автовозврат, если заказ не выполнен', tr: 'Sipariş başarısız olursa otomatik iade' }),
+      txt: L(lang, { fa: 'اگر سفارش انجام نشود، پولت برمی‌گردد', en: 'Your money back if an order fails', ar: 'نعيد أموالك إذا لم يُنفَّذ الطلب', ru: 'Вернём деньги, если заказ не выполнен', tr: 'Sipariş tamamlanmazsa paran iade edilir' }),
     },
     {
       icon: <WalletIcon size={15} />,
-      txt: L(lang, { fa: 'پرداخت با کیف پول یا امتیاز دعوت', en: 'Pay from your wallet or with referral points', ar: 'ادفع من المحفظة أو بنقاط الدعوة', ru: 'Оплата с кошелька или реферальными баллами', tr: 'Cüzdandan veya davet puanıyla öde' }),
+      txt: L(lang, { fa: 'با دعوت دوستان امتیاز رایگان بگیر', en: 'Free points for inviting friends', ar: 'نقاط مجانية عند دعوة أصدقائك', ru: 'Бесплатные баллы за приглашённых друзей', tr: 'Arkadaşını davet et, ücretsiz puan kazan' }),
     },
   ];
 
@@ -61,84 +68,84 @@ export function LandingPage() {
     {
       title: L(lang, { fa: 'حساب بساز', en: 'Create your account', ar: 'أنشئ حسابك', ru: 'Создайте аккаунт', tr: 'Hesabını oluştur' }),
       desc: L(lang, {
-        fa: 'در کمتر از یک دقیقه با ایمیل یا شماره موبایل ثبت‌نام کن؛ روی موبایل و کامپیوتر یکسان کار می‌کند.',
-        en: 'Sign up in under a minute with your email or phone. Works the same on mobile and desktop.',
-        ar: 'سجّل في أقل من دقيقة بالبريد الإلكتروني أو رقم الهاتف. يعمل بالطريقة نفسها على الجوال والكمبيوتر.',
-        ru: 'Регистрация меньше чем за минуту по email или телефону. Одинаково удобно на телефоне и компьютере.',
-        tr: 'E-posta veya telefonla bir dakikadan kısa sürede kaydol. Mobilde ve masaüstünde aynı şekilde çalışır.',
+        fa: 'با ایمیل یا شماره موبایل، در کمتر از یک دقیقه ثبت‌نام کن؛ روی موبایل و کامپیوتر.',
+        en: 'Sign up with your email or phone number in under a minute, on your phone or your computer.',
+        ar: 'سجّل ببريدك الإلكتروني أو رقم هاتفك في أقل من دقيقة، من الجوال أو الكمبيوتر.',
+        ru: 'Зарегистрируйтесь по электронной почте или номеру телефона меньше чем за минуту — с телефона или компьютера.',
+        tr: 'E-posta adresin ya da telefon numaranla bir dakikadan kısa sürede kaydol; telefondan da bilgisayardan da.',
       }),
     },
     {
-      title: L(lang, { fa: 'کیف پول را شارژ کن', en: 'Top up your wallet', ar: 'اشحن محفظتك', ru: 'Пополните кошелёк', tr: 'Cüzdanına bakiye yükle' }),
+      title: L(lang, { fa: 'کیف پولت را شارژ کن', en: 'Top up your wallet', ar: 'اشحن محفظتك', ru: 'Пополните кошелёк', tr: 'Cüzdanına bakiye yükle' }),
       desc: L(lang, {
-        fa: 'با حساب‌پی، بایننس‌پی یا تتر/USDC شبکه BEP20 شارژ کن — یا با دعوت دوستان و کد هدیه امتیاز رایگان بگیر.',
-        en: 'Pay with HesabPay, Binance Pay or USDT/USDC on BEP20 — or collect free points from referrals and gift codes.',
-        ar: 'ادفع عبر HesabPay أو Binance Pay أو USDT/USDC على شبكة BEP20 — أو اجمع نقاطاً مجانية من الدعوات وأكواد الهدايا.',
-        ru: 'Пополняйте через HesabPay, Binance Pay или USDT/USDC в сети BEP20 — или получайте бесплатные баллы за приглашения и подарочные коды.',
-        tr: 'HesabPay, Binance Pay veya BEP20 ağında USDT/USDC ile öde — ya da davetler ve hediye kodlarıyla ücretsiz puan topla.',
+        fa: 'با حساب‌پی، بایننس‌پی یا ارز دیجیتال پرداخت کن؛ یا با دعوت دوستان و کد هدیه امتیاز رایگان جمع کن.',
+        en: 'Pay with HesabPay, Binance Pay or crypto, or collect free points from invites and gift codes.',
+        ar: 'ادفع عبر حساب باي أو باينانس باي أو العملات الرقمية، أو اجمع نقاطاً مجانية من دعوة الأصدقاء وأكواد الهدايا.',
+        ru: 'Оплатите через HesabPay, Binance Pay или криптовалютой — или соберите бесплатные баллы за приглашения и подарочные коды.',
+        tr: 'HesabPay, Binance Pay ya da kriptoyla öde veya davetler ve hediye kodlarıyla ücretsiz puan topla.',
       }),
     },
     {
-      title: L(lang, { fa: 'سفارش بده و فوری تحویل بگیر', en: 'Order and get it instantly', ar: 'اطلب واستلم فوراً', ru: 'Заказывайте и получайте сразу', tr: 'Sipariş ver, anında al' }),
+      title: L(lang, { fa: 'سفارش بده، فوری تحویل بگیر', en: 'Order and receive it instantly', ar: 'اطلب واستلم فوراً', ru: 'Закажите и получите сразу', tr: 'Sipariş ver, anında al' }),
       desc: L(lang, {
-        fa: 'کد تأیید شماره مجازی، کلید اکانت دیجیتال و پیشرفت سفارش‌های شبکه‌های اجتماعی را لحظه‌ای در پنل ببین.',
-        en: 'See virtual-number codes, digital account keys and social media order progress live in your panel.',
-        ar: 'تابع رموز الأرقام الافتراضية ومفاتيح الحسابات الرقمية وتقدّم طلبات التواصل الاجتماعي مباشرةً في لوحتك.',
-        ru: 'Коды для виртуальных номеров, ключи цифровых аккаунтов и прогресс заказов для соцсетей — в панели в реальном времени.',
-        tr: 'Sanal numara kodlarını, dijital hesap anahtarlarını ve sosyal medya sipariş durumunu panelinde canlı takip et.',
+        fa: 'کد پیامک، اطلاعات ورود حساب یا روند پیشرفت سفارشت، همین که آماده شود در پنل نمایش داده می‌شود.',
+        en: 'Your SMS code, account login or order progress appears in your panel the moment it’s ready.',
+        ar: 'يظهر رمز الرسالة أو بيانات دخول الحساب أو تقدّم طلبك في لوحتك فور جاهزيته.',
+        ru: 'Код из СМС, данные для входа или ход выполнения заказа появятся в панели, как только они будут готовы.',
+        tr: 'SMS kodun, hesap giriş bilgilerin ya da sipariş durumun hazır olur olmaz panelinde görünür.',
       }),
     },
   ];
 
   const faqs = [
     {
-      q: L(lang, { fa: 'چطور کیف پول یک‌تپ را شارژ کنم؟', en: 'How do I top up my YekTap wallet?', ar: 'كيف أشحن محفظة YekTap؟', ru: 'Как пополнить кошелёк YekTap?', tr: 'YekTap cüzdanıma nasıl bakiye yüklerim?' }),
+      q: L(lang, { fa: 'کیف پول یک‌تپ را چطور شارژ کنم؟', en: 'How do I top up my YekTap wallet?', ar: 'كيف أشحن محفظتي في YekTap؟', ru: 'Как пополнить кошелёк YekTap?', tr: 'YekTap cüzdanıma nasıl bakiye yüklerim?' }),
       a: L(lang, {
-        fa: 'در بخش کیف پول، حساب‌پی، بایننس‌پی یا تتر/USDC شبکه BEP20 را انتخاب کن؛ داخل تلگرام، پرداخت با Stars هم در دسترس است. پس از ثبت شناسه تراکنش، پرداخت به‌طور خودکار بررسی و موجودی شارژ می‌شود.',
-        en: 'Open Wallet and choose HesabPay, Binance Pay or USDT/USDC (BEP20); inside Telegram you can also pay with Stars. Once you submit the transaction ID, the payment is verified and credited automatically.',
-        ar: 'افتح المحفظة واختر HesabPay أو Binance Pay أو USDT/USDC (BEP20)؛ وداخل تيليجرام يمكنك الدفع بـ Stars أيضاً. بعد إرسال معرّف المعاملة، نتحقق من الدفعة ونضيفها إلى رصيدك تلقائياً.',
-        ru: 'Откройте «Кошелёк» и выберите HesabPay, Binance Pay или USDT/USDC (BEP20); в Telegram доступна и оплата Stars. После отправки ID транзакции платёж проверяется и зачисляется автоматически.',
-        tr: 'Cüzdan’ı aç ve HesabPay, Binance Pay veya USDT/USDC (BEP20) seç; Telegram içinde Stars ile de ödeyebilirsin. İşlem kimliğini gönderdiğinde ödeme otomatik doğrulanır ve bakiyene eklenir.',
+        fa: 'در بخش کیف پول یکی از این روش‌ها را انتخاب کن: حساب‌پی، بایننس‌پی، یا تتر و یواس‌دی‌سی روی شبکهٔ بایننس اسمارت‌چین. داخل تلگرام با استارز تلگرام هم می‌توانی پرداخت کنی. بعد از ثبت شناسهٔ تراکنش، پرداخت خودکار بررسی و به موجودی‌ات اضافه می‌شود.',
+        en: 'Open Wallet and pick HesabPay, Binance Pay, or USDT/USDC on BNB Smart Chain (BEP20). Inside Telegram you can also pay with Telegram Stars. Once you submit the transaction ID, we check the payment and add it to your balance automatically.',
+        ar: 'من قسم المحفظة اختر حساب باي أو باينانس باي أو تيثر ويو إس دي سي على شبكة بي إن بي الذكية. وداخل تيليجرام يمكنك الدفع بنجوم تيليجرام أيضاً. بعد إرسال رقم المعاملة نتحقق من الدفعة ونضيفها إلى رصيدك تلقائياً.',
+        ru: 'Откройте «Кошелёк» и выберите HesabPay, Binance Pay или USDT/USDC в сети BNB Smart Chain (BEP20). В Telegram можно оплатить и звёздами Telegram. После отправки номера транзакции мы проверим платёж и автоматически зачислим его на баланс.',
+        tr: 'Cüzdan bölümünü aç; HesabPay, Binance Pay ya da BNB Smart Chain (BEP20) ağında USDT/USDC seç. Telegram içinde Telegram Yıldızları ile de ödeyebilirsin. İşlem numarasını gönderdiğinde ödemeyi kontrol eder, bakiyene otomatik ekleriz.',
       }),
     },
     {
-      q: L(lang, { fa: 'بدون شارژ کیف پول هم می‌توانم سفارش بدهم؟', en: 'Can I order without topping up?', ar: 'هل يمكنني الطلب دون شحن الرصيد؟', ru: 'Можно ли заказывать без пополнения?', tr: 'Bakiye yüklemeden sipariş verebilir miyim?' }),
+      q: L(lang, { fa: 'بدون شارژ کیف پول هم می‌توانم سفارش بدهم؟', en: 'Can I order without topping up?', ar: 'هل يمكنني الطلب دون شحن المحفظة؟', ru: 'Можно ли заказывать без пополнения?', tr: 'Bakiye yüklemeden sipariş verebilir miyim?' }),
       a: L(lang, {
-        fa: 'بله. با اشتراک‌گذاری لینک دعوت یا ثبت کد هدیه امتیاز جمع کن و شماره مجازی یا خدمات شبکه‌های اجتماعی را مستقیم با امتیاز بخر.',
-        en: 'Yes. Share your referral link or redeem gift codes to collect points, then pay for virtual numbers or social media services with them.',
-        ar: 'نعم. شارك رابط الدعوة أو استخدم أكواد الهدايا لجمع النقاط، ثم ادفع بها مقابل الأرقام الافتراضية أو خدمات التواصل الاجتماعي.',
-        ru: 'Да. Делитесь реферальной ссылкой или активируйте подарочные коды, чтобы копить баллы, и оплачивайте ими виртуальные номера и услуги для соцсетей.',
-        tr: 'Evet. Davet bağlantını paylaş veya hediye kodu kullanarak puan topla; sanal numaraları ve sosyal medya hizmetlerini bu puanlarla öde.',
+        fa: 'بله. با فرستادن لینک دعوت برای دوستانت یا واردکردن کد هدیه امتیاز جمع کن و شماره مجازی یا خدمات شبکه‌های اجتماعی را با همان امتیاز بخر.',
+        en: 'Yes. Collect points by sharing your invite link or redeeming gift codes, then use them to pay for virtual numbers or social media services.',
+        ar: 'نعم. اجمع النقاط بمشاركة رابط الدعوة مع أصدقائك أو بإدخال أكواد الهدايا، ثم ادفع بها ثمن الأرقام الافتراضية أو خدمات الشبكات الاجتماعية.',
+        ru: 'Да. Копите баллы, делясь пригласительной ссылкой или активируя подарочные коды, и оплачивайте ими виртуальные номера и услуги для соцсетей.',
+        tr: 'Evet. Davet bağlantını paylaşarak ya da hediye kodu kullanarak puan topla; sanal numara ve sosyal medya hizmetlerini bu puanlarla öde.',
       }),
     },
     {
-      q: L(lang, { fa: 'اگر شماره مجازی پیامک دریافت نکند چه می‌شود؟', en: 'What if a virtual number gets no SMS?', ar: 'ماذا لو لم يصل SMS إلى الرقم الافتراضي؟', ru: 'Что если на номер не пришло SMS?', tr: 'Sanal numaraya SMS gelmezse ne olur?' }),
+      q: L(lang, { fa: 'اگر پیامکی به شماره مجازی نیاید چه می‌شود؟', en: 'What if the virtual number never gets an SMS?', ar: 'ماذا لو لم تصل رسالة إلى الرقم الافتراضي؟', ru: 'Что делать, если на номер не пришло СМС?', tr: 'Sanal numaraya SMS gelmezse ne olur?' }),
       a: L(lang, {
-        fa: 'تا وقتی کدی دریافت نشده، می‌توانی از بخش سفارش‌ها شماره را لغو کنی؛ مبلغ یا امتیاز فوراً به حسابت برمی‌گردد.',
-        en: 'As long as no code has arrived, cancel the number from Orders and your balance or points come back instantly.',
-        ar: 'ما دام لم يصل أي رمز، يمكنك إلغاء الرقم من صفحة الطلبات ويُعاد رصيدك أو نقاطك فوراً.',
-        ru: 'Пока код не пришёл, номер можно отменить в разделе «Заказы» — деньги или баллы вернутся сразу.',
-        tr: 'Kod gelmediği sürece numarayı Siparişler’den iptal edebilirsin; bakiyen veya puanın anında geri yüklenir.',
+        fa: 'تا وقتی کدی نرسیده، می‌توانی شماره را از بخش سفارش‌ها لغو کنی؛ پول یا امتیازت همان لحظه برمی‌گردد.',
+        en: 'As long as no code has arrived, you can cancel the number from Orders and your money or points come back right away.',
+        ar: 'ما دام الرمز لم يصل، يمكنك إلغاء الرقم من صفحة الطلبات، ويعود رصيدك أو نقاطك فوراً.',
+        ru: 'Пока код не пришёл, номер можно отменить в разделе «Заказы» — деньги или баллы сразу вернутся.',
+        tr: 'Kod gelmediği sürece numarayı Siparişler bölümünden iptal edebilirsin; paran ya da puanın hemen geri yüklenir.',
       }),
     },
     {
-      q: L(lang, { fa: 'اگر سفارشم انجام نشود، پولم چه می‌شود؟', en: 'What happens to my money if an order fails?', ar: 'ماذا يحدث لأموالي إذا فشل الطلب؟', ru: 'Что будет с деньгами, если заказ не выполнится?', tr: 'Sipariş başarısız olursa param ne olur?' }),
+      q: L(lang, { fa: 'اگر سفارشم انجام نشود، پولم چه می‌شود؟', en: 'What happens to my money if an order fails?', ar: 'ماذا يحدث لأموالي إذا لم يُنفَّذ الطلب؟', ru: 'Что будет с деньгами, если заказ не выполнится?', tr: 'Sipariş tamamlanmazsa param ne olur?' }),
       a: L(lang, {
-        fa: 'اگر ارائه‌دهنده نتواند سفارش را انجام دهد، مبلغ به‌طور خودکار به کیف پولت برمی‌گردد. سفارش‌های ناقص شبکه‌های اجتماعی هم به نسبت بخش انجام‌نشده بازپرداخت می‌شوند.',
-        en: 'If the provider can’t complete your order, the charge goes straight back to your wallet. Partially delivered social media orders are refunded for the undelivered part.',
-        ar: 'إذا تعذّر على المزوّد تنفيذ طلبك، يعود المبلغ تلقائياً إلى محفظتك. وتُسترد قيمة الجزء غير المنفّذ من طلبات التواصل الاجتماعي الجزئية.',
-        ru: 'Если поставщик не смог выполнить заказ, сумма автоматически возвращается на кошелёк. За частично выполненные заказы для соцсетей возвращается невыполненная часть.',
-        tr: 'Sağlayıcı siparişi tamamlayamazsa tutar otomatik olarak cüzdanına döner. Kısmen tamamlanan sosyal medya siparişlerinde teslim edilmeyen kısım iade edilir.',
+        fa: 'اگر سفارش انجام نشود، مبلغ خودکار به کیف پولت برمی‌گردد. اگر سفارش شبکه‌های اجتماعی فقط بخشی انجام شود، هزینهٔ بخش انجام‌نشده را پس می‌گیری.',
+        en: 'If an order can’t be completed, the money goes straight back to your wallet. If a social media order is only partly delivered, you get back the cost of the undelivered part.',
+        ar: 'إذا لم يُنفَّذ الطلب، يعود المبلغ إلى محفظتك تلقائياً. وإذا نُفِّذ طلب الشبكات الاجتماعية جزئياً، نعيد إليك قيمة الجزء غير المنفَّذ.',
+        ru: 'Если заказ не удалось выполнить, деньги автоматически вернутся на кошелёк. Если заказ для соцсетей выполнен частично, вы получите обратно стоимость невыполненной части.',
+        tr: 'Sipariş tamamlanamazsa tutar otomatik olarak cüzdanına döner. Sosyal medya siparişi kısmen teslim edilirse, teslim edilmeyen kısmın ücreti iade edilir.',
       }),
     },
     {
-      q: L(lang, { fa: 'سرویس‌های «به‌زودی» کی فعال می‌شوند؟', en: 'When will “Soon” services go live?', ar: 'متى تتوفّر الخدمات الموسومة «قريباً»؟', ru: 'Когда заработают сервисы с пометкой «Скоро»?', tr: '“Yakında” hizmetler ne zaman açılacak?' }),
+      q: L(lang, { fa: 'خدمات «به‌زودی» کی فعال می‌شوند؟', en: 'When will the “Soon” services open?', ar: 'متى تتوفر الخدمات الموسومة «قريباً»؟', ru: 'Когда заработают сервисы с пометкой «Скоро»?', tr: '“Yakında” hizmetleri ne zaman açılacak?' }),
       a: L(lang, {
-        fa: 'اشتراک‌های پریمیوم و شارژ سیم‌کارت در مرحلهٔ نهایی اتصال هستند. به محض فعال شدن، از طریق اعلان پنل خبرت می‌کنیم.',
-        en: 'Premium subscriptions and SIM credit are in final integration. We’ll let you know with an in-app notification the moment they go live.',
-        ar: 'الاشتراكات المميزة وشحن رصيد الشريحة في مرحلة الربط النهائية، وسنبلغك بإشعار داخل التطبيق فور تفعيلها.',
-        ru: 'Премиум-подписки и пополнение SIM на финальном этапе подключения. Как только они заработают, мы пришлём уведомление в панели.',
-        tr: 'Premium abonelikler ve SIM kontör yükleme son entegrasyon aşamasında. Yayına girdiğinde uygulama içi bildirimle haber vereceğiz.',
+        fa: 'در حال آماده‌کردن اشتراک‌های ویژه و شارژ سیم‌کارت هستیم. روزی که فعال شوند، در پنل خبرت می‌کنیم.',
+        en: 'We’re finishing the setup for premium subscriptions and SIM top-ups. You’ll get a notification in your panel the day they go live.',
+        ar: 'نعمل على تجهيز الاشتراكات المميزة وشحن الشرائح، وسنخبرك بإشعار في لوحتك يوم إطلاقها.',
+        ru: 'Мы заканчиваем подключение премиум-подписок и пополнения сим-карт. В день запуска вы получите уведомление в панели.',
+        tr: 'Premium abonelikleri ve SIM kontör yüklemeyi hazırlamayı bitiriyoruz. Yayına girdikleri gün panelinde bildirim alacaksın.',
       }),
     },
   ];
@@ -146,11 +153,10 @@ export function LandingPage() {
   const ctaTarget = user ? '/panel' : '/login';
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Scroll-reveal: sections fade up once as they enter the viewport. Content stays visible without JS/IO.
+  // Scroll-reveal: one short fade-up per block; content stays visible without JS/IO.
   useEffect(() => {
     const root = rootRef.current;
     if (!root || typeof IntersectionObserver === 'undefined') return;
-    const items = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'));
     root.classList.add('reveal-ready');
     const io = new IntersectionObserver(
       (entries) => {
@@ -163,96 +169,40 @@ export function LandingPage() {
       },
       { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
     );
-    items.forEach((el) => io.observe(el));
+    root.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
 
-  // Headline: second clause gets the accent treatment ("Your digital world, / all in YekTap.").
+  useEffect(() => {
+    document.title = L(lang, {
+      fa: 'یک‌تپ | شماره مجازی، رشد شبکه‌های اجتماعی و حساب‌های دیجیتال',
+      en: 'YekTap — Virtual numbers, social media growth and digital accounts',
+      ar: 'YekTap — أرقام افتراضية ونمو على الشبكات الاجتماعية وحسابات رقمية',
+      ru: 'YekTap — виртуальные номера, продвижение в соцсетях и цифровые аккаунты',
+      tr: 'YekTap — Sanal numaralar, sosyal medya büyümesi ve dijital hesaplar',
+    });
+  }, [lang]);
+
+  // "Your digital world, / all in YekTap." — the second clause carries the accent.
   const h1 = tr(lang, 'hero_h1');
-  const cut = h1.search(/[,،]/);
+  const cut = [...h1.matchAll(/[,،؛—]/g)].pop()?.index ?? -1;
   const h1Lead = cut > 0 ? h1.slice(0, cut + 1) : h1;
   const h1Accent = cut > 0 ? h1.slice(cut + 1).trim() : '';
-  // Display weights leave a visible gap before trailing punctuation; pull it in optically.
-  const withPunct = (text: string) => {
-    const m = /^(.*?)([.,،。!?]+)$/.exec(text);
-    return m ? (
-      <>
-        {m[1]}
-        <span class="lp-punct">{m[2]}</span>
-      </>
-    ) : (
-      text
-    );
-  };
+  // Plus Jakarta leaves a wide gap before punctuation at display sizes; pull each mark in.
+  const tightPunct = (text: string) =>
+    text.split(/([.,،!?]+)/).map((part, i) => (i % 2 ? <span key={i} class="lp-punct">{part}</span> : part));
 
-  const numbersSvc = SERVICE_REGISTRY.find((s) => s.id === 'numbers');
-  const socialSvc = SERVICE_REGISTRY.find((s) => s.id === 'social');
+  // Live services first, so "Soon" cards never sit between live ones.
+  const services = [...SERVICE_REGISTRY].sort((a, b) => Number(a.soon) - Number(b.soon));
 
-  const platforms: Array<{ id: string; name: string }> = [
-    { id: 'telegram', name: 'Telegram' },
-    { id: 'instagram', name: 'Instagram' },
-    { id: 'whatsapp', name: 'WhatsApp' },
-    { id: 'tiktok', name: 'TikTok' },
-    { id: 'youtube', name: 'YouTube' },
-    { id: 'google', name: 'Google' },
-    { id: 'chatgpt', name: 'ChatGPT' },
-    { id: 'twitter', name: 'X' },
-    { id: 'discord', name: 'Discord' },
-    { id: 'facebook', name: 'Facebook' },
-    { id: 'spotify', name: 'Spotify' },
-    { id: 'canva', name: 'Canva' },
-  ];
-
-  const sectionLabel = (n: string, text: string) => (
-    <div class="lp-label">
-      <span class="lp-label-num" dir="ltr">{n}</span>
-      <span class="lp-label-rule" aria-hidden="true" />
-      <span>{text}</span>
-    </div>
-  );
-
-  const detail = (
-    <div class="lp-detail-inner">
-      <div class="lp-detail-head">
-        <span class={`svc-icon-box accent-${selectedSvc.accent}`}>
-          <ServiceCategoryIcon id={selectedSvc.id} size={20} />
-        </span>
-        <span class={`badge ${selectedSvc.soon ? 'badge-soon' : 'badge-live'}`}>
-          {selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'live_now')}
-        </span>
-      </div>
-      <h3 class="lp-detail-title">{selectedSvc.title(lang)}</h3>
-      <p class="lp-detail-desc">{selectedSvc.soon ? selectedSvc.soonNote?.(lang) : selectedSvc.shortDesc(lang)}</p>
-      <ul class="lp-detail-list" role="list">
-        {selectedSvc.previewItems(lang).map((item) => (
-          <li key={item}>
-            <CheckIcon size={13} />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        class="lp-btn lp-btn-primary lp-btn-block"
-        disabled={selectedSvc.soon}
-        onClick={() => navigate(user ? selectedSvc.route : '/register')}
-      >
-        <span>{selectedSvc.soon ? tr(lang, 'soon') : tr(lang, 'view_service')}</span>
-        {!selectedSvc.soon && <ArrowUpRightIcon size={15} />}
-      </button>
-    </div>
-  );
+  const botUrl = 'https://t.me/YekTapbot';
 
   return (
     <div class="landing-page" ref={rootRef}>
       <a class="landing-skip" href="#main">
         {L(lang, { fa: 'رفتن به محتوا', en: 'Skip to content', ar: 'انتقل إلى المحتوى', ru: 'К содержимому', tr: 'İçeriğe geç' })}
       </a>
-
-      <div class="lp-backdrop" aria-hidden="true">
-        <span class="lp-backdrop-grid" />
-        <span class="lp-backdrop-glow" />
-      </div>
+      <div class="lp-wash" aria-hidden="true" />
 
       <header class="lp-header">
         <div class="lp-header-bar">
@@ -264,19 +214,16 @@ export function LandingPage() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <span class="lp-brand-mark">
-              <BoltIcon size={17} />
-            </span>
+            <img class="lp-brand-icon" src={appIcon} alt="" width={36} height={36} />
             <span class="lp-brand-name">{tr(lang, 'brand')}</span>
+            <span class="lp-brand-tag">{tr(lang, 'brand_sub')}</span>
           </a>
 
-          <nav class="lp-nav" aria-label={L(lang, { fa: 'بخش‌های صفحه', en: 'Page sections', ar: 'أقسام الصفحة', ru: 'Разделы страницы', tr: 'Sayfa bölümleri' })}>
-            <a href="#services">{tr(lang, 'services_nav')}</a>
-            <a href="#how">{tr(lang, 'how_nav')}</a>
-            <a href="#faq">{tr(lang, 'faq_nav')}</a>
-          </nav>
-
           <div class="lp-header-actions">
+            <nav class="lp-nav" aria-label={L(lang, { fa: 'بخش‌های صفحه', en: 'Page sections', ar: 'أقسام الصفحة', ru: 'Разделы страницы', tr: 'Sayfa bölümleri' })}>
+              <a href="#services">{tr(lang, 'services_nav')}</a>
+              <a href="#faq">{tr(lang, 'faq_nav')}</a>
+            </nav>
             <LangSwitcher />
             <button
               type="button"
@@ -286,14 +233,8 @@ export function LandingPage() {
             >
               {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
-            <button
-              type="button"
-              class="lp-btn lp-btn-primary lp-header-cta"
-              aria-label={user ? tr(lang, 'open_panel') : tr(lang, 'sign_in')}
-              onClick={() => navigate(ctaTarget)}
-            >
-              <span aria-hidden="true">{user ? tr(lang, 'open_panel') : tr(lang, 'sign_in')}</span>
-              <ArrowUpRightIcon size={14} />
+            <button type="button" class="lp-header-cta" onClick={() => navigate(ctaTarget)}>
+              {user ? tr(lang, 'open_panel') : tr(lang, 'sign_in')}
             </button>
           </div>
         </div>
@@ -302,199 +243,132 @@ export function LandingPage() {
       <main id="main">
         {/* ---------- Hero ---------- */}
         <section class="lp-hero" aria-labelledby="landing-hero-title">
-          <div class="lp-hero-copy">
-            <div class="lp-eyebrow">
-              <span class="lp-eyebrow-dot" aria-hidden="true" />
-              <span>{tr(lang, 'hero_eyebrow')}</span>
-            </div>
-
-            <h1 id="landing-hero-title" class="lp-hero-title">
-              <span>{withPunct(h1Lead)}</span>
-              {h1Accent && <span class="lp-hero-accent">{withPunct(h1Accent)}</span>}
-            </h1>
-
-            <p class="lp-hero-lead">{tr(lang, 'hero_p')}</p>
-
-            <div class="lp-hero-actions">
-              <button type="button" class="lp-btn lp-btn-primary lp-btn-lg" onClick={() => navigate(ctaTarget)}>
-                <span>{tr(lang, 'hero_cta_primary')}</span>
-                <ArrowUpRightIcon size={16} />
-              </button>
-              <button type="button" class="lp-btn lp-btn-ghost lp-btn-lg" onClick={() => navigate(user ? '/panel/orders' : '/register')}>
-                {user
-                  ? L(lang, { fa: 'رفتن به سفارش‌ها', en: 'Go to orders', ar: 'الذهاب إلى الطلبات', ru: 'Перейти к заказам', tr: 'Siparişlere git' })
-                  : tr(lang, 'hero_cta_secondary')}
-              </button>
-            </div>
-
-            <ul class="lp-trust" role="list">
-              {trust.map((t) => (
-                <li key={t.txt}>
-                  <span class="lp-trust-icon" aria-hidden="true">{t.icon}</span>
-                  <span>{t.txt}</span>
-                </li>
-              ))}
-            </ul>
+          <div class="lp-tile" aria-hidden="true">
+            <img src={appIcon} alt="" width={132} height={132} fetchpriority="high" />
           </div>
 
-          {/* Product vignette: real-looking moments from the panel, not a stock illustration. */}
-          <div class="lp-stage" aria-hidden="true">
-            <span class="lp-ripple" />
-            <span class="lp-ripple lp-ripple-2" />
-            <span class="lp-ripple lp-ripple-3" />
-
-            <div class="lp-card lp-card-wallet">
-              <div class="lp-card-row">
-                <span class="lp-card-kicker">{L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance', ar: 'رصيد المحفظة', ru: 'Баланс кошелька', tr: 'Cüzdan bakiyesi' })}</span>
-                <WalletIcon size={15} />
-              </div>
-              <div class="lp-card-amount" dir="ltr">
-                $128<span>.40</span>
-              </div>
-              <div class="lp-card-tx">
-                <span class="lp-card-tx-dot" />
-                <span>HesabPay</span>
-                <span class="lp-card-tx-amt" dir="ltr">+$25.00</span>
-              </div>
-            </div>
-
-            <div class="lp-card lp-card-sms">
-              <div class="lp-card-row">
-                <span class="lp-card-app">
-                  <span class="lp-card-app-icon"><PlatformIcon id="telegram" size={14} /></span>
-                  <span>
-                    <strong>Telegram</strong>
-                    <small>{numbersSvc?.title(lang)}</small>
-                  </span>
-                </span>
-                <span class="lp-live">
-                  <span class="lp-live-dot" />
-                  <span dir="ltr">0:07</span>
-                </span>
-              </div>
-              <div class="lp-card-number" dir="ltr">+1 (415) ••• 0187</div>
-              <div class="lp-code" dir="ltr">
-                {'48291'.split('').map((d, i) => (
-                  <span key={i} style={{ animationDelay: `${0.5 + i * 0.09}s` }}>{d}</span>
-                ))}
-              </div>
-              <div class="lp-card-foot">
-                <CheckIcon size={13} />
-                <span>{L(lang, { fa: 'کد دریافت شد', en: 'Code received', ar: 'تم استلام الرمز', ru: 'Код получен', tr: 'Kod alındı' })}</span>
-              </div>
-            </div>
-
-            <div class="lp-card lp-card-order">
-              <div class="lp-card-row">
-                <span class="lp-card-app">
-                  <span class="lp-card-app-icon lp-ig"><PlatformIcon id="instagram" size={14} /></span>
-                  <span>
-                    <strong>Instagram</strong>
-                    <small>{socialSvc?.title(lang)}</small>
-                  </span>
-                </span>
-                <span class="lp-card-pct" dir="ltr">80%</span>
-              </div>
-              <div class="lp-progress"><span /></div>
-              <div class="lp-card-meta">
-                <span dir="ltr">2,400 / 3,000</span>
-                <span>{L(lang, { fa: 'در حال انجام', en: 'In progress', ar: 'قيد التنفيذ', ru: 'Выполняется', tr: 'İşleniyor' })}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ---------- Platform ticker ---------- */}
-        <section class="lp-ticker" aria-label={L(lang, { fa: 'برای اپ‌هایی که هر روز استفاده می‌کنی', en: 'For the apps you use every day', ar: 'للتطبيقات التي تستخدمها يومياً', ru: 'Для приложений, которыми вы пользуетесь каждый день', tr: 'Her gün kullandığın uygulamalar için' })}>
-          <p class="lp-ticker-label">
-            {L(lang, { fa: 'برای اپ‌هایی که هر روز استفاده می‌کنی', en: 'For the apps you use every day', ar: 'للتطبيقات التي تستخدمها يومياً', ru: 'Для приложений, которыми вы пользуетесь каждый день', tr: 'Her gün kullandığın uygulamalar için' })}
+          <p class="lp-eyebrow">
+            <span class="lp-eyebrow-rule" aria-hidden="true" />
+            {tr(lang, 'hero_eyebrow')}
+            <span class="lp-eyebrow-rule" aria-hidden="true" />
           </p>
-          <div class="lp-ticker-track" dir="ltr">
-            {[0, 1].map((copy) => (
-              <ul key={copy} class="lp-ticker-row" role="list" aria-hidden={copy === 1}>
-                {platforms.map((p) => (
-                  <li key={p.id}>{p.name}</li>
-                ))}
-              </ul>
-            ))}
+
+          <h1 id="landing-hero-title" class="lp-hero-title">
+            <span>{tightPunct(h1Lead)}</span>
+            {h1Accent && <span class="lp-hero-accent">{tightPunct(h1Accent)}</span>}
+          </h1>
+
+          <p class="lp-hero-lead">{tr(lang, 'hero_p')}</p>
+
+          <div class="lp-dock">
+            <button type="button" class="lp-dock-btn is-primary" onClick={() => navigate(user ? '/panel' : '/register')}>
+              <span class="lp-dock-icon" aria-hidden="true"><GlobeIcon size={20} /></span>
+              <span class="lp-dock-text">
+                <small>{L(lang, { fa: 'در مرورگر', en: 'On the web', ar: 'على الويب', ru: 'В браузере', tr: 'Web’de' })}</small>
+                <strong>{user ? tr(lang, 'hero_cta_primary') : tr(lang, 'hero_cta_secondary')}</strong>
+              </span>
+            </button>
+            <a class="lp-dock-btn" href={botUrl} target="_blank" rel="noopener noreferrer">
+              <span class="lp-dock-icon lp-tg" aria-hidden="true"><PlatformIcon id="telegram" size={19} /></span>
+              <span class="lp-dock-text">
+                <small>{L(lang, { fa: 'در تلگرام', en: 'In Telegram', ar: 'في تيليجرام', ru: 'В Telegram', tr: 'Telegram’da' })}</small>
+                <strong>{L(lang, { fa: 'ربات یک‌تپ', en: 'YekTap bot', ar: 'بوت YekTap', ru: 'Бот YekTap', tr: 'YekTap botu' })}</strong>
+              </span>
+            </a>
           </div>
+
+          <ul class="lp-assurances" role="list">
+            {trust.map((t) => (
+              <li key={t.txt}>
+                {t.icon}
+                <span>{t.txt}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        {/* ---------- Metrics ---------- */}
-        <section class="lp-wrap" data-reveal>
-          <dl class="lp-metrics">
+        {/* ---------- Numbers ---------- */}
+        <section class="lp-wrap" aria-label={L(lang, { fa: 'یک‌تپ در یک نگاه', en: 'YekTap at a glance', ar: 'YekTap في لمحة', ru: 'YekTap в цифрах', tr: 'Bir bakışta YekTap' })} data-reveal>
+          <dl class="lp-stats">
             {metrics.map((m) => (
-              <div key={m.val} class="lp-metric">
+              <div key={m.val} class="lp-stat">
                 <dt>{m.lbl}</dt>
-                <dd dir="ltr">{m.val}</dd>
+                <dd dir={rtl ? undefined : 'ltr'}>{m.val}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        {/* ---------- Services index ---------- */}
+        {/* ---------- Services ---------- */}
         <section id="services" class="lp-section lp-wrap" aria-labelledby="landing-services-title">
-          <div class="lp-section-head" data-reveal>
-            {sectionLabel('01', tr(lang, 'showcase_eyebrow'))}
-            <h2 id="landing-services-title">{withPunct(tr(lang, 'showcase_h2'))}</h2>
+          <div class="lp-head" data-reveal>
+            <p class="lp-kicker">{tr(lang, 'showcase_eyebrow')}</p>
+            <h2 id="landing-services-title">{tightPunct(tr(lang, 'showcase_h2'))}</h2>
             <p>{tr(lang, 'showcase_sub')}</p>
           </div>
 
-          <div class="lp-services" data-reveal>
-            <ul class="lp-index" role="list">
-              {SERVICE_REGISTRY.map((svc, i) => {
-                const active = selectedId === svc.id;
-                return (
-                  <li key={svc.id} class={`lp-index-item ${active ? 'is-active' : ''} ${svc.soon ? 'is-soon' : ''}`}>
-                    <button
-                      type="button"
-                      class="lp-index-btn"
-                      aria-pressed={active}
-                      aria-controls="landing-preview"
-                      onClick={() => setSelectedId(svc.id)}
-                    >
-                      <span class="lp-index-num" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
-                      <span class="lp-index-body">
-                        <span class="lp-index-title">{svc.title(lang)}</span>
-                        <span class="lp-index-meta">{svc.metaTag(lang)}</span>
+          <ul class="lp-cards" role="list" data-reveal>
+            {services.map((svc, i) => {
+              const items = svc.previewItems(lang);
+              return (
+                <li key={svc.id} class={`lp-card-cell ${i < 2 ? 'is-wide' : ''}`}>
+                  <button
+                    type="button"
+                    class={`lp-card ${svc.soon ? 'is-soon' : ''}`}
+                    disabled={svc.soon}
+                    onClick={() => navigate(user ? svc.route : '/register')}
+                  >
+                    <span class="lp-card-top">
+                      <span class={`lp-card-icon accent-${svc.accent}`}>
+                        <ServiceCategoryIcon id={svc.id} size={24} />
                       </span>
+                    </span>
+                    <span class="lp-card-title">{svc.title(lang)}</span>
+                    <span class="lp-card-desc">{svc.soon ? svc.soonNote?.(lang) : svc.shortDesc(lang)}</span>
+                    <span class="lp-card-chips">
+                      {items.slice(0, 3).map((it) => (
+                        <span key={it} class="lp-chip">{it}</span>
+                      ))}
+                      {items.length > 3 && (
+                        <span class="lp-chip lp-chip-more">{num(`${items.length - 3}+`)}</span>
+                      )}
+                    </span>
+                    <span class="lp-card-foot">
+                      <span class="lp-card-meta">{svc.metaTag(lang)}</span>
                       {svc.soon ? (
                         <span class="badge badge-soon">{tr(lang, 'soon')}</span>
                       ) : (
-                        <span class="lp-index-arrow" aria-hidden="true"><ArrowUpRightIcon size={16} /></span>
+                        <span class="lp-card-go">
+                          {tr(lang, 'view_service')}
+                          <ArrowUpRightIcon size={14} />
+                        </span>
                       )}
-                    </button>
-                    {active && <div class="lp-detail lp-detail-inline">{detail}</div>}
-                  </li>
-                );
-              })}
-            </ul>
-
-            <aside id="landing-preview" class="lp-detail lp-detail-side" aria-live="polite">
-              <span class={`lp-detail-wash accent-${selectedSvc.accent}`} aria-hidden="true" />
-              {detail}
-            </aside>
-          </div>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         {/* ---------- How it works ---------- */}
         <section id="how" class="lp-section lp-wrap" aria-labelledby="landing-how-title">
-          <div class="lp-section-head" data-reveal>
-            {sectionLabel('02', tr(lang, 'how_nav'))}
+          <div class="lp-head" data-reveal>
+            <p class="lp-kicker">{tr(lang, 'how_nav')}</p>
             <h2 id="landing-how-title">
-              {withPunct(L(lang, {
-                fa: 'سه قدم ساده از ثبت‌نام تا تحویل فوری.',
-                en: 'Three simple steps from sign-up to instant delivery.',
-                ar: 'ثلاث خطوات بسيطة من التسجيل حتى التسليم الفوري.',
-                ru: 'Три простых шага от регистрации до мгновенной выдачи.',
-                tr: 'Kayıttan anında teslimata üç basit adım.',
+              {tightPunct(L(lang, {
+                fa: 'از ثبت‌نام تا اولین سفارش، در چند دقیقه.',
+                en: 'From sign-up to first order in minutes.',
+                ar: 'من التسجيل إلى أول طلب في دقائق.',
+                ru: 'От регистрации до первого заказа — за пару минут.',
+                tr: 'Kayıttan ilk siparişe birkaç dakikada.',
               }))}
             </h2>
           </div>
           <ol class="lp-steps" role="list" data-reveal>
             {steps.map((st, i) => (
               <li key={st.title} class="lp-step">
-                <span class="lp-step-num" dir="ltr" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span class="lp-step-num" aria-hidden="true">{num(String(i + 1))}</span>
                 <h3>{st.title}</h3>
                 <p>{st.desc}</p>
               </li>
@@ -503,22 +377,14 @@ export function LandingPage() {
         </section>
 
         {/* ---------- FAQ ---------- */}
-        <section id="faq" class="lp-section lp-wrap lp-faq" aria-labelledby="landing-faq-title">
-          <div class="lp-faq-side" data-reveal>
-            {sectionLabel('03', tr(lang, 'faq_nav'))}
+        <section id="faq" class="lp-section lp-wrap lp-faq-wrap" aria-labelledby="landing-faq-title">
+          <div class="lp-head" data-reveal>
+            <p class="lp-kicker">{tr(lang, 'faq_nav')}</p>
             <h2 id="landing-faq-title">
-              {withPunct(L(lang, { fa: 'پاسخ پرسش‌های رایج', en: 'Answers, before you ask.', ar: 'إجابات قبل أن تسأل.', ru: 'Ответы на частые вопросы', tr: 'Sormadan önce yanıtlar.' }))}
+              {L(lang, { fa: 'پیش از شروع، این‌ها را بدان', en: 'Good to know before you start', ar: 'ما يفيدك معرفته قبل البدء', ru: 'Что полезно знать заранее', tr: 'Başlamadan önce bilmen gerekenler' })}
             </h2>
-            <p>
-              {L(lang, { fa: 'هنوز سؤالی داری؟', en: 'Still have a question?', ar: 'لا يزال لديك سؤال؟', ru: 'Остались вопросы?', tr: 'Hâlâ bir sorun mu var?' })}
-            </p>
-            <a class="lp-text-link" href="https://t.me/YekTapbot" target="_blank" rel="noopener noreferrer">
-              <span>{L(lang, { fa: 'ربات یک‌تپ را باز کن', en: 'Open the YekTap bot', ar: 'افتح بوت YekTap', ru: 'Открыть бота YekTap', tr: 'YekTap botunu aç' })}</span>
-              <ArrowUpRightIcon size={14} />
-            </a>
           </div>
-
-          <div class="lp-faq-list" data-reveal>
+          <div class="lp-faq" data-reveal>
             {faqs.map((item, idx) => {
               const open = openFaq === idx;
               return (
@@ -533,7 +399,9 @@ export function LandingPage() {
                       onClick={() => setOpenFaq(open ? null : idx)}
                     >
                       <span>{item.q}</span>
-                      <span class="lp-faq-toggle" aria-hidden="true" />
+                      <span class="lp-faq-toggle" aria-hidden="true">
+                        <ChevronDownIcon size={16} />
+                      </span>
                     </button>
                   </h3>
                   {open && (
@@ -546,72 +414,54 @@ export function LandingPage() {
             })}
           </div>
         </section>
+      </main>
 
-        {/* ---------- Final CTA ---------- */}
-        <section class="lp-wrap lp-section-tight" data-reveal>
-          <div class="lp-final">
-            <span class="lp-final-grid" aria-hidden="true" />
-            <span class="lp-final-glow" aria-hidden="true" />
-            <div class="lp-final-copy">
-              <h2>{L(lang, { fa: 'آماده‌ای شروع کنی؟', en: 'Ready to get started?', ar: 'هل أنت مستعد للبدء؟', ru: 'Готовы начать?', tr: 'Başlamaya hazır mısın?' })}</h2>
+      {/* ---------- Contact footer ---------- */}
+      <footer class="lp-footer">
+        <div class="lp-wrap">
+          <div class="lp-contact" data-reveal>
+            <div class="lp-contact-id">
+              <h2>
+                {user
+                  ? L(lang, { fa: 'از همان‌جا که بودی ادامه بده', en: 'Pick up where you left off', ar: 'تابع من حيث توقفت', ru: 'Продолжайте с того места, где остановились', tr: 'Kaldığın yerden devam et' })
+                  : L(lang, { fa: 'با یک حساب رایگان شروع کن', en: 'Start with a free account', ar: 'ابدأ بحساب مجاني', ru: 'Начните с бесплатного аккаунта', tr: 'Ücretsiz bir hesapla başla' })}
+              </h2>
               <p>
                 {L(lang, {
-                  fa: 'ثبت‌نام رایگان است و کمتر از یک دقیقه طول می‌کشد.',
-                  en: 'Signing up is free and takes less than a minute.',
-                  ar: 'التسجيل مجاني ويستغرق أقل من دقيقة.',
-                  ru: 'Регистрация бесплатна и занимает меньше минуты.',
-                  tr: 'Kayıt ücretsiz ve bir dakikadan kısa sürer.',
+                  fa: 'ثبت‌نام کمتر از یک دقیقه طول می‌کشد؛ هر وقت آماده بودی کیف پولت را شارژ کن.',
+                  en: 'Sign-up takes less than a minute. Top up whenever you’re ready.',
+                  ar: 'التسجيل يستغرق أقل من دقيقة، واشحن محفظتك متى شئت.',
+                  ru: 'Регистрация занимает меньше минуты, а пополнить кошелёк можно когда удобно.',
+                  tr: 'Kayıt bir dakikadan kısa sürer; bakiyeni istediğin zaman yükle.',
                 })}
               </p>
             </div>
-            <div class="lp-final-actions">
-              <button type="button" class="lp-btn lp-btn-light lp-btn-lg" onClick={() => navigate(user ? '/panel' : '/register')}>
+            <div class="lp-contact-links">
+              <button type="button" class="lp-contact-link is-primary" onClick={() => navigate(user ? '/panel' : '/register')}>
+                <GlobeIcon size={18} />
                 <span>{user ? tr(lang, 'open_panel') : tr(lang, 'hero_cta_secondary')}</span>
-                <ArrowUpRightIcon size={15} />
               </button>
-              <a class="lp-btn lp-btn-outline-light lp-btn-lg" href="https://t.me/YekTapbot" target="_blank" rel="noopener noreferrer">
-                <PlatformIcon id="telegram" size={15} />
-                <span>{L(lang, { fa: 'باز کردن در تلگرام', en: 'Open in Telegram', ar: 'افتح في تيليجرام', ru: 'Открыть в Telegram', tr: 'Telegram’da aç' })}</span>
+              <a class="lp-contact-link" href={botUrl} target="_blank" rel="noopener noreferrer">
+                <span class="lp-tg"><PlatformIcon id="telegram" size={18} /></span>
+                <span>{L(lang, { fa: 'ربات تلگرام', en: 'Telegram bot', ar: 'بوت تيليجرام', ru: 'Бот в Telegram', tr: 'Telegram botu' })}</span>
               </a>
+              <button type="button" class="lp-contact-link" onClick={() => navigate('/login')}>
+                <LockIcon size={17} />
+                <span>{tr(lang, 'sign_in')}</span>
+              </button>
             </div>
           </div>
-        </section>
-      </main>
 
-      <footer class="lp-footer">
-        <div class="lp-footer-inner">
-          <div class="lp-footer-brand">
-            <a
-              href="/"
-              class="lp-brand"
-              onClick={(e) => {
-                e.preventDefault();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            >
-              <span class="lp-brand-mark">
-                <BoltIcon size={15} />
-              </span>
-              <span class="lp-brand-name">{tr(lang, 'brand')}</span>
-            </a>
-            <p>{tr(lang, 'tagline')}</p>
+          <div class="lp-footer-bottom">
+            <span class="lp-footer-brand">
+              <img src={appIcon} alt="" width={24} height={24} />
+              <strong>{tr(lang, 'brand')}</strong>
+              <span>{tr(lang, 'tagline')}</span>
+            </span>
+            <span>
+              © {num(String(new Date().getFullYear()))} {tr(lang, 'brand')}
+            </span>
           </div>
-          <nav class="lp-footer-nav" aria-label={L(lang, { fa: 'پیوندهای پانویس', en: 'Footer links', ar: 'روابط التذييل', ru: 'Ссылки в подвале', tr: 'Alt bilgi bağlantıları' })}>
-            <a href="#services">{tr(lang, 'services_nav')}</a>
-            <a href="#how">{tr(lang, 'how_nav')}</a>
-            <a href="#faq">{tr(lang, 'faq_nav')}</a>
-            <button type="button" onClick={() => navigate('/login')}>{tr(lang, 'sign_in')}</button>
-            <button type="button" onClick={() => navigate('/register')}>{tr(lang, 'sign_up')}</button>
-          </nav>
-        </div>
-        <div class="lp-footer-copy">
-          <span>
-            © <span class="ltr-num">{new Date().getFullYear()}</span> {tr(lang, 'brand')}
-          </span>
-          <span class="lp-footer-status">
-            <span class="lp-live-dot" aria-hidden="true" />
-            {L(lang, { fa: 'همه سرویس‌ها فعال', en: 'All systems operational', ar: 'جميع الأنظمة تعمل', ru: 'Все системы работают', tr: 'Tüm sistemler çalışıyor' })}
-          </span>
         </div>
       </footer>
     </div>

@@ -59,36 +59,6 @@ body.scroll-locked .sheet-panel {
   min-block-size: 0;
 }
 
-/* Language select styled as a pill: visible badge, invisible native <select> on top. */
-.pill-select {
-  position: relative;
-  cursor: pointer;
-}
-.pill-select select {
-  appearance: none;
-  -webkit-appearance: none;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  padding: 0;
-  cursor: pointer;
-}
-.pill-select.pill-select-overlay select {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  opacity: 0;
-}
-.pill-select select:focus-visible {
-  outline: none;
-}
-.pill-select:focus-within {
-  outline: 2px solid var(--focus-ring, var(--sky-500));
-  outline-offset: 2px;
-}
-
 .icon-btn.active {
   background: var(--surface-2);
   border-color: var(--hairline-strong);

@@ -581,3 +581,93 @@ html[dir='rtl'] .micro-label { letter-spacing: 0; text-transform: none; }
   .pay-head { padding-inline: var(--space-4) 10px; }
   .pay-amount-val { font-size: 23px; }
 }
+
+/* ---------- Select (custom dropdown; replaces native <select> everywhere) ---------- */
+.ui-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-inline-size: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.ui-select:disabled { opacity: 0.55; cursor: not-allowed; }
+.ui-select-value { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select-value.is-placeholder { color: var(--ink-3); }
+.ui-select-chevron { display: inline-flex; flex-shrink: 0; color: var(--ink-3); transition: transform var(--dur) var(--ease-out); }
+.ui-select.is-open .ui-select-chevron { transform: rotate(180deg); }
+
+/* Field: same box as .input */
+.ui-select-field {
+  inline-size: 100%;
+  block-size: 42px;
+  padding-inline: 13px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-2);
+  font-size: 13.5px;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+.ui-select-field:hover:not(:disabled) { border-color: color-mix(in srgb, var(--ink) 28%, var(--hairline-strong)); }
+.ui-select-field:focus-visible,
+.ui-select-field.is-open {
+  outline: none;
+  border-color: var(--sky-500);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky-500) 18%, transparent);
+}
+
+/* Pill: the host class (e.g. .landing-lang / .pill-control) supplies the box */
+.ui-select-pill { gap: 6px; }
+
+/* Menu */
+.ui-select-menu {
+  position: fixed;
+  z-index: 90;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-popover);
+  animation: ui-select-in 140ms var(--ease-out);
+  transform-origin: top center;
+}
+.ui-select-menu.is-up { transform-origin: bottom center; animation-name: ui-select-in-up; }
+@keyframes ui-select-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+@keyframes ui-select-in-up { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+
+.ui-select-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 40px;
+  padding-inline: 12px 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+.ui-select-menu:focus, .ui-select-menu:focus-visible { outline: none; }
+.ui-select-option.is-active { background: var(--surface-2); }
+.ui-select-option.is-selected { font-weight: 700; }
+.ui-select-option[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.ui-select-option-label { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select-option-hint { flex-shrink: 0; font-size: 12px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ui-select-check { display: inline-flex; flex-shrink: 0; inline-size: 15px; color: var(--sky-600); }
+
+@media (pointer: coarse) {
+  .ui-select-option { min-block-size: 44px; font-size: 15px; }
+  .ui-select-field { block-size: var(--touch-min, 44px); font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-select-menu { animation: none; }
+}

@@ -4,6 +4,7 @@ import { api } from '../../api/client';
 import { L, tr, fmtNum, formatMoneyCents } from '../../i18n';
 import { RefreshIcon, CopyIcon, ChevronDownIcon, SearchIcon } from '../../components/Icons';
 import type { LangCode } from '../../types';
+import { Select } from '../../components/Select';
 
 type Kind = 'numbers' | 'smm' | 'digital';
 type StatusFilter = 'all' | 'open' | 'refunded';
@@ -371,24 +372,16 @@ export function AdminOrdersPanel() {
               {t.refund}
             </button>
           )}
-          <select
-            class="select admin-status-select"
-            aria-label={t.setStatus}
+          <Select
+            class="admin-status-select"
+            ariaLabel={t.setStatus}
+            placeholder={t.setStatus}
             disabled={isBusy(o)}
             value=""
-            onChange={(e) => {
-              const v = (e.target as HTMLSelectElement).value;
-              (e.target as HTMLSelectElement).value = '';
-              if (v) setLocalStatus(o, v);
-            }}
-          >
-            <option value="">{t.setStatus}</option>
-            {STATUS_OPTIONS[kind].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setLocalStatus(o, v)}
+            menuWidth={180}
+            options={STATUS_OPTIONS[kind].map((s) => ({ value: s, label: s }))}
+          />
         </div>
       </div>
     );

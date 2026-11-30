@@ -14,6 +14,7 @@ import {
   LockIcon,
 } from '../../components/Icons';
 import { AdminOrdersPanel } from './AdminOrdersPanel';
+import { Select } from '../../components/Select';
 
 type AdminTab = 'overview' | 'deposits' | 'orders' | 'users' | 'promos' | 'settings';
 
@@ -678,11 +679,12 @@ export function AdminPage() {
               <div class="admin-adjust-grid">
                 <div class="field">
                   <label for="adm-adj-kind">{L(lang, { fa: 'نوع تغییر', en: 'Type', ar: 'النوع', ru: 'Тип', tr: 'Tür' })}</label>
-                  <select id="adm-adj-kind" class="select" value={adjKind} onChange={(e) => setAdjKind((e.target as HTMLSelectElement).value as typeof adjKind)}>
-                    {ADJ_KINDS.map((k) => (
-                      <option key={k.id} value={k.id}>{k.label}</option>
-                    ))}
-                  </select>
+                  <Select
+                    id="adm-adj-kind"
+                    value={adjKind}
+                    onChange={(v) => setAdjKind(v as typeof adjKind)}
+                    options={ADJ_KINDS.map((k) => ({ value: k.id, label: k.label }))}
+                  />
                 </div>
                 <div class="field">
                   <label for="adm-adj-amount">
@@ -783,10 +785,15 @@ export function AdminPage() {
               <div class="admin-field-row">
                 <div class="field">
                   <label for="adm-promo-type">{L(lang, { fa: 'نوع جایزه', en: 'Reward type', ar: 'نوع المكافأة', ru: 'Тип награды', tr: 'Ödül türü' })}</label>
-                  <select id="adm-promo-type" class="select" value={newPromo.rewardType} onChange={(e) => setNewPromo({ ...newPromo, rewardType: (e.target as HTMLSelectElement).value })}>
-                    <option value="points">{L(lang, { fa: 'امتیاز', en: 'Points', ar: 'نقاط', ru: 'Баллы', tr: 'Puan' })}</option>
-                    <option value="wallet">{L(lang, { fa: 'موجودی کیف پول (سنت)', en: 'Wallet credit (cents)', ar: 'رصيد المحفظة (سنت)', ru: 'Баланс кошелька (центы)', tr: 'Cüzdan bakiyesi (sent)' })}</option>
-                  </select>
+                  <Select
+                    id="adm-promo-type"
+                    value={newPromo.rewardType}
+                    onChange={(v) => setNewPromo({ ...newPromo, rewardType: v })}
+                    options={[
+                      { value: 'points', label: L(lang, { fa: 'امتیاز', en: 'Points', ar: 'نقاط', ru: 'Баллы', tr: 'Puan' }) },
+                      { value: 'wallet', label: L(lang, { fa: 'موجودی کیف پول (سنت)', en: 'Wallet credit (cents)', ar: 'رصيد المحفظة (سنت)', ru: 'Баланс кошелька (центы)', tr: 'Cüzdan bakiyesi (sent)' }) },
+                    ]}
+                  />
                 </div>
                 <div class="field">
                   <label for="adm-promo-val">

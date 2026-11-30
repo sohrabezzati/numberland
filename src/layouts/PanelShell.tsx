@@ -20,6 +20,7 @@ import {
 } from '../components/Icons';
 import { NotificationsPopover } from '../components/NotificationsPopover';
 import { haptic } from '../telegram';
+import { Select } from '../components/Select';
 
 export function PanelShell({ children }: { children: ComponentChildren }) {
   const {
@@ -176,21 +177,21 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
               <span class={`cur-opt ${currency === 'USD' ? 'active' : ''}`}>USD</span>
             </button>
 
-            <label class="pill-control pill-select pill-select-overlay hide-sm">
-              <GlobeIcon size={14} />
-              <span aria-hidden="true">{currentLang.badge}</span>
-              <select
-                aria-label={L(lang, { fa: 'زبان', en: 'Language', ar: 'اللغة', ru: 'Язык', tr: 'Dil' })}
-                value={lang}
-                onChange={(e) => setLang((e.target as HTMLSelectElement).value as LangCode)}
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code} lang={l.code}>
-                    {l.native}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              variant="pill"
+              class="pill-control hide-sm"
+              ariaLabel={L(lang, { fa: 'زبان', en: 'Language', ar: 'اللغة', ru: 'Язык', tr: 'Dil' })}
+              value={lang}
+              onChange={(v) => setLang(v as LangCode)}
+              options={LANGUAGES.map((l) => ({ value: l.code, label: l.native, lang: l.code, dir: l.rtl ? 'rtl' : 'ltr' }))}
+              menuWidth={168}
+              trigger={
+                <>
+                  <GlobeIcon size={14} />
+                  <span>{currentLang.badge}</span>
+                </>
+              }
+            />
 
             <button type="button" class="icon-btn hide-sm" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
               {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}

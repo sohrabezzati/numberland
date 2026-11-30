@@ -6,6 +6,7 @@ import { tr, L, pickFaEn, fmtNum, formatMoneyUsd, formatMoneyCents } from '../..
 import { haptic } from '../../telegram';
 import { PlatformIcon, RefreshIcon, SearchIcon, PackageIcon, MegaphoneIcon, CloseIcon } from '../../components/Icons';
 import { EmptyState, SkeletonCards, TONE_BADGE, fmtDateTime, type Tone } from './commerceUi';
+import { Select } from '../../components/Select';
 
 interface CatalogRes {
   platforms: Array<{ id: string; labelEn: string; labelFa: string }>;
@@ -454,22 +455,23 @@ export function SocialMediaPage() {
               </span>
             </div>
 
-            <select
-              class="select"
-              aria-label={L(lang, { fa: 'دسته‌بندی', en: 'Category', ar: 'الفئة', ru: 'Категория', tr: 'Kategori' })}
+            <Select
+              ariaLabel={L(lang, { fa: 'دسته‌بندی', en: 'Category', ar: 'الفئة', ru: 'Категория', tr: 'Kategori' })}
               value={categoryEn}
-              onChange={(e) => {
-                setCategoryEn((e.target as HTMLSelectElement).value);
+              onChange={(v) => {
+                setCategoryEn(v);
                 setPage(0);
               }}
-            >
-              <option value="">{tr(lang, 'all_categories')}</option>
-              {(catalog?.categories || []).map((c) => (
-                <option key={c.categoryEn} value={c.categoryEn}>
-                  {pickFaEn(lang, c.categoryFa, c.categoryEn)} ({fmtNum(c.count)})
-                </option>
-              ))}
-            </select>
+              menuWidth={260}
+              options={[
+                { value: '', label: tr(lang, 'all_categories') },
+                ...(catalog?.categories || []).map((c) => ({
+                  value: c.categoryEn,
+                  label: pickFaEn(lang, c.categoryFa, c.categoryEn),
+                  hint: fmtNum(c.count),
+                })),
+              ]}
+            />
           </div>
 
           {!loading && catalog && !catalog.configured && catalog.items.length === 0 ? (

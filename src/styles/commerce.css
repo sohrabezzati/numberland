@@ -139,7 +139,7 @@
   color: var(--ink-3);
   pointer-events: none;
 }
-:is(.smm-page, .digi-page) .cm-filters .select { min-inline-size: 0; text-overflow: ellipsis; }
+:is(.smm-page, .digi-page) .cm-filters .ui-select { min-inline-size: 0; }
 
 :is(.smm-page, .digi-page) .cm-toggle {
   display: inline-flex;

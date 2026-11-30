@@ -507,7 +507,7 @@ html[data-theme='dark'] .admin-btn-danger:hover:not(:disabled) { color: #1f0a10;
   gap: 8px;
   margin-block-start: 12px;
 }
-.admin-status-select { inline-size: auto; block-size: 44px; max-inline-size: 100%; }
+.admin-status-select { inline-size: auto; min-inline-size: 160px; block-size: 44px; max-inline-size: 100%; }
 
 .admin-spin { display: inline-flex; animation: admin-rotate 0.9s linear infinite; }
 @keyframes admin-rotate { to { transform: rotate(360deg); } }

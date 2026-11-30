@@ -1,28 +1,28 @@
 import { useStore } from '../../state/store';
 import { L, LANGUAGES } from '../../i18n';
 import type { LangCode } from '../../types';
-import { GlobeIcon, ChevronDownIcon } from '../../components/Icons';
+import { GlobeIcon } from '../../components/Icons';
+import { Select } from '../../components/Select';
 
-/** Compact five-language picker for the public pages (native <select> for accessibility). */
+/** Compact five-language picker for the public pages. */
 export function LangSwitcher({ tone = 'default' }: { tone?: 'default' | 'onDark' }) {
   const { lang, setLang } = useStore();
   const current = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0];
   return (
-    <label class={`landing-lang ${tone === 'onDark' ? 'landing-lang--dark' : ''}`}>
-      <GlobeIcon size={15} />
-      <span class="landing-lang-badge" aria-hidden="true">{current.badge}</span>
-      <ChevronDownIcon size={13} />
-      <select
-        aria-label={L(lang, { fa: 'زبان', en: 'Language', ar: 'اللغة', ru: 'Язык', tr: 'Dil' })}
-        value={lang}
-        onChange={(e) => setLang((e.target as HTMLSelectElement).value as LangCode)}
-      >
-        {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code} lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}>
-            {l.native}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      variant="pill"
+      class={`landing-lang ${tone === 'onDark' ? 'landing-lang--dark' : ''}`}
+      ariaLabel={L(lang, { fa: 'زبان', en: 'Language', ar: 'اللغة', ru: 'Язык', tr: 'Dil' })}
+      value={lang}
+      onChange={(v) => setLang(v as LangCode)}
+      options={LANGUAGES.map((l) => ({ value: l.code, label: l.native, lang: l.code, dir: l.rtl ? 'rtl' : 'ltr' }))}
+      menuWidth={168}
+      trigger={
+        <>
+          <GlobeIcon size={15} />
+          <span class="landing-lang-badge">{current.badge}</span>
+        </>
+      }
+    />
   );
 }
