@@ -74,7 +74,8 @@ function initialLang(): LangCode {
   if (saved) return normalizeLang(saved);
   const tgLang = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { language_code?: string } } } } })
     .Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
-  return normalizeLang(tgLang || 'en');
+  // Then the browser's language, so a Persian visitor from search lands on Persian.
+  return normalizeLang(tgLang || (typeof navigator !== 'undefined' ? navigator.language : '') || 'en');
 }
 
 /** Theme: explicit user choice wins; otherwise follow Telegram's color scheme. */

@@ -68,7 +68,7 @@ const MESSAGES = {
     btn_back_topup: '‹ Back',
 
     welcome_title: '<b>Gelim</b>',
-    welcome_tagline: 'Every digital service you need, in one place.',
+    welcome_tagline: 'Make yourself at home — it’s your Gelim.',
     welcome_hi: 'Hi, <b>{name}</b> 👋',
     welcome_hi_plain: 'Welcome 👋',
     status_online: 'Status: <b>Online</b>',
@@ -558,7 +558,7 @@ const MESSAGES = {
     btn_back_topup: '‹ رجوع',
 
     welcome_title: '<b>Gelim</b>',
-    welcome_tagline: 'كل خدمة رقمية تحتاجها، في مكان واحد.',
+    welcome_tagline: 'خذ راحتك، گلیم بيتك.',
     welcome_hi: 'مرحبًا <b>{name}</b> 👋',
     welcome_hi_plain: 'أهلًا بك 👋',
     status_online: 'الحالة: <b>متصل</b>',
@@ -803,7 +803,7 @@ const MESSAGES = {
     btn_back_topup: '‹ Назад',
 
     welcome_title: '<b>Gelim</b>',
-    welcome_tagline: 'Все нужные цифровые сервисы — в одном месте.',
+    welcome_tagline: 'Располагайтесь — это ваш Gelim.',
     welcome_hi: 'Привет, <b>{name}</b> 👋',
     welcome_hi_plain: 'Добро пожаловать 👋',
     status_online: 'Статус: <b>Онлайн</b>',
@@ -1048,7 +1048,7 @@ const MESSAGES = {
     btn_back_topup: '‹ Geri',
 
     welcome_title: '<b>Gelim</b>',
-    welcome_tagline: 'İhtiyacın olan her dijital hizmet, tek bir yerde.',
+    welcome_tagline: 'Rahatına bak, Gelim senin.',
     welcome_hi: 'Merhaba <b>{name}</b> 👋',
     welcome_hi_plain: 'Hoş geldiniz 👋',
     status_online: 'Durum: <b>Çevrimiçi</b>',

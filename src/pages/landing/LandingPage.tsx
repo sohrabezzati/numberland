@@ -3,6 +3,7 @@ import { useStore } from '../../state/store';
 import { SERVICE_REGISTRY } from '../../data/servicesRegistry';
 import { tr, L } from '../../i18n';
 import { LangSwitcher } from './LangSwitcher';
+import { setPageMeta } from '../../seo';
 import { BrandMark, BrandName } from '../../components/brand/BrandMark';
 import { HeroStage } from '../../components/brand/HeroStage';
 import { ServiceArt, type ServiceArtId } from '../../components/brand/ServiceArt';
@@ -71,11 +72,11 @@ export function LandingPage() {
       accent: 'sky',
       title: L(lang, { fa: 'حساب بساز', en: 'Create your account', ar: 'أنشئ حسابك', ru: 'Создайте аккаунт', tr: 'Hesabını oluştur' }),
       desc: L(lang, {
-        fa: 'با ایمیل یا شماره موبایل، در کمتر از یک دقیقه ثبت‌نام کن؛ روی موبایل و کامپیوتر.',
-        en: 'Sign up with your email or phone number in under a minute, on your phone or your computer.',
-        ar: 'سجّل ببريدك الإلكتروني أو رقم هاتفك في أقل من دقيقة، من الجوال أو الكمبيوتر.',
-        ru: 'Зарегистрируйтесь по электронной почте или номеру телефона меньше чем за минуту — с телефона или компьютера.',
-        tr: 'E-posta adresin ya da telefon numaranla bir dakikadan kısa sürede kaydol; telefondan da bilgisayardan da.',
+        fa: 'با حساب گوگل یا ایمیلت در کمتر از یک دقیقه ثبت‌نام کن؛ روی موبایل یا کامپیوتر.',
+        en: 'Sign up with Google or your email in under a minute, on your phone or your computer.',
+        ar: 'سجّل بحساب جوجل أو ببريدك الإلكتروني في أقل من دقيقة، من الجوال أو الكمبيوتر.',
+        ru: 'Зарегистрируйтесь через Google или по электронной почте меньше чем за минуту — с телефона или компьютера.',
+        tr: 'Google hesabınla ya da e-postanla bir dakikadan kısa sürede kaydol; telefondan da bilgisayardan da.',
       }),
     },
     {
@@ -180,17 +181,27 @@ export function LandingPage() {
     return () => io.disconnect();
   }, []);
 
+  // SEO: title ≤ 60 chars with the core keywords; description ≤ 160 chars leading with the slogan.
   useEffect(() => {
-    document.title = L(lang, {
-      fa: 'گلیم | شماره مجازی، رشد شبکه‌های اجتماعی و حساب‌های دیجیتال',
-      en: 'Gelim — Virtual numbers, social media growth and digital accounts',
-      ar: 'گلیم — أرقام افتراضية ونمو على الشبكات الاجتماعية وحسابات رقمية',
-      ru: 'Gelim — виртуальные номера, продвижение в соцсетях и цифровые аккаунты',
-      tr: 'Gelim — Sanal numaralar, sosyal medya büyümesi ve dijital hesaplar',
+    setPageMeta(lang, {
+      title: L(lang, {
+        fa: 'گلیم | شماره مجازی، رشد شبکه‌های اجتماعی و حساب‌های دیجیتال',
+        en: 'Gelim — Virtual Numbers, Social Growth & Digital Accounts',
+        ar: 'گلیم — أرقام افتراضية ونمو اجتماعي وحسابات رقمية',
+        ru: 'Gelim — виртуальные номера, продвижение и цифровые аккаунты',
+        tr: 'Gelim — Sanal Numara, Sosyal Medya ve Dijital Hesaplar',
+      }),
+      description: L(lang, {
+        fa: 'گلیمی به وسعت دنیای دیجیتال: شماره مجازی در ۱۹۸ کشور، رشد شبکه‌های اجتماعی و تحویل فوری حساب‌های ویژه. پرداخت با حساب‌پی یا ارز دیجیتال.',
+        en: 'A Gelim as wide as the digital world: virtual numbers in 198 countries, social media growth and instant premium accounts. Pay with HesabPay or crypto.',
+        ar: 'گلیم بسعة العالم الرقمي: أرقام افتراضية في ١٩٨ دولة، ونمو على الشبكات الاجتماعية، وحسابات مميزة بتسليم فوري. ادفع عبر حساب باي أو بالعملات الرقمية.',
+        ru: 'Gelim размером с цифровой мир: виртуальные номера в 198 странах, продвижение в соцсетях и премиум-аккаунты сразу. Оплата через HesabPay или криптой.',
+        tr: 'Dijital dünya kadar geniş bir Gelim: 198 ülkede sanal numara, sosyal medya büyümesi ve anında teslim premium hesaplar. HesabPay veya kriptoyla öde.',
+      }),
     });
   }, [lang]);
 
-  // "Your digital world, / all in Gelim." — the second clause carries the accent.
+  // "Your Gelim, / now as wide as the digital world." — the clause after the last comma/dash carries the accent.
   const h1 = tr(lang, 'hero_h1');
   const cut = [...h1.matchAll(/[,،؛—]/g)].pop()?.index ?? -1;
   const h1Lead = cut > 0 ? h1.slice(0, cut + 1) : h1;
@@ -251,9 +262,10 @@ export function LandingPage() {
       <main id="main">
         {/* ---------- Hero ---------- */}
         <section class="lp-hero" aria-labelledby="landing-hero-title">
-          <p class="lp-eyebrow">
+          {/* The old proverb, struck out — the headline below is the new rule. */}
+          <p class="lp-eyebrow lp-proverb">
             <span class="lp-eyebrow-rule" aria-hidden="true" />
-            {tr(lang, 'hero_eyebrow')}
+            <s>{tr(lang, 'hero_eyebrow')}</s>
             <span class="lp-eyebrow-rule" aria-hidden="true" />
           </p>
 
@@ -429,15 +441,15 @@ export function LandingPage() {
               <h2>
                 {user
                   ? L(lang, { fa: 'از همان‌جا که بودی ادامه بده', en: 'Pick up where you left off', ar: 'تابع من حيث توقفت', ru: 'Продолжайте с того места, где остановились', tr: 'Kaldığın yerden devam et' })
-                  : L(lang, { fa: 'با یک حساب رایگان شروع کن', en: 'Start with a free account', ar: 'ابدأ بحساب مجاني', ru: 'Начните с бесплатного аккаунта', tr: 'Ücretsiz bir hesapla başla' })}
+                  : tr(lang, 'slogan_wide')}
               </h2>
               <p>
                 {L(lang, {
-                  fa: 'ثبت‌نام کمتر از یک دقیقه طول می‌کشد؛ هر وقت آماده بودی کیف پولت را شارژ کن.',
-                  en: 'Sign-up takes less than a minute. Top up whenever you’re ready.',
-                  ar: 'التسجيل يستغرق أقل من دقيقة، واشحن محفظتك متى شئت.',
-                  ru: 'Регистрация занимает меньше минуты, а пополнить кошелёк можно когда удобно.',
-                  tr: 'Kayıt bir dakikadan kısa sürer; bakiyeni istediğin zaman yükle.',
+                  fa: 'حساب رایگان در کمتر از یک دقیقه ساخته می‌شود؛ هر وقت آماده بودی کیف پولت را شارژ کن.',
+                  en: 'Your free account takes less than a minute. Top up whenever you’re ready.',
+                  ar: 'حسابك المجاني جاهز في أقل من دقيقة، واشحن محفظتك متى شئت.',
+                  ru: 'Бесплатный аккаунт — меньше чем за минуту. Пополняйте кошелёк, когда будете готовы.',
+                  tr: 'Ücretsiz hesabın bir dakikadan kısa sürede hazır. Bakiyeni hazır olduğunda yükle.',
                 })}
               </p>
             </div>

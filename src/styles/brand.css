@@ -476,3 +476,36 @@ html[data-theme='dark'] .auth-emblem { box-shadow: 0 0 0 1px rgba(148, 163, 184,
 /* Empty states with art: the illustration replaces the 52px icon box. */
 .empty-state > .empty-art + :is(.empty-state-title, h2, p) { margin-block-start: 2px; }
 .cx-otp-wait .sms-wait { margin-inline-start: -4px; }
+
+/* Hero proverb: the old rule, struck out in the accent colour — the H1 below is the new one. */
+.lp-proverb { font-size: 16px; margin-block-end: 20px; }
+[dir='rtl'] .lp-proverb { font-size: 18px; }
+.lp-proverb s {
+  position: relative;
+  padding-inline: 2px;
+  text-decoration: none;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-style: italic;
+}
+[dir='rtl'] .lp-proverb s { font-style: normal; }
+.lp-proverb s::after {
+  content: '';
+  position: absolute;
+  inset-inline: -4px;
+  inset-block-start: 52%;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--lp-accent, var(--sky-500));
+  opacity: 0.75;
+  transform: rotate(-2deg) scaleX(0);
+  transform-origin: left center;
+  animation: lp-strike 0.7s var(--ease-out) 0.5s forwards;
+}
+[dir='rtl'] .lp-proverb s::after { transform-origin: right center; transform: rotate(2deg) scaleX(0); animation-name: lp-strike-rtl; }
+@keyframes lp-strike { to { transform: rotate(-2deg) scaleX(1); } }
+@keyframes lp-strike-rtl { to { transform: rotate(2deg) scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .lp-proverb s::after { animation: none; transform: rotate(-2deg); }
+  [dir='rtl'] .lp-proverb s::after { transform: rotate(2deg); }
+}

@@ -1,0 +1,6 @@
+# Gelim — public landing page is indexable; account areas are not.
+User-agent: *
+Allow: /
+Disallow: /panel
+Disallow: /api/
+Disallow: /admin

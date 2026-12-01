@@ -5,6 +5,7 @@ import { tr, L, localizeError } from '../../i18n';
 import type { User } from '../../types';
 import { ArrowEndIcon, EyeIcon, EyeOffIcon, GoogleIcon, LockIcon, MailIcon, UserIcon, GiftIcon, CheckIcon } from '../../components/Icons';
 import { LangSwitcher } from './LangSwitcher';
+import { setPageMeta } from '../../seo';
 import { BrandMark, BrandName } from '../../components/brand/BrandMark';
 import { ServiceArt } from '../../components/brand/ServiceArt';
 
@@ -77,12 +78,20 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   const isLogin = tab === 'login';
 
-  // index.html ships a Persian <title>; give the auth page its own title in the active language.
+  // Localised head; auth screens are noindex so search traffic lands on the landing page.
   useEffect(() => {
     const page = isLogin
-      ? L(lang, { fa: 'ورود', en: 'Log in', ar: 'تسجيل الدخول', ru: 'Вход', tr: 'Giriş' })
+      ? L(lang, { fa: 'ورود', en: 'Sign in', ar: 'تسجيل الدخول', ru: 'Вход', tr: 'Giriş' })
       : L(lang, { fa: 'ثبت‌نام', en: 'Sign up', ar: 'إنشاء حساب', ru: 'Регистрация', tr: 'Kayıt' });
-    document.title = `${page} · ${tr(lang, 'brand')}`;
+    const description = L(lang, {
+      fa: 'وارد حساب گلیم شو یا در کمتر از یک دقیقه حساب رایگان بساز.',
+      en: 'Sign in to Gelim or create a free account in under a minute.',
+      ar: 'سجّل الدخول إلى گلیم أو أنشئ حسابًا مجانيًا في أقل من دقيقة.',
+      ru: 'Войдите в Gelim или создайте бесплатный аккаунт меньше чем за минуту.',
+      tr: 'Gelim’e giriş yap ya da bir dakikadan kısa sürede ücretsiz hesap oluştur.',
+    });
+    setPageMeta(lang, { title: `${page} · ${tr(lang, 'brand')}`, description, index: false });
+    return () => setPageMeta(lang, { title: document.title, index: true });
   }, [lang, isLogin]);
   const t = {
     googleOff: L(lang, {
@@ -190,7 +199,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const perks = [
     L(lang, { fa: 'تحویل آنی', en: 'Instant delivery', ar: 'تسليم فوري', ru: 'Мгновенная выдача', tr: 'Anında teslimat' }),
     L(lang, { fa: 'بازگشت خودکار وجه', en: 'Automatic refunds', ar: 'استرداد تلقائي', ru: 'Автовозврат', tr: 'Otomatik iade' }),
-    L(lang, { fa: 'قیمت به افغانی و دلار', en: 'AFG & USD prices', ar: 'أسعار بالأفغاني والدولار', ru: 'Цены в AFG и USD', tr: 'AFG ve USD fiyatlar' }),
+    L(lang, { fa: 'قیمت به افغانی و دلار', en: 'Prices in afghani & USD', ar: 'أسعار بالأفغاني والدولار', ru: 'Цены в афгани и долларах', tr: 'Afgani ve dolar fiyatları' }),
   ];
 
   return (
