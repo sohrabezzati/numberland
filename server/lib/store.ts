@@ -1,5 +1,6 @@
 import { db, runInTx } from '../db/index.js';
 import { DEFAULT_BASE_URL, DEFAULT_MARKUP_PERCENT } from './secondnumber.js';
+import { SECRET_SETTING_KEYS, decryptSecret, encryptSecret, isEncrypted } from './secrets.js';
 
 export const DEFAULT_AFN_PER_USD = 70;
 export const DEFAULT_SMM_MARKUP_PERCENT = 25;
@@ -13,16 +14,32 @@ export function usdToCents(usd: number | string): number {
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 }
 
+/** Reads a setting; secret keys are decrypted transparently (see SECRET_SETTING_KEYS). */
 export function getSetting(key: string): string | null {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
-  return row ? row.value : null;
+  if (!row) return null;
+  if (!isEncrypted(row.value)) return row.value;
+  try {
+    return decryptSecret(row.value);
+  } catch {
+    // Wrong/missing SECRETS_KEY: treat as "not configured" instead of breaking every request.
+    if (!undecryptable.has(key)) {
+      undecryptable.add(key);
+      console.error(`[secrets] cannot decrypt setting "${key}" — SECRETS_KEY changed or key file lost. Re-enter it in the admin.`);
+    }
+    return null;
+  }
 }
+const undecryptable = new Set<string>();
 
+/** Writes a setting; secret keys are always encrypted at rest. */
 export function setSetting(key: string, value: string) {
+  const v = String(value);
+  const stored = SECRET_SETTING_KEYS.has(key) && v ? encryptSecret(v) : v;
   db.prepare(
     `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, unixepoch())
      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()`
-  ).run(key, String(value));
+  ).run(key, stored);
 }
 
 export function getNumSetting(key: string, fallback: number, min = 0): number {

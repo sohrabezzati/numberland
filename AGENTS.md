@@ -153,6 +153,18 @@ The platform manages the bot's webhook for you, derived from your deployed
 `setWebhook` with the raw bot token — `npx tgcloud webhook` shows the mismatch and
 `npx tgcloud webhook sync` repairs it.
 
+## Self-hosted server: catalog & admin
+
+- **Catalog source of truth** is `server/` (`server/catalog/`): vendor adapters, 5-min sync,
+  Gemini translation (fa/en/ar/ru/tr), auto-publish. tgcloud only *pulls* a snapshot
+  (`tgcloud/lib/catalog_pull.js`, owner command `/setcatalogsource`). Full guide:
+  [docs/catalog-and-admin.md](docs/catalog-and-admin.md).
+- **Admin console** is a separate app (`admin/` → `dist-admin/`) on its own listener
+  (`ADMIN_PORT`, `server/admin/`). Never add admin routes or UI to `src/` or the storefront server.
+- Schema changes on the server go in `server/db/migrations/NNN_*.sql` (applied once, in order).
+- Secrets in `settings` are encrypted (`server/lib/secrets.ts`); read them with `getSetting`.
+- `npm run smoke:catalog` / `npm run smoke:admin` before shipping server changes.
+
 ## Project conventions (money safety & checks)
 
 - **Run `npm run check` before pushing** (`tsc` for `src/`+`server/`, plus

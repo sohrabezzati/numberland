@@ -7,7 +7,6 @@ import './styles/miniapp.css';
 import './styles/components.css';
 import './styles/customer.css';
 import './styles/commerce.css';
-import './styles/admin.css';
 import './styles/brand.css';
 import { App } from './App';
 import { installMouseHScroll } from './hooks/mouseHScroll';

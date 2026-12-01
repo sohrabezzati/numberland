@@ -1,3 +1,5 @@
+import { httpFetch } from './http.js';
+
 export const DEFAULT_BASE_URL = 'https://secondnumber.io/stubs/handler_api.php';
 export const DEFAULT_MARKUP_PERCENT = 20;
 
@@ -112,7 +114,12 @@ function parsePricesPayload(data: unknown, requestedService?: string, requestedC
 export function createSecondNumberClient(apiKey: string, baseUrl = DEFAULT_BASE_URL) {
   async function request(params: Record<string, string | number | undefined>) {
     const url = buildUrl(baseUrl || DEFAULT_BASE_URL, { api_key: apiKey, ...params });
-    const res = await fetch(url, { headers: { Accept: 'application/json, text/plain, */*' } });
+    // Price/status/balance reads retry; getNumber / setStatus never do.
+    const idempotent = ['getBalance', 'getPrices', 'getStatus'].includes(String(params.action));
+    const res = await httpFetch(url, { headers: { Accept: 'application/json, text/plain, */*' } }, {
+      timeoutMs: params.action === 'getPrices' ? 45_000 : 20_000,
+      retries: idempotent ? 2 : 0,
+    });
     if (!res.ok) throw new Error(`Gateway HTTP ${res.status}`);
     return (await res.text()).trim();
   }

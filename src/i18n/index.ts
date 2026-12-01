@@ -35,7 +35,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     nav_orders: 'سفارش‌ها',
     nav_wallet: 'کیف پول',
     nav_profile: 'پروفایل',
-    nav_admin: 'مدیریت',
     search_ph: 'جست‌وجوی خدمات، مثلاً ممبر تلگرام…',
     greeting: 'سلام، {name}',
     home_sub: 'امروز چه چیزی لازم داری؟',
@@ -68,7 +67,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     sign_in: 'ورود',
     auth_cta: 'ورود یا ثبت‌نام',
     sign_up: 'ثبت‌نام',
-    admin_title: 'پنل مدیریت گلیم',
     save: 'ذخیره تغییرات',
     refresh: 'به‌روزرسانی',
   },
@@ -98,7 +96,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     nav_orders: 'Orders',
     nav_wallet: 'Wallet',
     nav_profile: 'Profile',
-    nav_admin: 'Admin',
     search_ph: 'Search services, e.g. Telegram members…',
     greeting: 'Hi, {name}',
     home_sub: 'What do you need today?',
@@ -131,7 +128,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     sign_in: 'Sign In',
     auth_cta: 'Sign in / Sign up',
     sign_up: 'Create Account',
-    admin_title: 'Gelim Admin Console',
     save: 'Save Changes',
     refresh: 'Refresh',
   },
@@ -161,7 +157,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     nav_orders: 'الطلبات',
     nav_wallet: 'المحفظة',
     nav_profile: 'حسابي',
-    nav_admin: 'الإدارة',
     search_ph: 'ابحث عن خدمة، مثل أعضاء تيليجرام…',
     greeting: 'أهلاً، {name}',
     home_sub: 'ماذا تحتاج اليوم؟',
@@ -194,7 +189,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     sign_in: 'تسجيل الدخول',
     auth_cta: 'الدخول أو التسجيل',
     sign_up: 'إنشاء حساب',
-    admin_title: 'لوحة إدارة گلیم',
     save: 'حفظ التغييرات',
     refresh: 'تحديث',
   },
@@ -224,7 +218,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     nav_orders: 'Заказы',
     nav_wallet: 'Кошелёк',
     nav_profile: 'Профиль',
-    nav_admin: 'Админка',
     search_ph: 'Поиск: например, участники Telegram…',
     greeting: 'Привет, {name}',
     home_sub: 'Что вам нужно сегодня?',
@@ -257,7 +250,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     sign_in: 'Войти',
     auth_cta: 'Вход / Регистрация',
     sign_up: 'Создать аккаунт',
-    admin_title: 'Админ-панель Gelim',
     save: 'Сохранить',
     refresh: 'Обновить',
   },
@@ -287,7 +279,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     nav_orders: 'Siparişler',
     nav_wallet: 'Cüzdan',
     nav_profile: 'Profil',
-    nav_admin: 'Yönetim',
     search_ph: 'Hizmet ara, ör. Telegram üyesi…',
     greeting: 'Merhaba, {name}',
     home_sub: 'Bugün neye ihtiyacın var?',
@@ -320,7 +311,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     sign_in: 'Giriş Yap',
     auth_cta: 'Giriş / Kayıt',
     sign_up: 'Hesap Oluştur',
-    admin_title: 'Gelim Yönetim Paneli',
     save: 'Değişiklikleri Kaydet',
     refresh: 'Yenile',
   },
@@ -364,6 +354,11 @@ export function L(lang: LangCode, strings: Localized): string {
  * (e.g. `nameFa` / `nameEn`): Persian for `fa`, English for every other language.
  * Use this instead of `lang === 'fa' ? a : b` for data (not UI copy).
  */
+/** Catalog text in the user's language from a per-locale map; falls back to en, then `fallback`. */
+export function pickI18n(lang: LangCode, map: Partial<Record<string, string>> | null | undefined, fallback: string): string {
+  return (map && (map[lang] || map.en)) || fallback;
+}
+
 export function pickFaEn<T>(lang: LangCode, fa: T, en: T): T {
   return lang === 'fa' ? (fa || en) : (en || fa);
 }

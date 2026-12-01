@@ -9,3 +9,4 @@ node_modules/
 .history/
 dist/
 .DS_Store
+dist-admin/

@@ -12,6 +12,8 @@ import {
   withUserLock,
 } from '../lib/store.js';
 import { createProdSellerClient, calculateDigitalOrderPricing } from '../lib/prodseller.js';
+import { loadPurchasableSnapshot } from '../lib/catalog_pull.js';
+import { getSetting } from '../lib/store.js';
 
 async function handlePurchase(input, ctx) {
   const user = ctx.initData?.user;
@@ -20,7 +22,9 @@ async function handlePurchase(input, ctx) {
   const access = await checkAccess(user.id);
   if (!access.authorized) throw new EndpointError('Your account is restricted.', { code: 'RESTRICTED' });
 
-  const productId = String(input?.productId || '').trim();
+  const { snap, invalid } = await loadPurchasableSnapshot(input?.itemId, 'digital');
+  if (invalid) throw new EndpointError('Product not found.', { code: 'NOT_FOUND' });
+  const productId = snap ? String(snap.vendor_item_id) : String(input?.productId || '').trim();
   const quantity = Math.max(1, Math.min(20, Math.round(Number(input?.quantity) || 1)));
   const paymentMethod = input?.paymentMethod === 'points' ? 'points' : 'wallet';
   const rawEmails = Array.isArray(input?.emails)
@@ -53,7 +57,18 @@ async function handlePurchase(input, ctx) {
     }
   }
 
-  const pricing = calculateDigitalOrderPricing(product.price, quantity, markupPercent);
+  let pricing = calculateDigitalOrderPricing(product.price, quantity, markupPercent);
+  if (snap) {
+    // Charge the price the customer saw, but only while the live cost is within tolerance.
+    const snapWholesale = Number(snap.wholesale_micros || 0) / 1e6;
+    const tolerance = Number((await getSetting('digital_price_tolerance_percent')) ?? 3) / 100;
+    if (snapWholesale > 0 && product.price > snapWholesale * (1 + (Number.isFinite(tolerance) ? tolerance : 0.03))) {
+      throw new EndpointError('The price of this product just changed. Please review the new price.', { code: 'PRICE_CHANGED' });
+    }
+    const retailCents = Math.max(1, Math.ceil((Number(snap.retail_micros) / 1e6) * quantity * 100));
+    const wholesaleCents = Math.round(product.price * quantity * 100);
+    pricing = { ...pricing, retailCents, wholesaleCents, commissionCents: Math.max(0, retailCents - wholesaleCents) };
+  }
   let requiredPoints = 0;
   let updatedWallet;
 

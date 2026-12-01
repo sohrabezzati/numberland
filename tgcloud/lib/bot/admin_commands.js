@@ -6,7 +6,7 @@
  * update was fully handled.
  */
 import { api } from 'sdk';
-import { usdToCents, centsToUsdString, blockUser, unblockUser, listBlockedUsers, getMarkupPercent, setMarkupPercent, getStarsPerUsd, setStarsPerUsd, getPayInfo, setPayInfo, getPaymentAddresses, setPaymentAddress, setBinanceApiCredentials, getAfnPerUsd, setAfnPerUsd, setProSmmApiKey, getSmmMarkupPercent, setSmmMarkupPercent, setProdSellerApiKey, setDigitalMarkupPercent, getWallet, creditWallet, debitWalletAtomic, creditPoints, debitPointsAtomic, getReferralRewardPoints, setReferralRewardPoints, getReferralWelcomePoints, setReferralWelcomePoints, getPointsPerUsd, setPointsPerUsd, setServicePointsOverride, clearServicePointsOverride, listServicePointsOverrides, claimPaymentReceipt, releasePaymentReceipt, paymentReceiptKey, findStarsCredit, getUserLang } from '../store.js';
+import { usdToCents, centsToUsdString, blockUser, unblockUser, listBlockedUsers, getMarkupPercent, setMarkupPercent, getStarsPerUsd, setStarsPerUsd, getPayInfo, setPayInfo, getPaymentAddresses, setPaymentAddress, setBinanceApiCredentials, getAfnPerUsd, setAfnPerUsd, setProSmmApiKey, getSmmMarkupPercent, setSmmMarkupPercent, setProdSellerApiKey, setDigitalMarkupPercent, getWallet, creditWallet, debitWalletAtomic, creditPoints, debitPointsAtomic, getReferralRewardPoints, setReferralRewardPoints, getReferralWelcomePoints, setReferralWelcomePoints, getPointsPerUsd, setPointsPerUsd, setServicePointsOverride, clearServicePointsOverride, listServicePointsOverrides, claimPaymentReceipt, releasePaymentReceipt, paymentReceiptKey, findStarsCredit, getUserLang, getSetting, setSetting } from '../store.js';
 import { findService } from '../catalog.js';
 import { escapeHtml, sendHtml, buildMainMenuKeyboard } from '../ui.js';
 import { t } from '../i18n.js';
@@ -14,6 +14,7 @@ import { runPlatformStatsAction, runAdminUsersAction } from '../actions.js';
 import { syncBotCommands } from '../commands.js';
 import { createProSmmClient, syncSmmCatalog } from '../prosmm.js';
 import { createProdSellerClient } from '../prodseller.js';
+import { ensureCatalogFresh } from '../catalog_pull.js';
 
 export const NOT_HANDLED = Symbol('not_handled');
 
@@ -378,6 +379,36 @@ export async function handleAdminCommand({ message, chatId, userId, rawText, arg
     }
     await setDigitalMarkupPercent(pct);
     await sendHtml(chatId, t(lang, 'admin_digital_markup_saved', { pct }));
+    return;
+  }
+
+  if (command === '/setcatalogsource') {
+    if (!access.isOwner) {
+      await sendHtml(chatId, t(lang, 'admin_denied'));
+      return;
+    }
+    const url = String(args[0] || '').trim().replace(/\/+$/, '');
+    const token = String(args[1] || '').trim();
+    if (!/^https:\/\//.test(url) || token.length < 16) {
+      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/setcatalogsource https://your-server.example EXPORT_TOKEN</code>' }));
+      return;
+    }
+    try {
+      await api.deleteMessage({ chat_id: chatId, message_id: message.message_id });
+    } catch {}
+    const prev = { url: await getSetting('catalog_source_url'), token: await getSetting('catalog_source_token') };
+    await setSetting('catalog_source_url', url);
+    await setSetting('catalog_source_token', token);
+    await setSetting('catalog_cursor', '0:0');
+    const res = await ensureCatalogFresh({ force: true });
+    if (!res.ok) {
+      // Keep the previous working source rather than a broken one.
+      await setSetting('catalog_source_url', prev.url || '');
+      await setSetting('catalog_source_token', prev.token || '');
+      await sendHtml(chatId, t(lang, 'admin_catalog_source_failed', { err: escapeHtml(String(res.reason || 'unknown')) }));
+      return;
+    }
+    await sendHtml(chatId, [t(lang, 'admin_catalog_source_saved', { n: Number(res.pulled || 0) }), '', t(lang, 'admin_key_deleted_note')].join('\n'));
     return;
   }
 

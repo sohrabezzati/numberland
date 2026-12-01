@@ -269,3 +269,39 @@ export const digitalOrders = table(
     userCreatedIdx: index('idx_digital_orders_user_created').on(t.userId, t.createdAt),
   })
 );
+
+/**
+ * Read-only snapshot of the unified catalog, pulled from the self-hosted server
+ * (GET /api/catalog/export, bearer token) by lib/catalog_pull.js. The server is the source of
+ * truth: never edit these rows by hand. Prices are retail (markup already applied server-side).
+ */
+export const catalogSnapshot = table(
+  'catalog_snapshot',
+  {
+    id: integer('id').primaryKey(),
+    vendorId: text('vendor_id').notNull(),
+    vendorItemId: text('vendor_item_id').notNull(),
+    serviceType: text('service_type').notNull(),
+    categorySlug: text('category_slug'),
+    status: text('status').notNull(),
+    retailMicros: integer('retail_micros').notNull(),
+    wholesaleMicros: integer('wholesale_micros').notNull().default(0),
+    minQty: integer('min_qty'),
+    maxQty: integer('max_qty'),
+    attrsJson: text('attrs_json').notNull().default('{}'),
+    i18nJson: text('i18n_json').notNull().default('{}'),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => ({
+    browseIdx: index('idx_snapshot_browse').on(t.serviceType, t.status, t.categorySlug),
+    vendorIdx: index('idx_snapshot_vendor_item').on(t.vendorId, t.vendorItemId),
+  })
+);
+
+export const catalogCategories = table('catalog_categories', {
+  slug: text('slug').primaryKey(),
+  serviceType: text('service_type').notNull(),
+  icon: text('icon'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  i18nJson: text('i18n_json').notNull().default('{}'),
+});

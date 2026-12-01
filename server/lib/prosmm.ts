@@ -1,5 +1,8 @@
 import { db, runInTx } from '../db/index.js';
 import { getSetting, setSetting } from './store.js';
+import { httpFetch } from './http.js';
+
+const SCRAPE_OPTS = { timeoutMs: 30_000, retries: 1 };
 
 export const PROSMM_API_URL = 'https://prosmm.io/api/v2';
 export const PROSMM_EN_SERVICES_URL = 'https://prosmm.io/services';
@@ -137,20 +140,27 @@ export function parseProSmmServicesHtml(html: string) {
   return { categories, services };
 }
 
-export function createProSmmClient(apiKey: string) {
+/** SMM panel API v2 client. ProSMM by default; any v2-compatible panel via `apiUrl`. */
+export function createProSmmClient(apiKey: string, apiUrl: string = PROSMM_API_URL) {
   async function post(params: Record<string, string | number | undefined>) {
     const body = new URLSearchParams();
     body.set('key', apiKey);
     for (const [k, v] of Object.entries(params)) {
       if (v !== undefined && v !== null && v !== '') body.set(k, String(v));
     }
-    const res = await fetch(PROSMM_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-      body: body.toString(),
-    });
+    // Reads retry; 'add' / 'refill' / 'cancel' never do (a retried order could double-charge).
+    const idempotent = ['balance', 'services', 'status'].includes(String(params.action));
+    const res = await httpFetch(
+      apiUrl,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+        body: body.toString(),
+      },
+      { timeoutMs: params.action === 'services' ? 45_000 : 20_000, retries: idempotent ? 2 : 0 },
+    );
     const text = (await res.text()).trim();
-    if (!res.ok) throw new Error(`ProSMM HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`SMM panel HTTP ${res.status}`);
     return JSON.parse(text);
   }
 
@@ -212,19 +222,19 @@ export async function syncSmmCatalog({ force = false } = {}) {
         .getServices()
         .then((r) => (r.ok ? { source: 'api' as const, items: r.services } : { source: 'err' as const }))
         .catch(() => ({ source: 'err' as const }))
-    : fetch(PROSMM_EN_SERVICES_URL)
+    : httpFetch(PROSMM_EN_SERVICES_URL, {}, SCRAPE_OPTS)
         .then((r) => (r.ok ? r.text() : ''))
         .then((html) => ({ source: 'html' as const, parsed: parseProSmmServicesHtml(html) }))
         .catch(() => ({ source: 'html' as const, parsed: { services: new Map<number, ParsedHtmlService>() } }));
 
-  const faPromise = fetch(PROSMM_FA_SERVICES_URL)
+  const faPromise = httpFetch(PROSMM_FA_SERVICES_URL, {}, SCRAPE_OPTS)
     .then((r) => (r.ok ? r.text() : ''))
     .then((html) => parseProSmmServicesHtml(html))
     .catch(() => ({ services: new Map<number, ParsedHtmlService>() }));
 
   let [enRes, faParsed] = await Promise.all([enPromise, faPromise]);
   if (enRes.source === 'err') {
-    const html = await fetch(PROSMM_EN_SERVICES_URL).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+    const html = await httpFetch(PROSMM_EN_SERVICES_URL, {}, SCRAPE_OPTS).then((r) => (r.ok ? r.text() : '')).catch(() => '');
     enRes = { source: 'html' as const, parsed: parseProSmmServicesHtml(html) };
   }
 

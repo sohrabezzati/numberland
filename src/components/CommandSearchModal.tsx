@@ -12,7 +12,6 @@ import {
   WalletIcon,
   PackageIcon,
   UserIcon,
-  ShieldIcon,
   MegaphoneIcon,
   PhoneIcon,
 } from './Icons';
@@ -49,7 +48,6 @@ export function CommandSearchModal() {
   }, [cmdOpen]);
 
   const q = norm(query);
-  const isAdmin = user?.role === 'owner' || user?.role === 'admin';
 
   const pages = useMemo(() => {
     const all = [
@@ -69,11 +67,10 @@ export function CommandSearchModal() {
         path: '/panel/profile',
         icon: <UserIcon size={18} />,
       },
-      ...(isAdmin ? [{ key: 'nav_admin', path: '/admin', icon: <ShieldIcon size={18} /> }] : []),
     ];
-    if (!q) return all.filter((p) => p.key !== 'nav_home' && p.key !== 'nav_admin');
+    if (!q) return all.filter((p) => p.key !== 'nav_home');
     return all.filter((p) => norm(tr(lang, p.key)).includes(q) || norm(tr('en', p.key)).includes(q));
-  }, [q, lang, isAdmin]);
+  }, [q, lang]);
 
   const categories = useMemo(() => {
     if (!q) return SERVICE_REGISTRY;

@@ -50,6 +50,8 @@ export interface SmmOrder {
   serviceId: number;
   serviceNameEn: string;
   serviceNameFa: string;
+  /** Purchase-time title in every locale. */
+  title?: Record<string, string> | null;
   categoryEn: string;
   categoryFa: string;
   link: string;
@@ -66,7 +68,12 @@ export interface SmmOrder {
 }
 
 export interface SmmServiceItem {
+  /** Unified catalog id (send this when buying). Absent when served by the Telegram runtime. */
+  itemId?: number;
   serviceId: number;
+  /** Localized by the server in the requested language. */
+  title?: string;
+  groupLabel?: string;
   platform: string;
   categoryEn: string;
   categoryFa: string;
@@ -82,7 +89,9 @@ export interface SmmServiceItem {
 }
 
 export interface DigitalProductItem {
+  itemId?: number;
   id: string;
+  title?: string;
   name: string;
   description: string;
   imageUrl: string | null;
@@ -102,6 +111,7 @@ export interface DigitalOrder {
   providerOrderId: string;
   productId: string;
   productName: string;
+  title?: Record<string, string> | null;
   productImage: string | null;
   quantity: number;
   status: string;

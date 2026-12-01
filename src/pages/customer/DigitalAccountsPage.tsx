@@ -2,20 +2,20 @@ import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import type { DigitalProductItem, LangCode } from '../../types';
-import { tr, L, pickFaEn, fmtNum, formatMoneyUsd, formatMoneyCents } from '../../i18n';
+import { tr, L, pickFaEn, pickI18n, fmtNum, formatMoneyUsd, formatMoneyCents } from '../../i18n';
 import { haptic } from '../../telegram';
 import { MonitorIcon, SearchIcon, RefreshIcon, CheckIcon, BoltIcon, LockIcon, PlusIcon } from '../../components/Icons';
 import { CopyButton, EmptyState, SkeletonCards, TONE_BADGE, fmtDateTime, useCopy, type Tone } from './commerceUi';
 
 interface DigitalCatalogRes {
-  categories: Array<{ id: string; labelEn: string; labelFa: string }>;
+  categories: Array<{ id: string; label?: string; labelEn: string; labelFa: string }>;
   items: DigitalProductItem[];
   total: number;
   markupPercent: number;
   configured: boolean;
 }
 
-const FALLBACK_CATEGORIES = [
+const FALLBACK_CATEGORIES: DigitalCatalogRes['categories'] = [
   { id: 'all', labelEn: 'All', labelFa: 'همه' },
   { id: 'ai', labelEn: 'AI & APIs', labelFa: 'هوش مصنوعی' },
   { id: 'vpn', labelEn: 'VPN & Proxy', labelFa: 'وی‌پی‌ان و پروکسی' },
@@ -102,6 +102,7 @@ export function DigitalAccountsPage() {
         const qs = new URLSearchParams({
           category,
           inStockOnly: String(inStockOnly),
+          lang,
         });
         if (debouncedQ) qs.set('query', debouncedQ);
         if (forceRefresh) qs.set('refresh', '1');
@@ -114,7 +115,7 @@ export function DigitalAccountsPage() {
         if (reqId === latestReq.current) setLoading(false);
       }
     },
-    [category, debouncedQ, inStockOnly, showError]
+    [category, debouncedQ, inStockOnly, lang, showError]
   );
 
   useEffect(() => {
@@ -171,6 +172,7 @@ export function DigitalAccountsPage() {
     setBuying(true);
     try {
       const payload: Record<string, unknown> = {
+        ...(selected.itemId !== undefined ? { itemId: selected.itemId } : {}),
         productId: selected.id,
         quantity: qty,
         paymentMethod,
@@ -448,7 +450,7 @@ export function DigitalAccountsPage() {
                   setCategory(c.id);
                 }}
               >
-                <span>{pickFaEn(lang, c.labelFa, c.labelEn)}</span>
+                <span>{c.label || pickFaEn(lang, c.labelFa, c.labelEn)}</span>
               </button>
             ))}
           </div>
@@ -595,9 +597,9 @@ export function DigitalAccountsPage() {
                 <article key={o.providerOrderId} class="card cm-order-card">
                   <div class="cm-order-head">
                     <div class="cm-product-top">
-                      <ProductThumb src={o.productImage} alt={o.productName} />
+                      <ProductThumb src={o.productImage} alt={pickI18n(lang, o.title, o.productName)} />
                       <div class="cm-product-info">
-                        <div class="cm-order-name" dir="auto">{o.productName}</div>
+                        <div class="cm-order-name" dir="auto">{pickI18n(lang, o.title, o.productName)}</div>
                         <div class="cm-order-meta">
                           <span class={`badge ${TONE_BADGE[st.tone]}`}>{st.label}</span>
                           <bdi class="cm-num" dir="ltr">#{o.providerOrderId.slice(0, 10)}</bdi>

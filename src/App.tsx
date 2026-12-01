@@ -17,7 +17,6 @@ import { BrandMark } from './components/brand/BrandMark';
 
 const LandingPage = lazyPage(() => import('./pages/landing/LandingPage').then((m) => m.LandingPage));
 const AuthPage = lazyPage(() => import('./pages/landing/AuthPage').then((m) => m.AuthPage));
-const AdminPage = lazyPage(() => import('./pages/admin/AdminPage').then((m) => m.AdminPage));
 
 function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: LangCode; onGoLogin: () => void; onCopy: (txt: string) => void }) {
   const sp = new URLSearchParams(window.location.search);
@@ -169,12 +168,6 @@ function RouterView() {
       </div>
     ) : (
       <AuthPage mode="login" />
-    );
-  } else if (path.startsWith('/admin')) {
-    content = (
-      <PanelShell>
-        <AdminPage />
-      </PanelShell>
     );
   } else {
     let page = <HomePage />;

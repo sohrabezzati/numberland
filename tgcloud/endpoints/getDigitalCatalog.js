@@ -10,6 +10,9 @@ import {
   createProdSellerClient,
   applyDigitalMarkup,
 } from '../lib/prodseller.js';
+import { ensureCatalogFresh, snapshotReady, querySnapshot, listSnapshotCategories, pick } from '../lib/catalog_pull.js';
+
+const ALL_LABEL = { fa: 'همه', en: 'All', ar: 'الكل', ru: 'Все', tr: 'Tümü' };
 
 export default async function (input, ctx) {
   const user = ctx.initData?.user;
@@ -22,6 +25,52 @@ export default async function (input, ctx) {
   const query = String(input?.query || '').trim().toLowerCase();
   const inStockOnly = input?.inStockOnly === true || input?.inStockOnly === 'true';
   const force = input?.refresh === 1 || input?.refresh === '1' || input?.refresh === true;
+
+  const lang = String(input?.lang || 'en').trim().toLowerCase();
+  await ensureCatalogFresh({ force: force && access.isOwner }).catch(() => null);
+  if (await snapshotReady()) {
+    const [cats, pointsPerUsd, apiKey] = await Promise.all([listSnapshotCategories('digital'), getPointsPerUsd(), getProdSellerApiKey()]);
+    const res = await querySnapshot({
+      type: 'digital',
+      category: category !== 'all' ? `digital-${category}` : null,
+      query,
+      page: 0,
+      pageSize: 60,
+      includeOutOfStock: !inStockOnly,
+    });
+    const items = res.items
+      .map((p) => {
+        const retailPriceUsd = Number(p.retail_micros) / 1e6;
+        const retailCents = Math.max(1, Math.ceil(retailPriceUsd * 100));
+        return {
+          id: String(p.vendor_item_id),
+          itemId: Number(p.id),
+          title: pick(p.i18n, lang, 'title'),
+          name: pick(p.i18n, lang, 'title'),
+          description: pick(p.i18n, lang, 'description'),
+          imageUrl: p.attrs.imageUrl || null,
+          category: String(p.category_slug || 'digital-other').replace(/^digital-/, ''),
+          deliveryType: String(p.attrs.deliveryType || 'instant'),
+          sold: 0,
+          inStock: p.status === 'published',
+          requiresEmailActivation: Boolean(p.attrs.requiresEmailActivation),
+          activationPrompt: pick(p.i18n, lang, 'instructions') || null,
+          retailPriceUsd,
+          retailCents,
+          requiredPoints: Math.max(1, Math.ceil((retailCents / 100) * pointsPerUsd)),
+        };
+      })
+      .sort((a, b) => (a.inStock === b.inStock ? 0 : a.inStock ? -1 : 1));
+    return {
+      categories: [
+        { id: 'all', label: ALL_LABEL[lang] || ALL_LABEL.en, labelEn: 'All', labelFa: 'همه' },
+        ...cats.map((c) => ({ id: c.slug.replace(/^digital-/, ''), label: c.i18n[lang] || c.i18n.en || c.slug, labelEn: c.i18n.en || c.slug, labelFa: c.i18n.fa || c.slug, count: c.count })),
+      ],
+      items,
+      total: res.total,
+      configured: Boolean(apiKey),
+    };
+  }
 
   const [apiKey, markupPercent, pointsPerUsd] = await Promise.all([
     getProdSellerApiKey(),

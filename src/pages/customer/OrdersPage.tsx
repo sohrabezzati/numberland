@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
-import { tr, L, formatMoneyCents, pickFaEn } from '../../i18n';
+import { tr, L, formatMoneyCents, pickFaEn, pickI18n } from '../../i18n';
 import { haptic } from '../../telegram';
 import { MegaphoneIcon, MonitorIcon, PhoneIcon, RefreshIcon } from '../../components/Icons';
 import {
@@ -349,7 +349,7 @@ export function OrdersPage() {
                   <div key={s.providerOrderId} class="cx-order">
                     <div class="cx-order-main">
                       <div class="cx-order-title">
-                        <span>{pickFaEn(lang, s.serviceNameFa, s.serviceNameEn)}</span>
+                        <span>{pickI18n(lang, s.title, pickFaEn(lang, s.serviceNameFa, s.serviceNameEn))}</span>
                         <StatusBadge lang={lang} status={s.status} />
                       </div>
                       <div class="cx-order-sub">
@@ -404,7 +404,7 @@ export function OrdersPage() {
                     <div class="cx-order-row">
                       <div class="cx-order-main">
                         <div class="cx-order-title">
-                          <span>{d.productName}</span>
+                          <span>{pickI18n(lang, d.title, d.productName)}</span>
                           <StatusBadge lang={lang} status={d.status} />
                         </div>
                         <div class="cx-order-sub">

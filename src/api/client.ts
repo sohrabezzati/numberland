@@ -107,40 +107,6 @@ async function callTelegramBridge<T>(method: string, path: string, body?: unknow
     } as T;
   }
 
-  // Admin Console routes bridged to tgcloud/endpoints/adminAction.js
-  if (clean === '/api/admin/overview') return callTgEndpoint<T>('adminAction', { action: 'overview' });
-  if (clean === '/api/admin/deposits') return callTgEndpoint<T>('adminAction', { action: 'deposits', ...payload });
-  if (/^\/api\/admin\/deposits\/\d+\/resolve$/.test(clean)) {
-    const id = Number(clean.split('/')[4]);
-    return callTgEndpoint<T>('adminAction', { action: 'resolve_deposit', id, decision: payload.action });
-  }
-  if (clean === '/api/admin/orders') return callTgEndpoint<T>('adminAction', { action: 'orders', ...payload });
-  if (clean === '/api/admin/orders/refund') return callTgEndpoint<T>('adminAction', { action: 'order_refund', ...payload });
-  if (clean === '/api/admin/orders/status') return callTgEndpoint<T>('adminAction', { action: 'order_set_status', ...payload });
-  if (clean === '/api/admin/users') return callTgEndpoint<T>('adminAction', { action: 'users', ...payload });
-  if (/^\/api\/admin\/users\/\d+\/adjust$/.test(clean)) {
-    const targetId = Number(clean.split('/')[4]);
-    return callTgEndpoint<T>('adminAction', { action: 'adjust_user', targetId, ...payload });
-  }
-  if (/^\/api\/admin\/users\/\d+\/status$/.test(clean)) {
-    const targetId = Number(clean.split('/')[4]);
-    return callTgEndpoint<T>('adminAction', { action: 'set_user_status', targetId, ...payload });
-  }
-  if (clean === '/api/admin/promos' && method === 'GET') return callTgEndpoint<T>('adminAction', { action: 'promos_list' });
-  if (clean === '/api/admin/promos' && method === 'POST') return callTgEndpoint<T>('adminAction', { action: 'promos_create', ...payload });
-  if (/^\/api\/admin\/promos\/\d+$/.test(clean) && method === 'PATCH') {
-    const id = Number(clean.split('/')[4]);
-    return callTgEndpoint<T>('adminAction', { action: 'promos_patch', id, ...payload });
-  }
-  if (/^\/api\/admin\/promos\/\d+$/.test(clean) && method === 'DELETE') {
-    const id = Number(clean.split('/')[4]);
-    return callTgEndpoint<T>('adminAction', { action: 'promos_delete', id });
-  }
-  if (clean === '/api/admin/settings' && method === 'GET') return callTgEndpoint<T>('adminAction', { action: 'settings_get' });
-  if (clean === '/api/admin/settings' && method === 'POST') return callTgEndpoint<T>('adminAction', { action: 'settings_save', ...payload });
-  if (clean === '/api/admin/sync-smm') return callTgEndpoint<T>('adminAction', { action: 'sync_smm' });
-  if (clean === '/api/admin/broadcast') return callTgEndpoint<T>('adminAction', { action: 'broadcast', ...payload });
-
   throw new ApiError(`Unsupported Telegram endpoint: ${method} ${clean}`, 400);
 }
 

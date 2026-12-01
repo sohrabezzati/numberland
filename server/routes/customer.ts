@@ -18,6 +18,17 @@ import {
   findCountry,
 } from '../lib/catalog.js';
 
+/** Purchase-time title snapshot in every locale (null for orders placed before the catalog). */
+function parseTitle(v: unknown): Record<string, string> | null {
+  if (!v) return null;
+  try {
+    const o = JSON.parse(String(v));
+    return o && typeof o === 'object' ? (o as Record<string, string>) : null;
+  } catch {
+    return null;
+  }
+}
+
 type Env = { Variables: { user: AuthUser } };
 export const customerRoutes = new Hono<Env>();
 
@@ -78,6 +89,7 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
     serviceId: Number(o.service_id),
     serviceNameEn: String(o.service_name_en),
     serviceNameFa: o.service_name_fa ? String(o.service_name_fa) : String(o.service_name_en),
+    title: parseTitle(o.title_i18n_json),
     categoryEn: o.category_en ? String(o.category_en) : '',
     categoryFa: o.category_fa ? String(o.category_fa) : '',
     link: String(o.link),
@@ -108,6 +120,7 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
     providerOrderId: String(o.provider_order_id),
     productId: String(o.product_id),
     productName: String(o.product_name),
+    title: parseTitle(o.title_i18n_json),
     productImage: o.product_image ? String(o.product_image) : null,
     quantity: Number(o.quantity || 1),
     status: String(o.status),

@@ -16,6 +16,7 @@ import {
   createProSmmClient,
   getSmmServiceById,
 } from '../lib/prosmm.js';
+import { loadPurchasableSnapshot, snapshotMarkupPercent, snapshotSmmService } from '../lib/catalog_pull.js';
 
 async function handlePurchase(input, ctx) {
   const user = ctx.initData?.user;
@@ -44,7 +45,10 @@ async function handlePurchase(input, ctx) {
     });
   }
 
-  const svc = await getSmmServiceById(serviceId);
+  // Unified catalog (itemId) when the Mini App browsed the server snapshot; legacy id otherwise.
+  const { snap, invalid } = await loadPurchasableSnapshot(input?.itemId, 'smm');
+  if (invalid) throw new EndpointError('Selected SMM service was not found.', { code: 'NOT_FOUND' });
+  const svc = snap ? snapshotSmmService(snap) : await getSmmServiceById(serviceId);
   if (!svc) {
     throw new EndpointError('Selected SMM service was not found.', { code: 'NOT_FOUND' });
   }
@@ -57,7 +61,8 @@ async function handlePurchase(input, ctx) {
     });
   }
 
-  const markupPercent = await getSmmMarkupPercent();
+  const baseMarkup = await getSmmMarkupPercent();
+  const markupPercent = snap ? snapshotMarkupPercent(snap, baseMarkup) : baseMarkup;
   const pricing = calculateSmmOrderPricing(svc.rateUsd, quantity, markupPercent);
 
   let requiredPoints = 0;

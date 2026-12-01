@@ -1,4 +1,5 @@
 import { getSetting } from './store.js';
+import { httpFetch } from './http.js';
 
 export const PRODSELLER_API_BASE = 'https://prodseller.com/v1';
 export const DEFAULT_DIGITAL_MARKUP_PERCENT = 25;
@@ -64,7 +65,7 @@ export function calculateDigitalOrderPricing(wholesaleUnitUsd: number, quantity:
   return { retailUnitUsd, wholesaleUsd, retailUsd, wholesaleCents, retailCents, commissionCents };
 }
 
-function normalizeProduct(raw: Record<string, unknown>): ProdSellerProduct {
+export function normalizeProduct(raw: Record<string, unknown>): ProdSellerProduct {
   const name = String(raw.name || '').trim();
   const delivery = (raw.delivery as Record<string, unknown> | undefined) || {};
   const price = Number(raw.finalPrice ?? raw.price ?? 0);
@@ -90,7 +91,8 @@ export function createProdSellerClient(apiKey: string) {
   const key = String(apiKey || '').trim();
 
   async function req<T>(method: 'GET' | 'POST', path: string, body?: unknown, extraHeaders?: Record<string, string>) {
-    const res = await fetch(`${PRODSELLER_API_BASE}${path}`, {
+    // GETs retry; POST (order creation) never does — it also carries an Idempotency-Key.
+    const res = await httpFetch(`${PRODSELLER_API_BASE}${path}`, {
       method,
       headers: {
         'X-API-Key': key,
@@ -99,7 +101,7 @@ export function createProdSellerClient(apiKey: string) {
         ...(extraHeaders || {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    }, { timeoutMs: path.startsWith('/products') ? 45_000 : 25_000, retries: method === 'GET' ? 2 : 0 });
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
       return { ok: false as const, status: res.status, error: String(data?.error || `ProdSeller HTTP ${res.status}`) };

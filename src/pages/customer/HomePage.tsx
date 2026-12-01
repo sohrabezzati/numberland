@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { SERVICE_REGISTRY, type PlatformServiceDef } from '../../data/servicesRegistry';
 import { api } from '../../api/client';
-import { tr, L, formatMoneyCents, pickFaEn } from '../../i18n';
+import { tr, L, formatMoneyCents, pickFaEn, pickI18n } from '../../i18n';
 import { haptic } from '../../telegram';
 import {
   ServiceCategoryIcon,
@@ -51,7 +51,7 @@ export function HomePage() {
     ...(bootstrap?.smmOrders || []).slice(0, 4).map((s) => ({
       id: `smm-${s.providerOrderId}`,
       kind: 'smm' as RecentKind,
-      title: pickFaEn(lang, s.serviceNameFa, s.serviceNameEn),
+      title: pickI18n(lang, s.title, pickFaEn(lang, s.serviceNameFa, s.serviceNameEn)),
       sub: `#${s.providerOrderId} · ×${s.quantity}`,
       status: s.status,
       amount: amountOf(s.paymentMethod, s.pointsSpent, s.retailCents),
@@ -60,7 +60,7 @@ export function HomePage() {
     ...(bootstrap?.digitalOrders || []).slice(0, 4).map((d) => ({
       id: `dig-${d.providerOrderId}`,
       kind: 'dig' as RecentKind,
-      title: d.productName,
+      title: pickI18n(lang, d.title, d.productName),
       sub: `#${d.providerOrderId.slice(0, 8)} · ×${d.quantity}`,
       status: d.status,
       amount: amountOf(d.paymentMethod, d.pointsSpent, d.retailCents),

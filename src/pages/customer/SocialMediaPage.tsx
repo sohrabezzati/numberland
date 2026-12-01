@@ -2,15 +2,15 @@ import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import type { LangCode, SmmServiceItem } from '../../types';
-import { tr, L, pickFaEn, fmtNum, formatMoneyUsd, formatMoneyCents } from '../../i18n';
+import { tr, L, pickFaEn, pickI18n, fmtNum, formatMoneyUsd, formatMoneyCents } from '../../i18n';
 import { haptic } from '../../telegram';
 import { PlatformIcon, RefreshIcon, SearchIcon, CloseIcon } from '../../components/Icons';
 import { EmptyState, SkeletonCards, TONE_BADGE, fmtDateTime, type Tone } from './commerceUi';
 import { Select } from '../../components/Select';
 
 interface CatalogRes {
-  platforms: Array<{ id: string; labelEn: string; labelFa: string }>;
-  categories: Array<{ categoryEn: string; categoryFa: string; count: number }>;
+  platforms: Array<{ id: string; label?: string; labelEn: string; labelFa: string }>;
+  categories: Array<{ categoryEn: string; categoryFa: string; label?: string; count: number }>;
   items: SmmServiceItem[];
   total: number;
   page: number;
@@ -19,7 +19,7 @@ interface CatalogRes {
   configured: boolean;
 }
 
-const FALLBACK_PLATFORMS = [
+const FALLBACK_PLATFORMS: CatalogRes['platforms'] = [
   { id: 'all', labelEn: 'All', labelFa: 'همه' },
   { id: 'telegram', labelEn: 'Telegram', labelFa: 'تلگرام' },
   { id: 'instagram', labelEn: 'Instagram', labelFa: 'اینستاگرام' },
@@ -50,7 +50,10 @@ function smmStatus(raw: string, lang: LangCode): { label: string; tone: Tone } {
 export function SocialMediaPage() {
   const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap } = useStore();
   // The catalog API only knows Persian and English; same value as before (fa → 'fa', others → 'en').
-  const catalogLang = pickFaEn(lang, 'fa', 'en');
+  const catalogLang = lang;
+  const svcTitle = (s: SmmServiceItem) => s.title || pickFaEn(lang, s.nameFa, s.nameEn);
+  const svcGroup = (s: SmmServiceItem) => s.groupLabel || pickFaEn(lang, s.categoryFa, s.categoryEn);
+  const svcRef = (s: SmmServiceItem) => s.itemId ?? s.serviceId;
 
   const [tab, setTab] = useState<'order' | 'orders'>('order');
   const [platform, setPlatform] = useState('all');
@@ -139,6 +142,7 @@ export function SocialMediaPage() {
     setBuying(true);
     try {
       const res = await api.post<{ providerOrderId: string }>('/api/smm/buy', {
+        ...(selected.itemId !== undefined ? { itemId: selected.itemId } : {}),
         serviceId: selected.serviceId,
         link: link.trim(),
         quantity: qty,
@@ -237,8 +241,8 @@ export function SocialMediaPage() {
               <span>{L(lang, { fa: 'سرویس‌ها', en: 'Services', ar: 'الخدمات', ru: 'Услуги', tr: 'Hizmetler' })}</span>
             </button>
             <div class="cm-head-text">
-              <h1>{pickFaEn(lang, selected.nameFa, selected.nameEn)}</h1>
-              <p>{pickFaEn(lang, selected.categoryFa, selected.categoryEn)}</p>
+              <h1>{svcTitle(selected)}</h1>
+              <p>{svcGroup(selected)}</p>
             </div>
           </div>
         </div>
@@ -246,15 +250,15 @@ export function SocialMediaPage() {
         <div class="two-col cm-detail-grid">
           <section class="card cm-svc-summary">
             <div class="cm-badges">
-              <span class="badge badge-muted cm-num" dir="ltr">#{selected.serviceId}</span>
-              <span class="badge badge-sky">{pickFaEn(lang, selected.categoryFa, selected.categoryEn)}</span>
+              <span class="badge badge-muted cm-num" dir="ltr">#{svcRef(selected)}</span>
+              <span class="badge badge-sky">{svcGroup(selected)}</span>
               {selected.refill && (
                 <span class="badge badge-live">
                   {L(lang, { fa: 'با جبران ریزش', en: 'Refill included', ar: 'تشمل إعادة التعبئة', ru: 'С докруткой', tr: 'Yenileme dahil' })}
                 </span>
               )}
             </div>
-            <h2 class="cm-svc-title">{pickFaEn(lang, selected.nameFa, selected.nameEn)}</h2>
+            <h2 class="cm-svc-title">{svcTitle(selected)}</h2>
             <dl class="cm-stats">
               <div class="cm-stat is-accent">
                 <dt>{tr(lang, 'per_1k')}</dt>
@@ -428,7 +432,7 @@ export function SocialMediaPage() {
                 }}
               >
                 <PlatformIcon id={p.id} size={15} />
-                <span>{pickFaEn(lang, p.labelFa, p.labelEn)}</span>
+                <span>{p.label || pickFaEn(lang, p.labelFa, p.labelEn)}</span>
               </button>
             ))}
           </div>
@@ -468,7 +472,7 @@ export function SocialMediaPage() {
                 { value: '', label: tr(lang, 'all_categories') },
                 ...(catalog?.categories || []).map((c) => ({
                   value: c.categoryEn,
-                  label: pickFaEn(lang, c.categoryFa, c.categoryEn),
+                  label: c.label || pickFaEn(lang, c.categoryFa, c.categoryEn),
                   hint: fmtNum(c.count),
                 })),
               ]}
@@ -511,14 +515,14 @@ export function SocialMediaPage() {
             <>
               <div class="cm-svc-list">
                 {(catalog?.items || []).map((svc) => (
-                  <article key={svc.serviceId} class="card cm-svc-card">
+                  <article key={svcRef(svc)} class="card cm-svc-card">
                     <div class="cm-svc-main">
                       <div class="cm-badges">
-                        <span class="badge badge-muted cm-num" dir="ltr">#{svc.serviceId}</span>
-                        <span class="badge badge-sky">{pickFaEn(lang, svc.categoryFa, svc.categoryEn)}</span>
+                        <span class="badge badge-muted cm-num" dir="ltr">#{svcRef(svc)}</span>
+                        <span class="badge badge-sky">{svcGroup(svc)}</span>
                         {svc.refill && <span class="badge badge-live">{L(lang, { fa: 'جبران ریزش', en: 'Refill', ar: 'إعادة تعبئة', ru: 'Докрутка', tr: 'Yenileme' })}</span>}
                       </div>
-                      <h3 class="cm-svc-name">{pickFaEn(lang, svc.nameFa, svc.nameEn)}</h3>
+                      <h3 class="cm-svc-name">{svcTitle(svc)}</h3>
                       <div class="cm-svc-limits">
                         <span>
                           {L(lang, { fa: 'حداقل', en: 'Min', ar: 'الأدنى', ru: 'Мин.', tr: 'En az' })}{' '}
@@ -592,7 +596,7 @@ export function SocialMediaPage() {
                       {o.paymentMethod === 'points' ? `${fmtNum(o.pointsSpent)} ${pts}` : formatMoneyCents(o.retailCents, currency, afnPerUsd, lang)}
                     </span>
                   </div>
-                  <div class="cm-order-name">{pickFaEn(lang, o.serviceNameFa, o.serviceNameEn)}</div>
+                  <div class="cm-order-name">{pickI18n(lang, o.title, pickFaEn(lang, o.serviceNameFa, o.serviceNameEn))}</div>
                   <div class="cm-order-link" dir="ltr">{o.link}</div>
                   <div class="cm-order-meta">
                     <span>

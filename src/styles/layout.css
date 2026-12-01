@@ -93,9 +93,6 @@ html[dir='rtl'] .sidebar-section-label { letter-spacing: 0; text-transform: none
   font-weight: var(--fw-bold);
 }
 .sidebar-item.active svg { color: var(--sky-500); }
-.sidebar-item.admin-link { color: var(--violet); margin-block-start: var(--space-2); }
-.sidebar-item.admin-link.active { color: var(--violet); }
-.sidebar-item.admin-link.active svg { color: var(--violet); }
 
 .sidebar-footer {
   margin-block-start: auto;

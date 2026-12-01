@@ -10,7 +10,6 @@ import {
   PackageIcon,
   WalletIcon,
   UserIcon,
-  ShieldIcon,
   SearchIcon,
   SunIcon,
   MoonIcon,
@@ -26,7 +25,6 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
   const {
     route,
     navigate,
-    user,
     bootstrap,
     lang,
     currency,
@@ -38,7 +36,6 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
     setCmdOpen,
   } = useStore();
 
-  const isAdmin = user?.role === 'owner' || user?.role === 'admin';
   const balCents = bootstrap?.wallet?.balanceCents ?? 0;
   const pts = bootstrap?.wallet?.pointsBalance ?? 0;
   const balanceText = formatMoneyCents(balCents, currency, afnPerUsd, lang);
@@ -73,8 +70,8 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
     { path: '/panel/profile', label: tr(lang, 'nav_profile'), icon: <UserIcon size={18} /> },
   ];
 
-  // Thumb-zone tabs. Digital is reachable from Home; Profile (language / currency / theme) and
-  // Admin live in the top bar so every page stays reachable on phones.
+  // Thumb-zone tabs. Digital is reachable from Home; Profile (language / currency / theme)
+  // lives in the top bar so every page stays reachable on phones.
   const mobileTabs = [
     { path: '/panel', label: tr(lang, 'nav_home'), icon: <HomeIcon size={20} /> },
     { path: '/panel/social', label: L(lang, { fa: 'اجتماعی', en: 'Social', ar: 'التواصل', ru: 'Соцсети', tr: 'Sosyal' }), icon: <MegaphoneIcon size={20} /> },
@@ -115,18 +112,6 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
               </button>
             );
           })}
-
-          {isAdmin && (
-            <button
-              type="button"
-              class={`sidebar-item admin-link ${isRoute('/admin') ? 'active' : ''}`}
-              aria-current={isRoute('/admin') ? 'page' : undefined}
-              onClick={() => go('/admin')}
-            >
-              <ShieldIcon size={18} />
-              <span>{tr(lang, 'nav_admin')}</span>
-            </button>
-          )}
         </nav>
 
         <button type="button" class="sidebar-footer" onClick={() => go('/panel/wallet')}>
@@ -194,18 +179,6 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
             </button>
 
             <NotificationsPopover />
-
-            {isAdmin && (
-              <button
-                type="button"
-                class={`icon-btn show-sm ${isRoute('/admin') ? 'active' : ''}`}
-                aria-label={tr(lang, 'nav_admin')}
-                aria-current={isRoute('/admin') ? 'page' : undefined}
-                onClick={() => go('/admin')}
-              >
-                <ShieldIcon size={17} />
-              </button>
-            )}
 
             <button
               type="button"

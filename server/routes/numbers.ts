@@ -41,12 +41,23 @@ numbersRoutes.get('/prices', requireAuth, async (c) => {
   const client = createSecondNumberClient(cfg.providerApiKey, cfg.providerBaseUrl);
   const byCountry = new Map<string, { basePrice: number; phones: number }>();
 
-  try {
-    const direct = await client.getPrices(serviceCode);
-    if (direct.ok && direct.byCountry.size > 0) {
-      for (const [cid, item] of direct.byCountry.entries()) byCountry.set(cid, item);
-    }
-  } catch {}
+  // Synced snapshot first (refreshed every few minutes by the scheduler); live fallback when stale/empty.
+  const fresh = db
+    .prepare(
+      `SELECT country_id, wholesale_micros, stock FROM number_offers
+       WHERE vendor_id = 'secondnumber' AND service_code = ? AND updated_at >= unixepoch() - 900`,
+    )
+    .all(serviceCode.toLowerCase()) as { country_id: string; wholesale_micros: number; stock: number }[];
+  for (const o of fresh) byCountry.set(o.country_id, { basePrice: Number(o.wholesale_micros) / 1_000_000, phones: Number(o.stock) });
+
+  if (byCountry.size === 0) {
+    try {
+      const direct = await client.getPrices(serviceCode);
+      if (direct.ok && direct.byCountry.size > 0) {
+        for (const [cid, item] of direct.byCountry.entries()) byCountry.set(cid, item);
+      }
+    } catch {}
+  }
 
   if (byCountry.size === 0) {
     const ids = Array.from(new Set([...(countryId ? [countryId] : []), ...FALLBACK_IDS]));

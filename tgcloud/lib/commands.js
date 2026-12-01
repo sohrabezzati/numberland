@@ -86,6 +86,7 @@ const OWNER_EXTRA_COMMANDS = [
   { command: 'users', description: 'Owner: List users & all wallet balances' },
   { command: 'balance', description: 'Owner: Gateway balances (SMS & ProSMM)' },
   { command: 'setsmmkey', description: 'Owner: Set ProSMM API key' },
+  { command: 'setcatalogsource', description: 'Owner: Connect the unified catalog (server URL + token)' },
   { command: 'setdigitalkey', description: 'Owner: Set ProdSeller API key' },
   { command: 'setdigitalmarkup', description: 'Owner: Set Digital Accounts markup %' },
   { command: 'setsmmmarkup', description: 'Owner: Set SMM markup % (default 25%)' },

@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
+import { runMigrations } from './migrate.js';
+import { SECRET_SETTING_KEYS, encryptSecret, isEncrypted } from '../lib/secrets.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dbPath = path.resolve(process.env.DATABASE_PATH || './data/yektap.db');
@@ -20,6 +22,8 @@ function addColumnIfMissing(table: string, column: string, ddl: string) {
 }
 addColumnIfMissing('users', 'google_sub', 'google_sub TEXT');
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub)');
+
+runMigrations(db);
 
 export function runInTx<T>(fn: () => T): T {
   db.exec('BEGIN IMMEDIATE');
@@ -46,25 +50,32 @@ seedSettingIfMissing('referral_reward_points', '10');
 seedSettingIfMissing('referral_welcome_points', '5');
 seedSettingIfMissing('stars_per_usd', '50');
 
-if (process.env.PROSMM_API_KEY) {
+// Env API keys seed the setting only when it is empty — an admin-saved key is never overwritten on
+// reboot. Secrets are always stored encrypted (see lib/secrets.ts).
+const ENV_KEY_SEEDS: Array<[string, string | undefined]> = [
+  ['prosmm_api_key', process.env.PROSMM_API_KEY],
+  ['provider_api_key', process.env.SECONDNUMBER_API_KEY],
+  ['prodseller_api_key', process.env.PRODSELLER_API_KEY],
+  ['hesabpay_api_key', process.env.HESABPAY_API_KEY],
+  ['gemini_api_key', process.env.GEMINI_API_KEY],
+  ['catalog_export_token', process.env.CATALOG_EXPORT_TOKEN],
+];
+for (const [key, raw] of ENV_KEY_SEEDS) {
+  const value = raw?.trim();
+  if (!value) continue;
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+  if (row && row.value) continue;
   db.prepare(
     'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()'
-  ).run('prosmm_api_key', process.env.PROSMM_API_KEY.trim());
+  ).run(key, encryptSecret(value));
 }
-if (process.env.SECONDNUMBER_API_KEY) {
-  db.prepare(
-    'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()'
-  ).run('provider_api_key', process.env.SECONDNUMBER_API_KEY.trim());
-}
-if (process.env.PRODSELLER_API_KEY) {
-  db.prepare(
-    'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()'
-  ).run('prodseller_api_key', process.env.PRODSELLER_API_KEY.trim());
-}
-if (process.env.HESABPAY_API_KEY) {
-  db.prepare(
-    'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()'
-  ).run('hesabpay_api_key', process.env.HESABPAY_API_KEY.trim());
+
+// One-time: encrypt any secret still stored in plaintext by an older build.
+for (const key of SECRET_SETTING_KEYS) {
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+  if (row && row.value && !isEncrypted(row.value)) {
+    db.prepare('UPDATE settings SET value = ?, updated_at = unixepoch() WHERE key = ?').run(encryptSecret(row.value), key);
+  }
 }
 
 // Optional owner bootstrap from .env
