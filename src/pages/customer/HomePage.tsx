@@ -14,11 +14,11 @@ import {
   PhoneIcon,
   MegaphoneIcon,
   MonitorIcon,
-  PackageIcon,
   WalletIcon,
   StarIcon,
 } from '../../components/Icons';
 import { CopyButton, SkeletonRows, StatusBadge, formatWhen } from './customerUi';
+import { EmptyArt } from '../../components/brand/EmptyArt';
 
 type RecentKind = 'vn' | 'smm' | 'dig';
 
@@ -302,9 +302,7 @@ export function HomePage() {
           <SkeletonRows count={3} label={L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })} />
         ) : recentOrders.length === 0 ? (
           <div class="empty-state compact cx-empty">
-            <span class="empty-state-icon" aria-hidden="true">
-              <PackageIcon size={24} />
-            </span>
+            <EmptyArt kind="orders" compact />
             <p>{L(lang, { fa: 'هنوز سفارشی نداری. اولین شماره مجازی‌ات را در چند ثانیه بگیر.', en: 'No orders yet. Get your first virtual number in seconds.', ar: 'لا توجد طلبات بعد. احصل على أول رقم افتراضي خلال ثوانٍ.', ru: 'Заказов пока нет. Получите первый виртуальный номер за секунды.', tr: 'Henüz sipariş yok. İlk sanal numaranı saniyeler içinde al.' })}</p>
             <button type="button" class="btn btn-navy btn-sm" onClick={() => go('/panel/numbers')}>
               {L(lang, { fa: 'شروع کن', en: 'Get started', ar: 'ابدأ الآن', ru: 'Начать', tr: 'Hemen başla' })}

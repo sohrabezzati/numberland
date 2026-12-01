@@ -6,6 +6,7 @@ import { haptic } from '../../telegram';
 import { CloseIcon, RefreshIcon, SearchIcon, ChevronDownIcon, BoltIcon } from '../../components/Icons';
 import { SkeletonRows, VnActiveCard, isVnLive } from './customerUi';
 import { Sheet } from '../../components/Sheet';
+import { EmptyArt } from '../../components/brand/EmptyArt';
 
 interface LiveCountryOffer {
   id: string;
@@ -292,6 +293,7 @@ export function VirtualNumbersPage() {
             </label>
             {filteredServices.length === 0 ? (
               <div class="empty-state compact cx-empty">
+                <EmptyArt kind="search" compact />
                 <p>{L(lang, { fa: 'اپی با این نام پیدا نشد. نام انگلیسی را امتحان کن.', en: 'No app found. Try the English name.', ar: 'لم يتم العثور على التطبيق. جرّب الاسم بالإنجليزية.', ru: 'Ничего не найдено. Попробуйте английское название.', tr: 'Uygulama bulunamadı. İngilizce adını dene.' })}</p>
               </div>
             ) : (
@@ -395,6 +397,7 @@ export function VirtualNumbersPage() {
 
       {gatewayErr ? (
         <section class="card empty-state cx-empty is-error" role="alert">
+          <EmptyArt kind="error" />
           <h2>{L(lang, { fa: 'قیمت‌ها دریافت نشد', en: 'Couldn’t load prices', ar: 'تعذّر تحميل الأسعار', ru: 'Не удалось загрузить цены', tr: 'Fiyatlar yüklenemedi' })}</h2>
           <p>{gatewayErr}</p>
           <div class="cx-actions is-center">
@@ -411,6 +414,7 @@ export function VirtualNumbersPage() {
       ) : mode === 'smart' ? (
         smartPicks.length === 0 ? (
           <section class="card empty-state cx-empty">
+            <EmptyArt kind="numbers" />
             <h2>{L(lang, { fa: 'فعلاً شماره‌ای برای این اپ نیست', en: 'No numbers for this app right now', ar: 'لا توجد أرقام لهذا التطبيق حاليًا', ru: 'Сейчас нет номеров для этого приложения', tr: 'Bu uygulama için şu an numara yok' })}</h2>
             <p>{L(lang, { fa: 'چند دقیقه بعد دوباره سر بزن یا اپ دیگری انتخاب کن.', en: 'Check back in a few minutes or pick another app.', ar: 'عُد بعد دقائق أو اختر تطبيقًا آخر.', ru: 'Загляните через пару минут или выберите другое приложение.', tr: 'Birkaç dakika sonra tekrar bak ya da başka bir uygulama seç.' })}</p>
             <div class="cx-actions is-center">
@@ -465,6 +469,7 @@ export function VirtualNumbersPage() {
 
           {filteredOffers.length === 0 ? (
             <div class="empty-state compact cx-empty">
+              <EmptyArt kind={countrySearch.trim() ? 'search' : 'numbers'} compact />
               <p>
                 {countrySearch.trim()
                   ? L(lang, { fa: 'کشوری با این نام پیدا نشد.', en: 'No country matches your search.', ar: 'لا توجد دولة مطابقة لبحثك.', ru: 'Страна не найдена.', tr: 'Aramanla eşleşen ülke yok.' })

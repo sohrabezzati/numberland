@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512">
+  <title>Gelim</title>
+  <defs>
+    <linearGradient id="gi-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="0.62" stop-color="#0284c7"/><stop offset="1" stop-color="#0369a1"/></linearGradient>
+    <radialGradient id="gi-glow" cx="0.18" cy="0.08" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gi-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.6"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0369a1" stop-opacity="0.5"/></linearGradient>
+    <pattern id="gi-grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M2 0H0V2" fill="none" stroke="#fff" stroke-width="0.08"/></pattern>
+    <radialGradient id="gi-fade" cx="0.2" cy="0.1" r="1"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.8" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="gi-gm"><rect width="32" height="32" fill="url(#gi-fade)"/></mask>
+  </defs>
+  <rect width="32" height="32" rx="7.5" fill="url(#gi-bg)"/>
+  <rect width="32" height="32" rx="7.5" fill="url(#gi-grid)" mask="url(#gi-gm)" opacity="0.5"/>
+  <rect width="32" height="32" rx="7.5" fill="url(#gi-glow)"/>
+  <g>
+    <g fill="#0369a1" opacity="0.55" transform="translate(0 0.7)"><polygon points="13,3 27,3 27,7 15,7 12,10 12,19 8,19 8,8"/><polygon points="8,25 12,25 12,28 8,28"/><polygon points="5,20 21,20 24,17 24,16 19,16 19,12 28,12 28,19 23,24 5,24"/></g>
+    <polygon points="13,3 27,3 27,7 15,7 12,10 12,19 8,19 8,8" fill="#e0f2fe"/><polygon points="8,25 12,25 12,28 8,28" fill="#e0f2fe"/><polygon points="5,20 21,20 24,17 24,16 19,16 19,12 28,12 28,19 23,24 5,24" fill="#fff"/>
+  </g>
+  <rect x="0.4" y="0.4" width="31.2" height="31.2" rx="7.1" fill="none" stroke="url(#gi-rim)" stroke-width="0.8"/>
+</svg>

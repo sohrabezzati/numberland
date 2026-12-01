@@ -229,7 +229,7 @@ walletRoutes.post('/hesab-session', requireAuth, async (c) => {
   const res = await createHesabPayClient(cfg.hesabpayApiKey, cfg.hesabpayBaseUrl).createSession({
     orderId,
     amountAfn,
-    title: `YekTap Wallet Top-Up #${orderId} ($${(amountCents / 100).toFixed(2)})`,
+    title: `Gelim Wallet Top-Up #${orderId} ($${(amountCents / 100).toFixed(2)})`,
     email: user.email,
     successUrl: `${origin}/panel/wallet?hesab=success&orderId=${orderId}`,
     failureUrl: `${origin}/panel/wallet?hesab=failure&orderId=${orderId}`,

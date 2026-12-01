@@ -772,7 +772,7 @@ export function AdminPage() {
             <form onSubmit={createPromo}>
               <div class="field">
                 <label for="adm-promo-code">{L(lang, { fa: 'کد', en: 'Code', ar: 'الرمز', ru: 'Код', tr: 'Kod' })}</label>
-                <input id="adm-promo-code" class="input admin-ltr-input admin-mono" dir="ltr" required autoCapitalize="characters" spellcheck={false} placeholder="YEKTAP50" value={newPromo.code} onInput={(e) => setNewPromo({ ...newPromo, code: (e.target as HTMLInputElement).value.toUpperCase() })} />
+                <input id="adm-promo-code" class="input admin-ltr-input admin-mono" dir="ltr" required autoCapitalize="characters" spellcheck={false} placeholder="GELIM50" value={newPromo.code} onInput={(e) => setNewPromo({ ...newPromo, code: (e.target as HTMLInputElement).value.toUpperCase() })} />
               </div>
               <div class="field">
                 <label for="adm-promo-en">{L(lang, { fa: 'عنوان (انگلیسی)', en: 'Title (English)', ar: 'العنوان (بالإنجليزية)', ru: 'Название (английский)', tr: 'Başlık (İngilizce)' })}</label>

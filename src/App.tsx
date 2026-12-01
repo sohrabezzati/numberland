@@ -13,7 +13,7 @@ import { ProfilePage } from './pages/customer/ProfilePage';
 import { CheckIcon, CloseIcon, ShieldIcon, ArrowUpRightIcon, CopyIcon, AlertIcon, InfoIcon, LockIcon, RefreshIcon } from './components/Icons';
 import { L } from './i18n';
 import type { LangCode } from './types';
-import appIcon from '../assets/yektap-icon-512.png';
+import { BrandMark } from './components/brand/BrandMark';
 
 const LandingPage = lazyPage(() => import('./pages/landing/LandingPage').then((m) => m.LandingPage));
 const AuthPage = lazyPage(() => import('./pages/landing/AuthPage').then((m) => m.AuthPage));
@@ -109,9 +109,8 @@ function RouterView() {
   } else if (!authChecked) {
     content = (
       <div class="center-screen" role="status" aria-live="polite">
-        <img class="brand-mark" src={appIcon} alt="" width={38} height={38} />
+        <BrandMark class="brand-mark is-loader" size={56} animated />
         <span class="row">
-          <span class="spinner" aria-hidden="true" />
           {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })}
         </span>
       </div>
@@ -136,11 +135,11 @@ function RouterView() {
             <h2>{L(lang, { fa: 'حساب شما محدود شده است', en: 'Your account is restricted', ar: 'حسابك مقيّد', ru: 'Ваш аккаунт ограничен', tr: 'Hesabınız kısıtlandı' })}</h2>
             <p>
               {L(lang, {
-                fa: 'دسترسی شما به یک‌تپ توسط پشتیبانی محدود شده است. برای پیگیری، از داخل ربات به پشتیبانی پیام دهید.',
-                en: 'Your access to YekTap has been restricted. Message support in the bot to sort it out.',
-                ar: 'تم تقييد وصولك إلى YekTap. راسل الدعم عبر البوت لحل المشكلة.',
-                ru: 'Доступ к YekTap ограничен. Напишите в поддержку через бота, чтобы разобраться.',
-                tr: 'YekTap erişiminiz kısıtlandı. Çözüm için bot üzerinden destek ekibine yazın.',
+                fa: 'دسترسی شما به گلیم توسط پشتیبانی محدود شده است. برای پیگیری، از داخل ربات به پشتیبانی پیام دهید.',
+                en: 'Your access to Gelim has been restricted. Message support in the bot to sort it out.',
+                ar: 'تم تقييد وصولك إلى گلیم. راسل الدعم عبر البوت لحل المشكلة.',
+                ru: 'Доступ к Gelim ограничен. Напишите в поддержку через бота, чтобы разобраться.',
+                tr: 'Gelim erişiminiz kısıtlandı. Çözüm için bot üzerinden destek ekibine yazın.',
               })}
             </p>
           </div>

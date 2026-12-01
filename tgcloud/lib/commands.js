@@ -2,7 +2,7 @@ import { api } from 'sdk';
 import { getOwnerId } from './store.js';
 
 const USER_COMMANDS_EN = [
-  { command: 'start', description: 'Open YekTap menu & Mini App' },
+  { command: 'start', description: 'Open Gelim menu & Mini App' },
   { command: 'buy', description: 'Buy a virtual number' },
   { command: 'smm', description: 'Social Media (Telegram, IG, TikTok, YT)' },
   { command: 'digital', description: 'Digital Accounts (ChatGPT, VPN, Canva, CapCut)' },
@@ -18,7 +18,7 @@ const USER_COMMANDS_EN = [
 ];
 
 const USER_COMMANDS_FA = [
-  { command: 'start', description: 'منوی اصلی و ورود به یک‌تپ' },
+  { command: 'start', description: 'منوی اصلی و ورود به گلیم' },
   { command: 'buy', description: 'خرید شماره مجازی' },
   { command: 'smm', description: 'شبکه‌های اجتماعی (تلگرام، اینستا، تیک‌تاک)' },
   { command: 'digital', description: 'حساب‌های دیجیتال (هوش مصنوعی، VPN، کانوا)' },
@@ -34,7 +34,7 @@ const USER_COMMANDS_FA = [
 ];
 
 const USER_COMMANDS_AR = [
-  { command: 'start', description: 'القائمة الرئيسية وفتح YekTap' },
+  { command: 'start', description: 'القائمة الرئيسية وفتح گلیم' },
   { command: 'buy', description: 'شراء رقم افتراضي' },
   { command: 'smm', description: 'خدمات التواصل الاجتماعي (تيليجرام، إنستغرام، تيك توك)' },
   { command: 'digital', description: 'الحسابات الرقمية (ChatGPT، VPN، Canva، CapCut)' },
@@ -50,7 +50,7 @@ const USER_COMMANDS_AR = [
 ];
 
 const USER_COMMANDS_RU = [
-  { command: 'start', description: 'Главное меню и Mini App YekTap' },
+  { command: 'start', description: 'Главное меню и Mini App Gelim' },
   { command: 'buy', description: 'Купить виртуальный номер' },
   { command: 'smm', description: 'Соцсети (Telegram, Instagram, TikTok, YouTube)' },
   { command: 'digital', description: 'Цифровые аккаунты (ChatGPT, VPN, Canva, CapCut)' },
@@ -66,7 +66,7 @@ const USER_COMMANDS_RU = [
 ];
 
 const USER_COMMANDS_TR = [
-  { command: 'start', description: 'Ana menü ve YekTap Mini App' },
+  { command: 'start', description: 'Ana menü ve Gelim Mini App' },
   { command: 'buy', description: 'Sanal numara satın al' },
   { command: 'smm', description: 'Sosyal medya (Telegram, IG, TikTok, YT)' },
   { command: 'digital', description: 'Dijital hesaplar (ChatGPT, VPN, Canva, CapCut)' },

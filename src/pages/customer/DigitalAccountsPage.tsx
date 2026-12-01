@@ -4,7 +4,7 @@ import { api } from '../../api/client';
 import type { DigitalProductItem, LangCode } from '../../types';
 import { tr, L, pickFaEn, fmtNum, formatMoneyUsd, formatMoneyCents } from '../../i18n';
 import { haptic } from '../../telegram';
-import { MonitorIcon, SearchIcon, RefreshIcon, CheckIcon, BoltIcon, LockIcon, PackageIcon, PlusIcon } from '../../components/Icons';
+import { MonitorIcon, SearchIcon, RefreshIcon, CheckIcon, BoltIcon, LockIcon, PlusIcon } from '../../components/Icons';
 import { CopyButton, EmptyState, SkeletonCards, TONE_BADGE, fmtDateTime, useCopy, type Tone } from './commerceUi';
 
 interface DigitalCatalogRes {
@@ -488,7 +488,7 @@ export function DigitalAccountsPage() {
 
           {!loading && catalog && !catalog.configured ? (
             <EmptyState
-              icon={<MonitorIcon size={22} />}
+              art="soon"
               title={L(lang, { fa: 'فروشگاه به‌زودی باز می‌شود', en: 'Store opening soon', ar: 'المتجر يُفتح قريبًا', ru: 'Магазин скоро откроется', tr: 'Mağaza yakında açılıyor' })}
               body={L(lang, {
                 fa: 'محصولات دیجیتال هنوز در دسترس نیستند. کمی بعد دوباره سر بزنید.',
@@ -503,7 +503,7 @@ export function DigitalAccountsPage() {
             <SkeletonCards grid count={6} label={L(lang, { fa: 'در حال بارگذاری محصولات…', en: 'Loading products…', ar: 'جارٍ تحميل المنتجات…', ru: 'Загружаем товары…', tr: 'Ürünler yükleniyor…' })} />
           ) : !catalog || catalog.items.length === 0 ? (
             <EmptyState
-              icon={<SearchIcon size={22} />}
+              art="search"
               title={L(lang, { fa: 'محصولی پیدا نشد', en: 'No products found', ar: 'لا توجد منتجات', ru: 'Ничего не найдено', tr: 'Ürün bulunamadı' })}
               body={L(lang, {
                 fa: 'عبارت دیگری را جستجو کنید یا دسته‌بندی دیگری را ببینید.',
@@ -577,7 +577,7 @@ export function DigitalAccountsPage() {
         <div class="cm-svc-list">
           {digitalOrders.length === 0 ? (
             <EmptyState
-              icon={<PackageIcon size={22} />}
+              art="accounts"
               title={L(lang, { fa: 'هنوز اکانتی نخریده‌اید', en: 'No accounts yet', ar: 'لا توجد حسابات بعد', ru: 'Аккаунтов пока нет', tr: 'Henüz hesap yok' })}
               body={L(lang, {
                 fa: 'اکانت‌ها و کلیدهایی که می‌خرید اینجا نگه داشته می‌شوند تا هر زمان کپی کنید.',

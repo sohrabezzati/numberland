@@ -12,7 +12,7 @@ import {
 import { centsToUsdString, formatMoneyCents, DEFAULT_AFN_PER_USD } from './store.js';
 import { SUPPORTED_LANGUAGES, t } from './i18n.js';
 
-export const BRAND_NAME = 'YekTap';
+export const BRAND_NAME = 'Gelim';
 export const MINI_APP_URL = 'https://app9234989478.tgcloud.ai/';
 export const SERVICES_PAGE_SIZE = 12;
 export const COUNTRIES_PAGE_SIZE = 10;

@@ -11,6 +11,7 @@ import { tr, L, formatMoneyCents } from '../../i18n';
 import { haptic } from '../../telegram';
 import type { LangCode, VnOrder } from '../../types';
 import { CheckIcon, CopyIcon, RefreshIcon } from '../../components/Icons';
+import { SmsWaitArt } from '../../components/brand/ServiceArt';
 
 export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 export type RefundInfo = { refundedCents?: number; refundedPoints?: number };
@@ -296,7 +297,7 @@ export function VnActiveCard({ order }: { order: VnOrder }) {
           </>
         ) : (
           <div class="cx-otp-wait">
-            <span class="cx-spinner" aria-hidden="true" />
+            <SmsWaitArt size={40} />
             <span>
               {L(lang, {
                 fa: 'شماره را در اپ وارد کن؛ کد به‌محض رسیدن اینجا نمایش داده می‌شود.',

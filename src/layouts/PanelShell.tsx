@@ -20,7 +20,7 @@ import {
 import { NotificationsPopover } from '../components/NotificationsPopover';
 import { haptic } from '../telegram';
 import { Select } from '../components/Select';
-import appIcon from '../../assets/yektap-icon-512.png';
+import { BrandMark } from '../components/brand/BrandMark';
 
 export function PanelShell({ children }: { children: ComponentChildren }) {
   const {
@@ -92,7 +92,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
     <div class="panel-shell">
       <aside class="panel-sidebar">
         <button type="button" class="sidebar-brand" onClick={() => navigate('/')}>
-          <img class="brand-mark" src={appIcon} alt="" width={38} height={38} />
+          <BrandMark class="brand-mark" size={38} />
           <span>
             <span class="brand-title">{tr(lang, 'brand')}</span>
             <span class="brand-sub">{tr(lang, 'brand_sub')}</span>
@@ -151,7 +151,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
             aria-label={tr(lang, 'brand')}
             onClick={() => go('/panel')}
           >
-            <img class="brand-mark" src={appIcon} alt="" width={38} height={38} />
+            <BrandMark class="brand-mark" size={38} />
           </button>
 
           <button type="button" class="cmd-trigger" onClick={openSearch} aria-label={tr(lang, 'search_ph')} aria-haspopup="dialog">

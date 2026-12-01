@@ -19,6 +19,7 @@ import {
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useDialogFocus } from './Sheet';
 import { haptic } from '../telegram';
+import { EmptyArt } from './brand/EmptyArt';
 
 /** Case-insensitive match that also treats Arabic/Persian ي/ی and ك/ک as equal. */
 function norm(s: string): string {
@@ -305,9 +306,7 @@ export function CommandSearchModal() {
 
           {q && !hasResults && (
             <div class="empty-state compact" role="presentation">
-              <span class="empty-state-icon">
-                <SearchIcon size={22} />
-              </span>
+              <EmptyArt kind="search" compact />
               <p class="empty-state-title">
                 {L(lang, {
                   fa: 'نتیجه‌ای پیدا نشد',

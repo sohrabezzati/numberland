@@ -47,7 +47,7 @@ export default async function (input, ctx) {
   const res = await createHesabPayClient(apiKey).createSession({
     orderId: dep.id,
     amountAfn,
-    title: `YekTap Wallet Top-Up #${dep.id} ($${(amountCents / 100).toFixed(2)})`,
+    title: `Gelim Wallet Top-Up #${dep.id} ($${(amountCents / 100).toFixed(2)})`,
     successUrl: `${base}/panel/wallet?hesab=success&orderId=${dep.id}`,
     failureUrl: `${base}/panel/wallet?hesab=failure&orderId=${dep.id}`,
   });

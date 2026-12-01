@@ -50,10 +50,10 @@ export default {
 
     // Support & terms
     bot_paysupport:
-      '🛟 <b>YekTap payment support</b>\n\n• <b>Telegram Stars (XTR)</b> payments are added to your wallet instantly.\n• If a virtual number doesn’t receive an SMS, cancel the order — the amount is refunded to your wallet automatically.\n• For a payment issue or a Stars refund, send the admin your user ID (<code>/id</code>) and the payment charge ID.',
+      '🛟 <b>Gelim payment support</b>\n\n• <b>Telegram Stars (XTR)</b> payments are added to your wallet instantly.\n• If a virtual number doesn’t receive an SMS, cancel the order — the amount is refunded to your wallet automatically.\n• For a payment issue or a Stars refund, send the admin your user ID (<code>/id</code>) and the payment charge ID.',
     bot_paysupport_admin: '👤 <b>Support ID:</b> <code>{id}</code>',
     bot_terms:
-      '📜 <b>YekTap terms of service</b>\n\n1. Virtual numbers are provided only for lawful, one-time SMS/OTP verification.\n2. In-app payments are processed with <b>Telegram Stars (XTR)</b> under Telegram’s Bot Payment Terms.\n3. If an activated number receives no SMS, cancelling it refunds the amount to your YekTap wallet.\n4. For payment help or refund requests, use /paysupport.',
+      '📜 <b>Gelim terms of service</b>\n\n1. Virtual numbers are provided only for lawful, one-time SMS/OTP verification.\n2. In-app payments are processed with <b>Telegram Stars (XTR)</b> under Telegram’s Bot Payment Terms.\n3. If an activated number receives no SMS, cancelling it refunds the amount to your Gelim wallet.\n4. For payment help or refund requests, use /paysupport.',
 
     // Search & catalog
     bot_no_countries_found:
@@ -91,7 +91,7 @@ export default {
     bot_points_amount: '{n} pts',
 
     // Buttons
-    bot_btn_open_panel: '🚀 Open YekTap',
+    bot_btn_open_panel: '🚀 Open Gelim',
     bot_btn_home: '🏠 Main Menu',
     bot_btn_back: '‹ Back',
     bot_btn_back_country: '‹ Back to Country',
@@ -159,10 +159,10 @@ export default {
     bot_cur_usd: 'دلار آمریکا',
 
     bot_paysupport:
-      '🛟 <b>پشتیبانی پرداخت یک‌تپ</b>\n\n• پرداخت با <b>استارز تلگرام</b> بلافاصله به کیف پول شما اضافه می‌شود.\n• اگر شماره مجازی پیامکی دریافت نکرد، سفارش را لغو کنید؛ مبلغ به‌طور خودکار به کیف پول شما برمی‌گردد.\n• برای پیگیری مشکل پرداخت یا بازگشت استارز، شناسه کاربری خود (<code>/id</code>) و شناسه تراکنش را برای مدیر بفرستید.',
+      '🛟 <b>پشتیبانی پرداخت گلیم</b>\n\n• پرداخت با <b>استارز تلگرام</b> بلافاصله به کیف پول شما اضافه می‌شود.\n• اگر شماره مجازی پیامکی دریافت نکرد، سفارش را لغو کنید؛ مبلغ به‌طور خودکار به کیف پول شما برمی‌گردد.\n• برای پیگیری مشکل پرداخت یا بازگشت استارز، شناسه کاربری خود (<code>/id</code>) و شناسه تراکنش را برای مدیر بفرستید.',
     bot_paysupport_admin: '👤 <b>شناسه پشتیبانی:</b> <code>{id}</code>',
     bot_terms:
-      '📜 <b>قوانین و شرایط استفاده از یک‌تپ</b>\n\n۱. شماره‌های مجازی فقط برای دریافت کد تأیید یک‌بارمصرف پیامکی و استفادهٔ قانونی ارائه می‌شوند.\n۲. پرداخت‌های درون‌برنامه‌ای با <b>استارز تلگرام</b> و مطابق قوانین پرداخت ربات‌های تلگرام انجام می‌شود.\n۳. اگر شمارهٔ فعال‌شده پیامکی دریافت نکند، با لغو سفارش مبلغ به کیف پول یک‌تپ شما برمی‌گردد.\n۴. برای راهنمایی دربارهٔ پرداخت یا درخواست بازگشت وجه از /paysupport استفاده کنید.',
+      '📜 <b>قوانین و شرایط استفاده از گلیم</b>\n\n۱. شماره‌های مجازی فقط برای دریافت کد تأیید یک‌بارمصرف پیامکی و استفادهٔ قانونی ارائه می‌شوند.\n۲. پرداخت‌های درون‌برنامه‌ای با <b>استارز تلگرام</b> و مطابق قوانین پرداخت ربات‌های تلگرام انجام می‌شود.\n۳. اگر شمارهٔ فعال‌شده پیامکی دریافت نکند، با لغو سفارش مبلغ به کیف پول گلیم شما برمی‌گردد.\n۴. برای راهنمایی دربارهٔ پرداخت یا درخواست بازگشت وجه از /paysupport استفاده کنید.',
 
     bot_no_countries_found:
       '🔎 <b>کشوری برای</b> <code>{q}</code> <b>پیدا نشد</b>\n\nنام دیگری را امتحان کنید یا از کشورهای محبوب زیر انتخاب کنید.',
@@ -197,7 +197,7 @@ export default {
     bot_invalid_link: '⚠️ لطفاً یک لینک یا نام کاربری معتبر بفرستید.',
     bot_points_amount: '{n} امتیاز',
 
-    bot_btn_open_panel: '🚀 باز کردن یک‌تپ',
+    bot_btn_open_panel: '🚀 باز کردن گلیم',
     bot_btn_home: '🏠 منوی اصلی',
     bot_btn_back: '‹ بازگشت',
     bot_btn_back_country: '‹ بازگشت به کشور',
@@ -263,10 +263,10 @@ export default {
     bot_cur_usd: 'دولار أمريكي',
 
     bot_paysupport:
-      '🛟 <b>دعم المدفوعات في YekTap</b>\n\n• تُضاف مدفوعات <b>نجوم تيليجرام</b> إلى محفظتك فورًا.\n• إذا لم يستقبل الرقم الافتراضي رسالة نصية، ألغِ الطلب وسيُعاد المبلغ إلى محفظتك تلقائيًا.\n• لأي مشكلة في الدفع أو لاسترداد النجوم، أرسل إلى المسؤول معرّفك (<code>/id</code>) ومعرّف عملية الدفع.',
+      '🛟 <b>دعم المدفوعات في گلیم</b>\n\n• تُضاف مدفوعات <b>نجوم تيليجرام</b> إلى محفظتك فورًا.\n• إذا لم يستقبل الرقم الافتراضي رسالة نصية، ألغِ الطلب وسيُعاد المبلغ إلى محفظتك تلقائيًا.\n• لأي مشكلة في الدفع أو لاسترداد النجوم، أرسل إلى المسؤول معرّفك (<code>/id</code>) ومعرّف عملية الدفع.',
     bot_paysupport_admin: '👤 <b>معرّف الدعم:</b> <code>{id}</code>',
     bot_terms:
-      '📜 <b>شروط استخدام YekTap</b>\n\n١. تُقدَّم الأرقام الافتراضية فقط للتحقق القانوني لمرة واحدة برمز يصل في رسالة نصية.\n٢. تتم المدفوعات داخل التطبيق عبر <b>نجوم تيليجرام</b> وفق شروط مدفوعات بوتات تيليجرام.\n٣. إذا لم يستقبل الرقم المفعَّل أي رسالة، فإن إلغاءه يعيد المبلغ إلى محفظتك في YekTap.\n٤. للمساعدة في الدفع أو طلبات الاسترداد استخدم /paysupport.',
+      '📜 <b>شروط استخدام گلیم</b>\n\n١. تُقدَّم الأرقام الافتراضية فقط للتحقق القانوني لمرة واحدة برمز يصل في رسالة نصية.\n٢. تتم المدفوعات داخل التطبيق عبر <b>نجوم تيليجرام</b> وفق شروط مدفوعات بوتات تيليجرام.\n٣. إذا لم يستقبل الرقم المفعَّل أي رسالة، فإن إلغاءه يعيد المبلغ إلى محفظتك في گلیم.\n٤. للمساعدة في الدفع أو طلبات الاسترداد استخدم /paysupport.',
 
     bot_no_countries_found:
       '🔎 <b>لم يتم العثور على دول تطابق</b> <code>{q}</code>\n\nجرّب اسمًا آخر أو اختر من الدول الشائعة أدناه.',
@@ -301,7 +301,7 @@ export default {
     bot_invalid_link: '⚠️ يُرجى إرسال رابط أو اسم مستخدم صالح.',
     bot_points_amount: '{n} نقطة',
 
-    bot_btn_open_panel: '🚀 فتح YekTap',
+    bot_btn_open_panel: '🚀 فتح گلیم',
     bot_btn_home: '🏠 القائمة الرئيسية',
     bot_btn_back: '‹ رجوع',
     bot_btn_back_country: '‹ العودة إلى الدولة',
@@ -367,10 +367,10 @@ export default {
     bot_cur_usd: 'Доллар США (USD)',
 
     bot_paysupport:
-      '🛟 <b>Поддержка по оплате YekTap</b>\n\n• Платежи в <b>Telegram Stars (XTR)</b> зачисляются на кошелёк мгновенно.\n• Если на виртуальный номер не пришло СМС, отмените заказ — сумма автоматически вернётся на кошелёк.\n• По вопросам оплаты или возврата Stars отправьте администратору свой идентификатор (<code>/id</code>) и номер платежа.',
+      '🛟 <b>Поддержка по оплате Gelim</b>\n\n• Платежи в <b>Telegram Stars (XTR)</b> зачисляются на кошелёк мгновенно.\n• Если на виртуальный номер не пришло СМС, отмените заказ — сумма автоматически вернётся на кошелёк.\n• По вопросам оплаты или возврата Stars отправьте администратору свой идентификатор (<code>/id</code>) и номер платежа.',
     bot_paysupport_admin: '👤 <b>Контакт поддержки:</b> <code>{id}</code>',
     bot_terms:
-      '📜 <b>Условия использования YekTap</b>\n\n1. Виртуальные номера предоставляются только для законной одноразовой верификации по СМС.\n2. Платежи внутри бота проводятся в <b>Telegram Stars (XTR)</b> в соответствии с условиями платежей ботов Telegram.\n3. Если на активированный номер не пришло СМС, при отмене сумма возвращается на ваш кошелёк YekTap.\n4. По вопросам оплаты и возвратов используйте /paysupport.',
+      '📜 <b>Условия использования Gelim</b>\n\n1. Виртуальные номера предоставляются только для законной одноразовой верификации по СМС.\n2. Платежи внутри бота проводятся в <b>Telegram Stars (XTR)</b> в соответствии с условиями платежей ботов Telegram.\n3. Если на активированный номер не пришло СМС, при отмене сумма возвращается на ваш кошелёк Gelim.\n4. По вопросам оплаты и возвратов используйте /paysupport.',
 
     bot_no_countries_found:
       '🔎 <b>Страны по запросу</b> <code>{q}</code> <b>не найдены</b>\n\nПопробуйте другое название или выберите популярную страну ниже.',
@@ -405,7 +405,7 @@ export default {
     bot_invalid_link: '⚠️ Отправьте корректную ссылку или имя пользователя.',
     bot_points_amount: '{n} балл.',
 
-    bot_btn_open_panel: '🚀 Открыть YekTap',
+    bot_btn_open_panel: '🚀 Открыть Gelim',
     bot_btn_home: '🏠 Главное меню',
     bot_btn_back: '‹ Назад',
     bot_btn_back_country: '‹ Назад к стране',
@@ -471,10 +471,10 @@ export default {
     bot_cur_usd: 'ABD Doları (USD)',
 
     bot_paysupport:
-      '🛟 <b>YekTap ödeme desteği</b>\n\n• <b>Telegram Stars (XTR)</b> ödemeleri cüzdanınıza anında yüklenir.\n• Sanal numaraya SMS gelmezse siparişi iptal edin — tutar otomatik olarak cüzdanınıza iade edilir.\n• Ödeme sorunu veya Stars iadesi için yöneticiye kullanıcı kimliğinizi (<code>/id</code>) ve ödeme işlem numarasını gönderin.',
+      '🛟 <b>Gelim ödeme desteği</b>\n\n• <b>Telegram Stars (XTR)</b> ödemeleri cüzdanınıza anında yüklenir.\n• Sanal numaraya SMS gelmezse siparişi iptal edin — tutar otomatik olarak cüzdanınıza iade edilir.\n• Ödeme sorunu veya Stars iadesi için yöneticiye kullanıcı kimliğinizi (<code>/id</code>) ve ödeme işlem numarasını gönderin.',
     bot_paysupport_admin: '👤 <b>Destek kimliği:</b> <code>{id}</code>',
     bot_terms:
-      '📜 <b>YekTap kullanım koşulları</b>\n\n1. Sanal numaralar yalnızca yasal, tek seferlik SMS/OTP doğrulaması için sağlanır.\n2. Uygulama içi ödemeler, Telegram Bot Ödeme Koşulları uyarınca <b>Telegram Stars (XTR)</b> ile işlenir.\n3. Etkinleştirilen numaraya SMS gelmezse, iptal ettiğinizde tutar YekTap cüzdanınıza iade edilir.\n4. Ödeme yardımı veya iade talepleri için /paysupport komutunu kullanın.',
+      '📜 <b>Gelim kullanım koşulları</b>\n\n1. Sanal numaralar yalnızca yasal, tek seferlik SMS/OTP doğrulaması için sağlanır.\n2. Uygulama içi ödemeler, Telegram Bot Ödeme Koşulları uyarınca <b>Telegram Stars (XTR)</b> ile işlenir.\n3. Etkinleştirilen numaraya SMS gelmezse, iptal ettiğinizde tutar Gelim cüzdanınıza iade edilir.\n4. Ödeme yardımı veya iade talepleri için /paysupport komutunu kullanın.',
 
     bot_no_countries_found:
       '🔎 <code>{q}</code> <b>için ülke bulunamadı</b>\n\nBaşka bir ad deneyin veya aşağıdaki popüler ülkelerden birini seçin.',
@@ -509,7 +509,7 @@ export default {
     bot_invalid_link: '⚠️ Lütfen geçerli bir bağlantı veya kullanıcı adı gönderin.',
     bot_points_amount: '{n} puan',
 
-    bot_btn_open_panel: '🚀 YekTap’ı aç',
+    bot_btn_open_panel: '🚀 Gelim’i aç',
     bot_btn_home: '🏠 Ana Menü',
     bot_btn_back: '‹ Geri',
     bot_btn_back_country: '‹ Ülkeye dön',

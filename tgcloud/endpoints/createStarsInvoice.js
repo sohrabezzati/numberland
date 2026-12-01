@@ -35,12 +35,12 @@ export default async function (input, ctx) {
   const invoiceUrl = await api.createInvoiceLink({
     title:
       serviceCode && countryId
-        ? `YekTap Number (${serviceCode.toUpperCase()} · $${usd.toFixed(2)})`
-        : `YekTap Wallet Top-Up ($${usd.toFixed(2)})`,
+        ? `Gelim Number (${serviceCode.toUpperCase()} · $${usd.toFixed(2)})`
+        : `Gelim Wallet Top-Up ($${usd.toFixed(2)})`,
     description:
       serviceCode && countryId
         ? `Instant payment of $${usd.toFixed(2)} USD to activate your virtual number.`
-        : `Instant credit of $${usd.toFixed(2)} USD to your YekTap wallet.`,
+        : `Instant credit of $${usd.toFixed(2)} USD to your Gelim wallet.`,
     payload,
     provider_token: '',
     currency: 'XTR',

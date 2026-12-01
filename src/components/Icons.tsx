@@ -1,3 +1,4 @@
+import { ServiceArt } from './brand/ServiceArt';
 /**
  * Icon set: 24×24 grid, round caps/joins, currentColor. Stroke weight is optically balanced by size
  * (2px ≤ 18px, 1.85px above) so 15–22px icons read with the same weight.
@@ -270,11 +271,8 @@ export function ServiceCategoryIcon({
   id: 'social' | 'numbers' | 'premium' | 'digital_accounts' | 'sim_credit';
   size?: number;
 }) {
-  if (id === 'social') return <MegaphoneIcon size={size} />;
-  if (id === 'numbers') return <PhoneIcon size={size} />;
-  if (id === 'premium') return <StarIcon size={size} />;
-  if (id === 'digital_accounts') return <MonitorIcon size={size} />;
-  return <SimIcon size={size} />;
+  // Layered duotone glyphs on a 40u grid; ~1.3× the line-icon box gives the same optical size.
+  return <ServiceArt id={id} size={Math.round(size * 1.3)} />;
 }
 
 export function PlatformIcon({ id, size = 14 }: { id: string; size?: number }) {

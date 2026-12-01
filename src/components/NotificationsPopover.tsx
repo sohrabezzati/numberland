@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'preact/hooks';
 import { useStore } from '../state/store';
 import { api } from '../api/client';
-import { BellIcon, CheckIcon, InboxIcon } from './Icons';
+import { BellIcon, CheckIcon } from './Icons';
 import { L, pickFaEn } from '../i18n';
 import { haptic } from '../telegram';
 import type { LangCode } from '../types';
+import { EmptyArt } from './brand/EmptyArt';
 
 /** createdAt may arrive in seconds or milliseconds. */
 function toMs(ts: number): number {
@@ -134,9 +135,7 @@ export function NotificationsPopover() {
 
           {items.length === 0 ? (
             <div class="empty-state compact">
-              <span class="empty-state-icon">
-                <InboxIcon size={22} />
-              </span>
+              <EmptyArt kind="inbox" compact />
               <p class="empty-state-title">
                 {L(lang, { fa: 'فعلاً اعلانی ندارید', en: 'You’re all caught up', ar: 'لا توجد إشعارات حاليًا', ru: 'Пока ничего нового', tr: 'Şimdilik yeni bir şey yok' })}
               </p>

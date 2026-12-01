@@ -99,8 +99,8 @@ authRoutes.post('/google', rateLimit('auth_google', 30, 10 * 60 * 1000), async (
     processReferralOnRegister(userId, refCode);
     addNotification({
       userId,
-      titleEn: 'Welcome to YekTap',
-      titleFa: 'به یک‌تپ خوش آمدید',
+      titleEn: 'Welcome to Gelim',
+      titleFa: 'به گلیم خوش آمدید',
       bodyEn: 'Your account is ready. Explore Social Media & Virtual Numbers or invite friends to earn points.',
       bodyFa: 'حساب شما آماده است. از شبکه‌های اجتماعی و شماره مجازی استفاده کنید یا با دعوت دوستان امتیاز بگیرید.',
       kind: 'info',
@@ -164,8 +164,8 @@ authRoutes.post('/register', rateLimit('auth_reg', 15, 10 * 60 * 1000), async (c
 
   addNotification({
     userId,
-    titleEn: 'Welcome to YekTap',
-    titleFa: 'به یک‌تپ خوش آمدید',
+    titleEn: 'Welcome to Gelim',
+    titleFa: 'به گلیم خوش آمدید',
     bodyEn: 'Your account is ready. Explore Social Media & Virtual Numbers or invite friends to earn points.',
     bodyFa: 'حساب شما آماده است. از شبکه‌های اجتماعی و شماره مجازی استفاده کنید یا با دعوت دوستان امتیاز بگیرید.',
     kind: 'info',

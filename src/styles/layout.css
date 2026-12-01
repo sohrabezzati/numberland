@@ -39,10 +39,8 @@
 .brand-mark {
   inline-size: 38px;
   block-size: 38px;
-  border-radius: 12px;
+  border-radius: 9px; /* = the tile's own corner (7.5/32) */
   flex-shrink: 0;
-  object-fit: cover;
-  background: #b8dbf1; /* the icon render's own backdrop */
   box-shadow: 0 2px 0 #b9d9ea, 0 6px 14px rgba(45, 131, 151, 0.16);
 }
 
@@ -167,7 +165,7 @@ button.sidebar-footer:hover { box-shadow: var(--shadow-card-hover); }
   border: none;
   background: transparent;
 }
-.topbar-brand .brand-mark { inline-size: 36px; block-size: 36px; border-radius: 11px; }
+.topbar-brand .brand-mark { inline-size: 36px; block-size: 36px; border-radius: 8.5px; }
 
 .cmd-trigger {
   display: inline-flex;

@@ -8,6 +8,7 @@ import type { LangCode } from '../../types';
 import { L } from '../../i18n';
 import { haptic } from '../../telegram';
 import { CheckIcon, CopyIcon } from '../../components/Icons';
+import { EmptyArt, type EmptyArtKind } from '../../components/brand/EmptyArt';
 
 export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -145,12 +146,15 @@ export function SkeletonCards({ count = 4, grid = false, label }: { count?: numb
 /** Friendly empty / error state with an optional call to action. */
 export function EmptyState({
   icon,
+  art,
   title,
   body,
   action,
   compact = false,
 }: {
   icon?: ComponentChildren;
+  /** Illustration for the state; takes precedence over `icon`. */
+  art?: EmptyArtKind;
   title: string;
   body?: string;
   action?: { label: string; onClick: () => void };
@@ -158,7 +162,9 @@ export function EmptyState({
 }) {
   return (
     <div class={`empty-state cm-empty ${compact ? 'compact' : 'card'}`}>
-      {icon && (
+      {art ? (
+        <EmptyArt kind={art} compact={compact} />
+      ) : icon && (
         <span class="empty-state-icon" aria-hidden="true">
           {icon}
         </span>

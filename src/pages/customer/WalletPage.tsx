@@ -296,11 +296,11 @@ export function WalletPage() {
   const shareInvite = () => {
     if (!inviteLink) return;
     const text = L(lang, {
-      fa: 'با این لینک در یک‌تپ عضو شو و امتیاز هدیه بگیر:',
-      en: 'Join YekTap with my link and get bonus points:',
-      ar: 'انضم إلى YekTap عبر رابطي واحصل على نقاط مجانية:',
-      ru: 'Присоединяйтесь к YekTap по моей ссылке и получите бонусные баллы:',
-      tr: 'Bağlantımla YekTap’e katıl ve bonus puan kazan:',
+      fa: 'با این لینک در گلیم عضو شو و امتیاز هدیه بگیر:',
+      en: 'Join Gelim with my link and get bonus points:',
+      ar: 'انضم إلى گلیم عبر رابطي واحصل على نقاط مجانية:',
+      ru: 'Присоединяйтесь к Gelim по моей ссылке и получите бонусные баллы:',
+      tr: 'Bağlantımla Gelim’e katıl ve bonus puan kazan:',
     });
     const url = `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(text)}`;
     const tg = tgApp();
@@ -692,7 +692,7 @@ export function WalletPage() {
           {walletTx.length === 0 ? (
             <EmptyState
               compact
-              icon={<WalletIcon size={20} />}
+              art="wallet"
               title={L(lang, { fa: 'هنوز تراکنشی ندارید', en: 'No transactions yet', ar: 'لا توجد معاملات بعد', ru: 'Операций пока нет', tr: 'Henüz işlem yok' })}
               body={L(lang, { fa: 'پس از اولین شارژ، تراکنش‌ها اینجا نمایش داده می‌شوند.', en: 'Your top-ups and purchases will show up here.', ar: 'ستظهر عمليات الشحن والمشتريات هنا.', ru: 'Здесь появятся пополнения и покупки.', tr: 'Yüklemelerin ve satın alımların burada görünür.' })}
               action={{ label: tr(lang, 'topup_balance'), onClick: () => scrollTo(topupRef.current) }}
@@ -732,7 +732,7 @@ export function WalletPage() {
           {pointTx.length === 0 ? (
             <EmptyState
               compact
-              icon={<GiftIcon size={20} />}
+              art="points"
               title={L(lang, { fa: 'هنوز امتیازی نگرفته‌اید', en: 'No points yet', ar: 'لا توجد نقاط بعد', ru: 'Баллов пока нет', tr: 'Henüz puan yok' })}
               body={L(lang, { fa: 'دوستانت را دعوت کن تا اولین امتیازت را بگیری.', en: 'Invite a friend to earn your first points.', ar: 'ادعُ صديقًا لتحصل على أولى نقاطك.', ru: 'Пригласите друга, чтобы получить первые баллы.', tr: 'İlk puanlarını kazanmak için bir arkadaşını davet et.' })}
               action={{ label: L(lang, { fa: 'دعوت از دوستان', en: 'Invite friends', ar: 'ادعُ أصدقاءك', ru: 'Пригласить друзей', tr: 'Arkadaşlarını davet et' }), onClick: () => scrollTo(inviteRef.current) }}

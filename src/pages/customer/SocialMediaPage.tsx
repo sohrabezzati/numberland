@@ -4,7 +4,7 @@ import { api } from '../../api/client';
 import type { LangCode, SmmServiceItem } from '../../types';
 import { tr, L, pickFaEn, fmtNum, formatMoneyUsd, formatMoneyCents } from '../../i18n';
 import { haptic } from '../../telegram';
-import { PlatformIcon, RefreshIcon, SearchIcon, PackageIcon, MegaphoneIcon, CloseIcon } from '../../components/Icons';
+import { PlatformIcon, RefreshIcon, SearchIcon, CloseIcon } from '../../components/Icons';
 import { EmptyState, SkeletonCards, TONE_BADGE, fmtDateTime, type Tone } from './commerceUi';
 import { Select } from '../../components/Select';
 
@@ -477,7 +477,7 @@ export function SocialMediaPage() {
 
           {!loading && catalog && !catalog.configured && catalog.items.length === 0 ? (
             <EmptyState
-              icon={<MegaphoneIcon size={22} />}
+              art="soon"
               title={L(lang, { fa: 'این بخش به‌زودی فعال می‌شود', en: 'Coming online soon', ar: 'سيتوفر قريبًا', ru: 'Скоро заработает', tr: 'Çok yakında' })}
               body={L(lang, {
                 fa: 'فهرست سرویس‌های شبکه‌های اجتماعی هنوز آماده نیست. کمی بعد دوباره سر بزنید.',
@@ -492,7 +492,7 @@ export function SocialMediaPage() {
             <SkeletonCards count={5} label={L(lang, { fa: 'در حال بارگذاری سرویس‌ها…', en: 'Loading services…', ar: 'جارٍ تحميل الخدمات…', ru: 'Загружаем услуги…', tr: 'Hizmetler yükleniyor…' })} />
           ) : catalog && catalog.items.length === 0 ? (
             <EmptyState
-              icon={<SearchIcon size={22} />}
+              art="search"
               title={L(lang, { fa: 'سرویسی پیدا نشد', en: 'No services found', ar: 'لا توجد خدمات', ru: 'Ничего не найдено', tr: 'Hizmet bulunamadı' })}
               body={L(lang, {
                 fa: 'عبارت دیگری را امتحان کنید یا فیلترها را پاک کنید.',
@@ -572,7 +572,7 @@ export function SocialMediaPage() {
         <div class="cm-svc-list">
           {smmOrders.length === 0 ? (
             <EmptyState
-              icon={<PackageIcon size={22} />}
+              art="orders"
               title={L(lang, { fa: 'هنوز سفارشی ثبت نکرده‌اید', en: 'No orders yet', ar: 'لا توجد طلبات بعد', ru: 'Заказов пока нет', tr: 'Henüz sipariş yok' })}
               body={tr(lang, 'no_orders_yet')}
               action={{ label: L(lang, { fa: 'مشاهده سرویس‌ها', en: 'Browse services', ar: 'تصفّح الخدمات', ru: 'Смотреть услуги', tr: 'Hizmetlere göz at' }), onClick: () => setTab('order') }}

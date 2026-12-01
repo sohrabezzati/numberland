@@ -1,5 +1,5 @@
 /**
- * Multi-language dictionary for YekTap Bot.
+ * Multi-language dictionary for Gelim Bot.
  * Supported: English (en), Persian (fa), Arabic (ar), Russian (ru), Turkish (tr).
  *
  * Core keys live in MESSAGES below (menus, wallet, top-up, numbers, `ui_*` for lib/ui.js,
@@ -31,7 +31,7 @@ export function normalizeLang(code) {
 
 const MESSAGES = {
   en: {
-    btn_open_app: '🚀 Open YekTap',
+    btn_open_app: '🚀 Open Gelim',
     btn_buy: '📱 Virtual Numbers',
     btn_smm: '🌐 Social Media',
     btn_all_orders: '📦 My Orders',
@@ -67,8 +67,8 @@ const MESSAGES = {
     btn_next: 'Next ›',
     btn_back_topup: '‹ Back',
 
-    welcome_title: '<b>YekTap</b>',
-    welcome_tagline: 'Every digital service you need, in one tap.',
+    welcome_title: '<b>Gelim</b>',
+    welcome_tagline: 'Every digital service you need, in one place.',
     welcome_hi: 'Hi, <b>{name}</b> 👋',
     welcome_hi_plain: 'Welcome 👋',
     status_online: 'Status: <b>Online</b>',
@@ -76,7 +76,7 @@ const MESSAGES = {
     wallet_line: '👛 Balance: <code>{bal}</code>',
     points_line: '🎁 Points: <code>{pts}</code>',
     catalog_line: '🌍 {countries} countries · {services}+ services',
-    welcome_desc: 'Tap <b>Open YekTap</b> for the full store, or pick an option below.',
+    welcome_desc: 'Tap <b>Open Gelim</b> for the full store, or pick an option below.',
     smart_step1: '<b>📱 Buy a Virtual Number</b>\nPick a service to see live prices by country:',
 
     ref_title: '<b>🎁 Invite &amp; Earn</b>',
@@ -159,7 +159,7 @@ const MESSAGES = {
     ui_price_live: 'Live',
     ui_status_error: '⚠️ <b>Couldn’t check the status</b>',
     ui_help_user:
-      '📖 <b>YekTap — Commands</b>\n\n' +
+      '📖 <b>Gelim — Commands</b>\n\n' +
       '<b>👛 Wallet &amp; settings</b>\n' +
       '• /wallet — Balance &amp; recent activity\n' +
       '• /topup — Top up with Telegram Stars or crypto\n' +
@@ -209,9 +209,9 @@ const MESSAGES = {
 
     // ── lib/actions.js ──
     act_gateway_missing: '⚙️ <b>Gateway not connected</b>\nSend <code>/setkey YOUR_API_KEY</code> to connect it.',
-    act_share_text: 'Instant virtual numbers & digital services on YekTap',
+    act_share_text: 'Instant virtual numbers & digital services on Gelim',
     act_link_unavailable: '<i>Not available right now.</i>',
-    act_stats_title: '<b>📊 YekTap Sales &amp; Profit</b>',
+    act_stats_title: '<b>📊 Gelim Sales &amp; Profit</b>',
     act_stats_body:
       'Users: <code>{users}</code>\n' +
       'User balances (USD): <code>{balances}</code>\n' +
@@ -276,7 +276,7 @@ const MESSAGES = {
   },
 
   fa: {
-    btn_open_app: '🚀 ورود به یک‌تپ',
+    btn_open_app: '🚀 ورود به گلیم',
     btn_buy: '📱 شماره مجازی',
     btn_smm: '🌐 شبکه‌های اجتماعی',
     btn_all_orders: '📦 سفارش‌های من',
@@ -312,8 +312,8 @@ const MESSAGES = {
     btn_next: 'بعدی ›',
     btn_back_topup: '‹ بازگشت',
 
-    welcome_title: '<b>یک‌تپ</b>',
-    welcome_tagline: 'هر خدمت دیجیتالی که لازم داری، با یک تپ.',
+    welcome_title: '<b>گلیم</b>',
+    welcome_tagline: 'راحت باش، گلیم خودت است.',
     welcome_hi: 'سلام <b>{name}</b> 👋',
     welcome_hi_plain: 'خوش آمدید 👋',
     status_online: 'وضعیت: <b>آنلاین</b>',
@@ -321,7 +321,7 @@ const MESSAGES = {
     wallet_line: '👛 موجودی: <code>{bal}</code>',
     points_line: '🎁 امتیاز: <code>{pts}</code>',
     catalog_line: '🌍 {countries} کشور · بیش از {services} سرویس',
-    welcome_desc: 'برای دیدن فروشگاه کامل روی <b>ورود به یک‌تپ</b> بزنید یا یکی از گزینه‌های زیر را انتخاب کنید.',
+    welcome_desc: 'برای دیدن فروشگاه کامل روی <b>ورود به گلیم</b> بزنید یا یکی از گزینه‌های زیر را انتخاب کنید.',
     smart_step1: '<b>📱 خرید شماره مجازی</b>\nسرویس موردنظر را انتخاب کنید تا قیمت لحظه‌ای کشورها را ببینید:',
 
     ref_title: '<b>🎁 دعوت از دوستان</b>',
@@ -404,7 +404,7 @@ const MESSAGES = {
     ui_price_live: 'لحظه‌ای',
     ui_status_error: '⚠️ <b>بررسی وضعیت ممکن نشد</b>',
     ui_help_user:
-      '📖 <b>راهنمای دستورات یک‌تپ</b>\n\n' +
+      '📖 <b>راهنمای دستورات گلیم</b>\n\n' +
       '<b>👛 کیف پول و تنظیمات</b>\n' +
       '• /wallet — موجودی و تراکنش‌های اخیر\n' +
       '• /topup — افزایش موجودی با استارز تلگرام یا ارز دیجیتال\n' +
@@ -454,9 +454,9 @@ const MESSAGES = {
 
     // ── lib/actions.js ──
     act_gateway_missing: '⚙️ <b>درگاه متصل نیست</b>\nبرای اتصال، دستور <code>/setkey YOUR_API_KEY</code> را بفرستید.',
-    act_share_text: 'شماره مجازی و خدمات دیجیتال آنی در یک‌تپ',
+    act_share_text: 'شماره مجازی و خدمات دیجیتال آنی در گلیم',
     act_link_unavailable: '<i>فعلاً در دسترس نیست.</i>',
-    act_stats_title: '<b>📊 آمار فروش و سود یک‌تپ</b>',
+    act_stats_title: '<b>📊 آمار فروش و سود گلیم</b>',
     act_stats_body:
       'کاربران: <code>{users}</code>\n' +
       'مجموع موجودی کاربران (دلار): <code>{balances}</code>\n' +
@@ -521,7 +521,7 @@ const MESSAGES = {
   },
 
   ar: {
-    btn_open_app: '🚀 افتح YekTap',
+    btn_open_app: '🚀 افتح گلیم',
     btn_buy: '📱 الأرقام الافتراضية',
     btn_smm: '🌐 التواصل الاجتماعي',
     btn_all_orders: '📦 طلباتي',
@@ -557,8 +557,8 @@ const MESSAGES = {
     btn_next: 'التالي ›',
     btn_back_topup: '‹ رجوع',
 
-    welcome_title: '<b>YekTap</b>',
-    welcome_tagline: 'كل خدمة رقمية تحتاجها، بلمسة واحدة.',
+    welcome_title: '<b>Gelim</b>',
+    welcome_tagline: 'كل خدمة رقمية تحتاجها، في مكان واحد.',
     welcome_hi: 'مرحبًا <b>{name}</b> 👋',
     welcome_hi_plain: 'أهلًا بك 👋',
     status_online: 'الحالة: <b>متصل</b>',
@@ -566,7 +566,7 @@ const MESSAGES = {
     wallet_line: '👛 الرصيد: <code>{bal}</code>',
     points_line: '🎁 النقاط: <code>{pts}</code>',
     catalog_line: '🌍 {countries} دولة · أكثر من {services} خدمة',
-    welcome_desc: 'اضغط <b>افتح YekTap</b> للمتجر الكامل، أو اختر من الخيارات أدناه.',
+    welcome_desc: 'اضغط <b>افتح گلیم</b> للمتجر الكامل، أو اختر من الخيارات أدناه.',
     smart_step1: '<b>📱 شراء رقم افتراضي</b>\nاختر خدمة لعرض الأسعار المباشرة حسب الدولة:',
 
     ref_title: '<b>🎁 ادعُ واربح</b>',
@@ -649,7 +649,7 @@ const MESSAGES = {
     ui_price_live: 'مباشر',
     ui_status_error: '⚠️ <b>تعذّر التحقق من الحالة</b>',
     ui_help_user:
-      '📖 <b>أوامر YekTap</b>\n\n' +
+      '📖 <b>أوامر گلیم</b>\n\n' +
       '<b>👛 المحفظة والإعدادات</b>\n' +
       '• /wallet — الرصيد وآخر العمليات\n' +
       '• /topup — الشحن بنجوم تيليجرام أو العملات الرقمية\n' +
@@ -699,9 +699,9 @@ const MESSAGES = {
 
     // ── lib/actions.js ──
     act_gateway_missing: '⚙️ <b>البوابة غير متصلة</b>\nأرسل <code>/setkey YOUR_API_KEY</code> لربطها.',
-    act_share_text: 'أرقام افتراضية وخدمات رقمية فورية على YekTap',
+    act_share_text: 'أرقام افتراضية وخدمات رقمية فورية على گلیم',
     act_link_unavailable: '<i>غير متاح حاليًا.</i>',
-    act_stats_title: '<b>📊 مبيعات وأرباح YekTap</b>',
+    act_stats_title: '<b>📊 مبيعات وأرباح گلیم</b>',
     act_stats_body:
       'المستخدمون: <code>{users}</code>\n' +
       'أرصدة المستخدمين (دولار): <code>{balances}</code>\n' +
@@ -766,7 +766,7 @@ const MESSAGES = {
   },
 
   ru: {
-    btn_open_app: '🚀 Открыть YekTap',
+    btn_open_app: '🚀 Открыть Gelim',
     btn_buy: '📱 Виртуальные номера',
     btn_smm: '🌐 Соцсети',
     btn_all_orders: '📦 Мои заказы',
@@ -802,8 +802,8 @@ const MESSAGES = {
     btn_next: 'Далее ›',
     btn_back_topup: '‹ Назад',
 
-    welcome_title: '<b>YekTap</b>',
-    welcome_tagline: 'Все нужные цифровые сервисы — в одно касание.',
+    welcome_title: '<b>Gelim</b>',
+    welcome_tagline: 'Все нужные цифровые сервисы — в одном месте.',
     welcome_hi: 'Привет, <b>{name}</b> 👋',
     welcome_hi_plain: 'Добро пожаловать 👋',
     status_online: 'Статус: <b>Онлайн</b>',
@@ -811,7 +811,7 @@ const MESSAGES = {
     wallet_line: '👛 Баланс: <code>{bal}</code>',
     points_line: '🎁 Баллы: <code>{pts}</code>',
     catalog_line: '🌍 Стран: {countries} · сервисов: {services}+',
-    welcome_desc: 'Нажмите <b>Открыть YekTap</b>, чтобы перейти в магазин, или выберите действие ниже.',
+    welcome_desc: 'Нажмите <b>Открыть Gelim</b>, чтобы перейти в магазин, или выберите действие ниже.',
     smart_step1: '<b>📱 Купить виртуальный номер</b>\nВыберите сервис, чтобы увидеть актуальные цены по странам:',
 
     ref_title: '<b>🎁 Приглашайте друзей</b>',
@@ -894,7 +894,7 @@ const MESSAGES = {
     ui_price_live: 'Онлайн',
     ui_status_error: '⚠️ <b>Не удалось проверить статус</b>',
     ui_help_user:
-      '📖 <b>Команды YekTap</b>\n\n' +
+      '📖 <b>Команды Gelim</b>\n\n' +
       '<b>👛 Кошелёк и настройки</b>\n' +
       '• /wallet — Баланс и последние операции\n' +
       '• /topup — Пополнение Звёздами Telegram или криптовалютой\n' +
@@ -944,9 +944,9 @@ const MESSAGES = {
 
     // ── lib/actions.js ──
     act_gateway_missing: '⚙️ <b>Шлюз не подключён</b>\nОтправьте <code>/setkey YOUR_API_KEY</code>, чтобы подключить его.',
-    act_share_text: 'Виртуальные номера и цифровые услуги мгновенно — в YekTap',
+    act_share_text: 'Виртуальные номера и цифровые услуги мгновенно — в Gelim',
     act_link_unavailable: '<i>Сейчас недоступно.</i>',
-    act_stats_title: '<b>📊 Продажи и прибыль YekTap</b>',
+    act_stats_title: '<b>📊 Продажи и прибыль Gelim</b>',
     act_stats_body:
       'Пользователи: <code>{users}</code>\n' +
       'Балансы пользователей (USD): <code>{balances}</code>\n' +
@@ -1011,7 +1011,7 @@ const MESSAGES = {
   },
 
   tr: {
-    btn_open_app: '🚀 YekTap’i Aç',
+    btn_open_app: '🚀 Gelim’i Aç',
     btn_buy: '📱 Sanal Numaralar',
     btn_smm: '🌐 Sosyal Medya',
     btn_all_orders: '📦 Siparişlerim',
@@ -1047,8 +1047,8 @@ const MESSAGES = {
     btn_next: 'Sonraki ›',
     btn_back_topup: '‹ Geri',
 
-    welcome_title: '<b>YekTap</b>',
-    welcome_tagline: 'İhtiyacın olan her dijital hizmet, tek dokunuşla.',
+    welcome_title: '<b>Gelim</b>',
+    welcome_tagline: 'İhtiyacın olan her dijital hizmet, tek bir yerde.',
     welcome_hi: 'Merhaba <b>{name}</b> 👋',
     welcome_hi_plain: 'Hoş geldiniz 👋',
     status_online: 'Durum: <b>Çevrimiçi</b>',
@@ -1056,7 +1056,7 @@ const MESSAGES = {
     wallet_line: '👛 Bakiye: <code>{bal}</code>',
     points_line: '🎁 Puan: <code>{pts}</code>',
     catalog_line: '🌍 {countries} ülke · {services}+ servis',
-    welcome_desc: 'Mağazanın tamamı için <b>YekTap’i Aç</b> butonuna dokunun veya aşağıdan bir seçenek belirleyin.',
+    welcome_desc: 'Mağazanın tamamı için <b>Gelim’i Aç</b> butonuna dokunun veya aşağıdan bir seçenek belirleyin.',
     smart_step1: '<b>📱 Sanal Numara Al</b>\nÜlkelere göre güncel fiyatları görmek için bir servis seçin:',
 
     ref_title: '<b>🎁 Davet Et & Kazan</b>',
@@ -1139,7 +1139,7 @@ const MESSAGES = {
     ui_price_live: 'Canlı',
     ui_status_error: '⚠️ <b>Durum kontrol edilemedi</b>',
     ui_help_user:
-      '📖 <b>YekTap Komutları</b>\n\n' +
+      '📖 <b>Gelim Komutları</b>\n\n' +
       '<b>👛 Cüzdan ve ayarlar</b>\n' +
       '• /wallet — Bakiye ve son işlemler\n' +
       '• /topup — Telegram Yıldızları veya kripto ile bakiye yükle\n' +
@@ -1189,9 +1189,9 @@ const MESSAGES = {
 
     // ── lib/actions.js ──
     act_gateway_missing: '⚙️ <b>Ağ geçidi bağlı değil</b>\nBağlamak için <code>/setkey YOUR_API_KEY</code> gönderin.',
-    act_share_text: 'YekTap’te anında sanal numaralar ve dijital hizmetler',
+    act_share_text: 'Gelim’de anında sanal numaralar ve dijital hizmetler',
     act_link_unavailable: '<i>Şu anda kullanılamıyor.</i>',
-    act_stats_title: '<b>📊 YekTap Satış ve Kâr</b>',
+    act_stats_title: '<b>📊 Gelim Satış ve Kâr</b>',
     act_stats_body:
       'Kullanıcılar: <code>{users}</code>\n' +
       'Kullanıcı bakiyeleri (USD): <code>{balances}</code>\n' +

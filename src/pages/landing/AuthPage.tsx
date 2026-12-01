@@ -5,7 +5,8 @@ import { tr, L, localizeError } from '../../i18n';
 import type { User } from '../../types';
 import { ArrowEndIcon, EyeIcon, EyeOffIcon, GoogleIcon, LockIcon, MailIcon, UserIcon, GiftIcon, CheckIcon } from '../../components/Icons';
 import { LangSwitcher } from './LangSwitcher';
-import appIcon from '../../../assets/yektap-icon-512.png';
+import { BrandMark, BrandName } from '../../components/brand/BrandMark';
+import { ServiceArt } from '../../components/brand/ServiceArt';
 
 /* ---- Google Identity Services (popup → OAuth access token; the server verifies it with Google). ---- */
 interface GoogleTokenResponse {
@@ -75,6 +76,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }, []);
 
   const isLogin = tab === 'login';
+
+  // index.html ships a Persian <title>; give the auth page its own title in the active language.
+  useEffect(() => {
+    const page = isLogin
+      ? L(lang, { fa: 'ورود', en: 'Log in', ar: 'تسجيل الدخول', ru: 'Вход', tr: 'Giriş' })
+      : L(lang, { fa: 'ثبت‌نام', en: 'Sign up', ar: 'إنشاء حساب', ru: 'Регистрация', tr: 'Kayıt' });
+    document.title = `${page} · ${tr(lang, 'brand')}`;
+  }, [lang, isLogin]);
   const t = {
     googleOff: L(lang, {
       fa: 'ورود با گوگل هنوز فعال نشده است. فعلاً با ایمیل ادامه بده.',
@@ -190,21 +199,24 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
       <header class="auth-top">
         <button type="button" class="auth-brand" onClick={() => navigate('/')}>
-          <img class="lp-brand-icon" src={appIcon} alt="" width={36} height={36} />
-          <span class="auth-brand-name">{tr(lang, 'brand')}</span>
+          <BrandMark class="lp-brand-icon" size={36} />
+          <BrandName class="auth-brand-name" lang={lang} text={tr(lang, 'brand')} height={18} />
         </button>
         <div class="auth-top-actions">
           <LangSwitcher />
         </div>
       </header>
 
-      <main class="auth-main">
+      <main class="auth-main weave-field">
         <div class="auth-card">
           <div class="auth-heading">
+            <span class="auth-emblem accent-sky" aria-hidden="true">
+              <ServiceArt id={isLogin ? 'secure' : 'account'} size={34} />
+            </span>
             <h1>
               {isLogin
                 ? L(lang, { fa: 'خوش برگشتی', en: 'Welcome back', ar: 'مرحبًا بعودتك', ru: 'С возвращением', tr: 'Tekrar hoş geldin' })
-                : L(lang, { fa: 'حساب یک‌تپ بساز', en: 'Create your YekTap account', ar: `أنشئ حسابك في ${tr(lang, 'brand')}`, ru: 'Создайте аккаунт YekTap', tr: 'YekTap hesabını oluştur' })}
+                : L(lang, { fa: 'حساب گلیم بساز', en: 'Create your Gelim account', ar: `أنشئ حسابك في ${tr(lang, 'brand')}`, ru: 'Создайте аккаунт Gelim', tr: 'Gelim hesabını oluştur' })}
             </h1>
             <p>
               {isLogin
@@ -338,7 +350,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
           <p class="auth-switch">
             {isLogin
-              ? L(lang, { fa: 'حساب نداری؟', en: 'New to YekTap?', ar: `جديد على ${tr(lang, 'brand')}؟`, ru: 'Впервые в YekTap?', tr: 'YekTap’te yeni misin?' })
+              ? L(lang, { fa: 'حساب نداری؟', en: 'New to Gelim?', ar: `جديد على ${tr(lang, 'brand')}؟`, ru: 'Впервые в Gelim?', tr: 'Gelim’de yeni misin?' })
               : L(lang, { fa: 'قبلاً حساب ساخته‌ای؟', en: 'Already have an account?', ar: 'لديك حساب بالفعل؟', ru: 'Уже есть аккаунт?', tr: 'Zaten hesabın var mı?' })}{' '}
             <button type="button" class="auth-link" onClick={() => switchTo(isLogin ? 'register' : 'login')}>
               {isLogin ? L(lang, { fa: 'حساب بساز', en: 'Create one', ar: 'أنشئ حسابًا', ru: 'Создать', tr: 'Hesap oluştur' }) : tr(lang, 'sign_in')}

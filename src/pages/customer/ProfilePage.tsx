@@ -110,11 +110,11 @@ export function ProfilePage() {
     if (!inviteLink) return;
     haptic('light');
     const text = L(lang, {
-      fa: 'با لینک من در یک‌تپ عضو شو و امتیاز هدیه بگیر:',
-      en: 'Join YekTap with my link and get bonus points:',
-      ar: 'انضم إلى YekTap عبر رابطي واحصل على نقاط هدية:',
-      ru: 'Присоединяйтесь к YekTap по моей ссылке и получите бонусные баллы:',
-      tr: 'Bağlantımla YekTap’e katıl, hediye puan kazan:',
+      fa: 'با لینک من در گلیم عضو شو و امتیاز هدیه بگیر:',
+      en: 'Join Gelim with my link and get bonus points:',
+      ar: 'انضم إلى گلیم عبر رابطي واحصل على نقاط هدية:',
+      ru: 'Присоединяйтесь к Gelim по моей ссылке и получите бонусные баллы:',
+      tr: 'Bağlantımla Gelim’e katıl, hediye puan kazan:',
     });
     const url = `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(text)}`;
     const tg = tgApp();
@@ -165,7 +165,7 @@ export function ProfilePage() {
         {!inTg && (
           <div class="cx-actions">
             <button type="button" class="btn btn-soft btn-sm" onClick={() => navigate('/')}>
-              {L(lang, { fa: 'صفحه معرفی', en: 'About YekTap', ar: 'عن YekTap', ru: 'О YekTap', tr: 'YekTap hakkında' })}
+              {L(lang, { fa: 'صفحه معرفی', en: 'About Gelim', ar: 'عن گلیم', ru: 'О Gelim', tr: 'Gelim hakkında' })}
             </button>
             <button type="button" class="btn btn-danger btn-sm" onClick={logout}>
               <LogOutIcon size={15} />

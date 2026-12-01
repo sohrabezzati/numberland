@@ -3,14 +3,15 @@ import { useStore } from '../../state/store';
 import { SERVICE_REGISTRY } from '../../data/servicesRegistry';
 import { tr, L } from '../../i18n';
 import { LangSwitcher } from './LangSwitcher';
-import appIcon from '../../../assets/yektap-icon-512.png';
+import { BrandMark, BrandName } from '../../components/brand/BrandMark';
+import { HeroStage } from '../../components/brand/HeroStage';
+import { ServiceArt, type ServiceArtId } from '../../components/brand/ServiceArt';
 import {
   SunIcon,
   MoonIcon,
-  GlobeIcon,
-  ServiceCategoryIcon,
   PlatformIcon,
   ArrowUpRightIcon,
+  ArrowEndIcon,
   ChevronDownIcon,
   LockIcon,
   WalletIcon,
@@ -64,8 +65,10 @@ export function LandingPage() {
     },
   ];
 
-  const steps = [
+  const steps: Array<{ title: string; desc: string; art: ServiceArtId; accent: string }> = [
     {
+      art: 'account',
+      accent: 'sky',
       title: L(lang, { fa: 'حساب بساز', en: 'Create your account', ar: 'أنشئ حسابك', ru: 'Создайте аккаунт', tr: 'Hesabını oluştur' }),
       desc: L(lang, {
         fa: 'با ایمیل یا شماره موبایل، در کمتر از یک دقیقه ثبت‌نام کن؛ روی موبایل و کامپیوتر.',
@@ -76,6 +79,8 @@ export function LandingPage() {
       }),
     },
     {
+      art: 'wallet',
+      accent: 'emerald',
       title: L(lang, { fa: 'کیف پولت را شارژ کن', en: 'Top up your wallet', ar: 'اشحن محفظتك', ru: 'Пополните кошелёк', tr: 'Cüzdanına bakiye yükle' }),
       desc: L(lang, {
         fa: 'با حساب‌پی، بایننس‌پی یا ارز دیجیتال پرداخت کن؛ یا با دعوت دوستان و کد هدیه امتیاز رایگان جمع کن.',
@@ -86,6 +91,8 @@ export function LandingPage() {
       }),
     },
     {
+      art: 'delivery',
+      accent: 'violet',
       title: L(lang, { fa: 'سفارش بده، فوری تحویل بگیر', en: 'Order and receive it instantly', ar: 'اطلب واستلم فوراً', ru: 'Закажите и получите сразу', tr: 'Sipariş ver, anında al' }),
       desc: L(lang, {
         fa: 'کد پیامک، اطلاعات ورود حساب یا روند پیشرفت سفارشت، همین که آماده شود در پنل نمایش داده می‌شود.',
@@ -99,7 +106,7 @@ export function LandingPage() {
 
   const faqs = [
     {
-      q: L(lang, { fa: 'کیف پول یک‌تپ را چطور شارژ کنم؟', en: 'How do I top up my YekTap wallet?', ar: 'كيف أشحن محفظتي في YekTap؟', ru: 'Как пополнить кошелёк YekTap?', tr: 'YekTap cüzdanıma nasıl bakiye yüklerim?' }),
+      q: L(lang, { fa: 'کیف پول گلیم را چطور شارژ کنم؟', en: 'How do I top up my Gelim wallet?', ar: 'كيف أشحن محفظتي في گلیم؟', ru: 'Как пополнить кошелёк Gelim?', tr: 'Gelim cüzdanıma nasıl bakiye yüklerim?' }),
       a: L(lang, {
         fa: 'در بخش کیف پول یکی از این روش‌ها را انتخاب کن: حساب‌پی، بایننس‌پی، یا تتر و یواس‌دی‌سی روی شبکهٔ بایننس اسمارت‌چین. داخل تلگرام با استارز تلگرام هم می‌توانی پرداخت کنی. بعد از ثبت شناسهٔ تراکنش، پرداخت خودکار بررسی و به موجودی‌ات اضافه می‌شود.',
         en: 'Open Wallet and pick HesabPay, Binance Pay, or USDT/USDC on BNB Smart Chain (BEP20). Inside Telegram you can also pay with Telegram Stars. Once you submit the transaction ID, we check the payment and add it to your balance automatically.',
@@ -175,15 +182,15 @@ export function LandingPage() {
 
   useEffect(() => {
     document.title = L(lang, {
-      fa: 'یک‌تپ | شماره مجازی، رشد شبکه‌های اجتماعی و حساب‌های دیجیتال',
-      en: 'YekTap — Virtual numbers, social media growth and digital accounts',
-      ar: 'YekTap — أرقام افتراضية ونمو على الشبكات الاجتماعية وحسابات رقمية',
-      ru: 'YekTap — виртуальные номера, продвижение в соцсетях и цифровые аккаунты',
-      tr: 'YekTap — Sanal numaralar, sosyal medya büyümesi ve dijital hesaplar',
+      fa: 'گلیم | شماره مجازی، رشد شبکه‌های اجتماعی و حساب‌های دیجیتال',
+      en: 'Gelim — Virtual numbers, social media growth and digital accounts',
+      ar: 'گلیم — أرقام افتراضية ونمو على الشبكات الاجتماعية وحسابات رقمية',
+      ru: 'Gelim — виртуальные номера, продвижение в соцсетях и цифровые аккаунты',
+      tr: 'Gelim — Sanal numaralar, sosyal medya büyümesi ve dijital hesaplar',
     });
   }, [lang]);
 
-  // "Your digital world, / all in YekTap." — the second clause carries the accent.
+  // "Your digital world, / all in Gelim." — the second clause carries the accent.
   const h1 = tr(lang, 'hero_h1');
   const cut = [...h1.matchAll(/[,،؛—]/g)].pop()?.index ?? -1;
   const h1Lead = cut > 0 ? h1.slice(0, cut + 1) : h1;
@@ -196,6 +203,7 @@ export function LandingPage() {
   const services = [...SERVICE_REGISTRY].sort((a, b) => Number(a.soon) - Number(b.soon));
 
   const botUrl = 'https://t.me/YekTapbot';
+  const telegramLabel = L(lang, { fa: 'ربات تلگرام', en: 'Telegram bot', ar: 'بوت تيليجرام', ru: 'Бот в Telegram', tr: 'Telegram botu' });
 
   return (
     <div class="landing-page" ref={rootRef}>
@@ -214,8 +222,8 @@ export function LandingPage() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <img class="lp-brand-icon" src={appIcon} alt="" width={36} height={36} />
-            <span class="lp-brand-name">{tr(lang, 'brand')}</span>
+            <BrandMark class="lp-brand-icon" size={36} />
+            <BrandName class="lp-brand-name" lang={lang} text={tr(lang, 'brand')} height={18} />
             <span class="lp-brand-tag">{tr(lang, 'brand_sub')}</span>
           </a>
 
@@ -234,7 +242,7 @@ export function LandingPage() {
               {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
             <button type="button" class="lp-header-cta" onClick={() => navigate(ctaTarget)}>
-              {user ? tr(lang, 'open_panel') : tr(lang, 'sign_in')}
+              {user ? tr(lang, 'open_panel') : tr(lang, 'auth_cta')}
             </button>
           </div>
         </div>
@@ -243,10 +251,6 @@ export function LandingPage() {
       <main id="main">
         {/* ---------- Hero ---------- */}
         <section class="lp-hero" aria-labelledby="landing-hero-title">
-          <div class="lp-tile" aria-hidden="true">
-            <img src={appIcon} alt="" width={132} height={132} fetchpriority="high" />
-          </div>
-
           <p class="lp-eyebrow">
             <span class="lp-eyebrow-rule" aria-hidden="true" />
             {tr(lang, 'hero_eyebrow')}
@@ -260,20 +264,14 @@ export function LandingPage() {
 
           <p class="lp-hero-lead">{tr(lang, 'hero_p')}</p>
 
-          <div class="lp-dock">
-            <button type="button" class="lp-dock-btn is-primary" onClick={() => navigate(user ? '/panel' : '/register')}>
-              <span class="lp-dock-icon" aria-hidden="true"><GlobeIcon size={20} /></span>
-              <span class="lp-dock-text">
-                <small>{L(lang, { fa: 'در مرورگر', en: 'On the web', ar: 'على الويب', ru: 'В браузере', tr: 'Web’de' })}</small>
-                <strong>{user ? tr(lang, 'hero_cta_primary') : tr(lang, 'hero_cta_secondary')}</strong>
-              </span>
+          <div class="lp-cta-row">
+            <button type="button" class="lp-cta is-primary" onClick={() => navigate(ctaTarget)}>
+              <span>{user ? tr(lang, 'open_panel') : tr(lang, 'auth_cta')}</span>
+              <ArrowEndIcon size={17} />
             </button>
-            <a class="lp-dock-btn" href={botUrl} target="_blank" rel="noopener noreferrer">
-              <span class="lp-dock-icon lp-tg" aria-hidden="true"><PlatformIcon id="telegram" size={19} /></span>
-              <span class="lp-dock-text">
-                <small>{L(lang, { fa: 'در تلگرام', en: 'In Telegram', ar: 'في تيليجرام', ru: 'В Telegram', tr: 'Telegram’da' })}</small>
-                <strong>{L(lang, { fa: 'ربات یک‌تپ', en: 'YekTap bot', ar: 'بوت YekTap', ru: 'Бот YekTap', tr: 'YekTap botu' })}</strong>
-              </span>
+            <a class="lp-cta is-secondary" href={botUrl} target="_blank" rel="noopener noreferrer">
+              <span class="lp-tg" aria-hidden="true"><PlatformIcon id="telegram" size={18} /></span>
+              <span>{telegramLabel}</span>
             </a>
           </div>
 
@@ -285,10 +283,12 @@ export function LandingPage() {
               </li>
             ))}
           </ul>
+
+          <HeroStage lang={lang} num={num} />
         </section>
 
         {/* ---------- Numbers ---------- */}
-        <section class="lp-wrap" aria-label={L(lang, { fa: 'یک‌تپ در یک نگاه', en: 'YekTap at a glance', ar: 'YekTap في لمحة', ru: 'YekTap в цифрах', tr: 'Bir bakışta YekTap' })} data-reveal>
+        <section class="lp-wrap" aria-label={L(lang, { fa: 'گلیم در یک نگاه', en: 'Gelim at a glance', ar: 'گلیم في لمحة', ru: 'Gelim в цифрах', tr: 'Bir bakışta Gelim' })} data-reveal>
           <dl class="lp-stats">
             {metrics.map((m) => (
               <div key={m.val} class="lp-stat">
@@ -300,7 +300,7 @@ export function LandingPage() {
         </section>
 
         {/* ---------- Services ---------- */}
-        <section id="services" class="lp-section lp-wrap" aria-labelledby="landing-services-title">
+        <section id="services" class="lp-section lp-wrap weave-field" aria-labelledby="landing-services-title">
           <div class="lp-head" data-reveal>
             <p class="lp-kicker">{tr(lang, 'showcase_eyebrow')}</p>
             <h2 id="landing-services-title">{tightPunct(tr(lang, 'showcase_h2'))}</h2>
@@ -314,13 +314,13 @@ export function LandingPage() {
                 <li key={svc.id} class={`lp-card-cell ${i < 2 ? 'is-wide' : ''}`}>
                   <button
                     type="button"
-                    class={`lp-card ${svc.soon ? 'is-soon' : ''}`}
+                    class={`lp-card tint-${svc.accent} ${svc.soon ? 'is-soon' : ''}`}
                     disabled={svc.soon}
                     onClick={() => navigate(user ? svc.route : '/register')}
                   >
                     <span class="lp-card-top">
                       <span class={`lp-card-icon accent-${svc.accent}`}>
-                        <ServiceCategoryIcon id={svc.id} size={24} />
+                        <ServiceArt id={svc.id} size={36} />
                       </span>
                     </span>
                     <span class="lp-card-title">{svc.title(lang)}</span>
@@ -368,7 +368,12 @@ export function LandingPage() {
           <ol class="lp-steps" role="list" data-reveal>
             {steps.map((st, i) => (
               <li key={st.title} class="lp-step">
-                <span class="lp-step-num" aria-hidden="true">{num(String(i + 1))}</span>
+                <span class="lp-step-head">
+                  <span class="lp-step-num" aria-hidden="true">{num(String(i + 1))}</span>
+                  <span class={`lp-step-art accent-${st.accent}`} aria-hidden="true">
+                    <ServiceArt id={st.art} size={30} />
+                  </span>
+                </span>
                 <h3>{st.title}</h3>
                 <p>{st.desc}</p>
               </li>
@@ -419,7 +424,7 @@ export function LandingPage() {
       {/* ---------- Contact footer ---------- */}
       <footer class="lp-footer">
         <div class="lp-wrap">
-          <div class="lp-contact" data-reveal>
+          <div class="lp-contact weave-field" data-reveal>
             <div class="lp-contact-id">
               <h2>
                 {user
@@ -437,25 +442,21 @@ export function LandingPage() {
               </p>
             </div>
             <div class="lp-contact-links">
-              <button type="button" class="lp-contact-link is-primary" onClick={() => navigate(user ? '/panel' : '/register')}>
-                <GlobeIcon size={18} />
-                <span>{user ? tr(lang, 'open_panel') : tr(lang, 'hero_cta_secondary')}</span>
+              <button type="button" class="lp-cta is-primary" onClick={() => navigate(ctaTarget)}>
+                <span>{user ? tr(lang, 'open_panel') : tr(lang, 'auth_cta')}</span>
+                <ArrowEndIcon size={17} />
               </button>
-              <a class="lp-contact-link" href={botUrl} target="_blank" rel="noopener noreferrer">
-                <span class="lp-tg"><PlatformIcon id="telegram" size={18} /></span>
-                <span>{L(lang, { fa: 'ربات تلگرام', en: 'Telegram bot', ar: 'بوت تيليجرام', ru: 'Бот в Telegram', tr: 'Telegram botu' })}</span>
+              <a class="lp-cta is-secondary" href={botUrl} target="_blank" rel="noopener noreferrer">
+                <span class="lp-tg" aria-hidden="true"><PlatformIcon id="telegram" size={18} /></span>
+                <span>{telegramLabel}</span>
               </a>
-              <button type="button" class="lp-contact-link" onClick={() => navigate('/login')}>
-                <LockIcon size={17} />
-                <span>{tr(lang, 'sign_in')}</span>
-              </button>
             </div>
           </div>
 
           <div class="lp-footer-bottom">
             <span class="lp-footer-brand">
-              <img src={appIcon} alt="" width={24} height={24} />
-              <strong>{tr(lang, 'brand')}</strong>
+              <BrandMark size={24} />
+              <BrandName class="lp-footer-name" lang={lang} text={tr(lang, 'brand')} height={14} />
               <span>{tr(lang, 'tagline')}</span>
             </span>
             <span>

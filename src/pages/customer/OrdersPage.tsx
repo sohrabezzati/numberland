@@ -4,7 +4,7 @@ import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import { tr, L, formatMoneyCents, pickFaEn } from '../../i18n';
 import { haptic } from '../../telegram';
-import { MegaphoneIcon, MonitorIcon, PackageIcon, PhoneIcon, RefreshIcon } from '../../components/Icons';
+import { MegaphoneIcon, MonitorIcon, PhoneIcon, RefreshIcon } from '../../components/Icons';
 import {
   CopyButton,
   SkeletonRows,
@@ -17,6 +17,7 @@ import {
   vnPhone,
   type RefundInfo,
 } from './customerUi';
+import { EmptyArt } from '../../components/brand/EmptyArt';
 
 type Kind = 'all' | 'vn' | 'smm' | 'digital';
 type StatusFilter = 'all' | 'active' | 'done' | 'cancelled';
@@ -264,9 +265,7 @@ export function OrdersPage() {
         </section>
       ) : visibleCount === 0 ? (
         <section class="card empty-state cx-empty">
-          <span class="empty-state-icon" aria-hidden="true">
-            <PackageIcon size={26} />
-          </span>
+          <EmptyArt kind={totalCount === 0 ? 'orders' : 'search'} />
           <h2>
             {totalCount === 0
               ? L(lang, { fa: 'هنوز سفارشی نداری', en: 'No orders yet', ar: 'لا توجد طلبات بعد', ru: 'Заказов пока нет', tr: 'Henüz sipariş yok' })

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 374 128" width="374" height="128" role="img" aria-label="Gelim">
+  <title>Gelim</title>
+  <svg width="128" height="128" viewBox="0 0 32 32"><defs>
+    <linearGradient id="gl-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="0.62" stop-color="#0284c7"/><stop offset="1" stop-color="#0369a1"/></linearGradient>
+    <radialGradient id="gl-glow" cx="0.18" cy="0.08" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gl-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.6"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0369a1" stop-opacity="0.5"/></linearGradient>
+    <pattern id="gl-grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M2 0H0V2" fill="none" stroke="#fff" stroke-width="0.08"/></pattern>
+    <radialGradient id="gl-fade" cx="0.2" cy="0.1" r="1"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.8" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="gl-gm"><rect width="32" height="32" fill="url(#gl-fade)"/></mask>
+  </defs>
+  <rect width="32" height="32" rx="7.5" fill="url(#gl-bg)"/>
+  <rect width="32" height="32" rx="7.5" fill="url(#gl-grid)" mask="url(#gl-gm)" opacity="0.5"/>
+  <rect width="32" height="32" rx="7.5" fill="url(#gl-glow)"/>
+  <g>
+    <g fill="#0369a1" opacity="0.55" transform="translate(0 0.7)"><polygon points="13,3 27,3 27,7 15,7 12,10 12,19 8,19 8,8"/><polygon points="8,25 12,25 12,28 8,28"/><polygon points="5,20 21,20 24,17 24,16 19,16 19,12 28,12 28,19 23,24 5,24"/></g>
+    <polygon points="13,3 27,3 27,7 15,7 12,10 12,19 8,19 8,8" fill="#e0f2fe"/><polygon points="8,25 12,25 12,28 8,28" fill="#e0f2fe"/><polygon points="5,20 21,20 24,17 24,16 19,16 19,12 28,12 28,19 23,24 5,24" fill="#fff"/>
+  </g>
+  <rect x="0.4" y="0.4" width="31.2" height="31.2" rx="7.1" fill="none" stroke="url(#gl-rim)" stroke-width="0.8"/></svg>
+  <path fill="currentColor" transform="translate(161 94.08) scale(0.07947)" d="M380 12Q300 12 231-17Q162-46 110-98Q58-150 29-220Q0-290 0-373Q0-456 28-526.5Q56-597 107-648.5Q158-700 226.5-728.5Q295-757 376-757Q457-757 521.5-730Q586-703 631-658Q676-613 695-558L558-492Q539-546 491.5-581.5Q444-617 376-617Q310-617 260-586Q210-555 182.5-500.5Q155-446 155-373Q155-300 184-245Q213-190 263.5-159Q314-128 380-128Q431-128 475.5-147.5Q520-167 547.5-204Q575-241 575-293L575-355L646-295L376-295L376-425L730-425L730-346Q730-255 700-187.5Q670-120 619.5-75.5Q569-31 506.5-9.5Q444 12 380 12M1046 12Q959 12 895-26.5Q831-65 796-130Q761-195 761-274Q761-356 797.5-420Q834-484 896-521Q958-558 1036-558Q1101-558 1151-537.5Q1201-517 1235.5-480Q1270-443 1288-394.5Q1306-346 1306-289Q1306-273 1304.5-257.5Q1303-242 1299-231L890-231L890-341L1214-341L1143-289Q1153-332 1142-365.5Q1131-399 1103.5-418.5Q1076-438 1036-438Q997-438 969-419Q941-400 927-363Q913-326 916-273Q912-227 927-192Q942-157 973-137.5Q1004-118 1048-118Q1088-118 1116.5-134Q1145-150 1161-178L1281-121Q1265-81 1230.5-51Q1196-21 1149-4.5Q1102 12 1046 12M1520 0L1370 0L1370-757L1520-757M1755 0L1605 0L1605-546L1755-546M1988 0L1838 0L1838-546L1978-546L1978-413L1963-435Q1975-498 2021-528Q2067-558 2131-558Q2199-558 2250.5-523.5Q2302-489 2315-431L2272-427Q2299-494 2349-526Q2399-558 2466-558Q2525-558 2570.5-532Q2616-506 2642-459.5Q2668-413 2668-351L2668 0L2518 0L2518-319Q2518-351 2506.5-374Q2495-397 2474-410Q2453-423 2423-423Q2394-423 2372.5-410Q2351-397 2339.5-374Q2328-351 2328-319L2328 0L2178 0L2178-319Q2178-351 2166.5-374Q2155-397 2134-410Q2113-423 2083-423Q2054-423 2032.5-410Q2011-397 1999.5-374Q1988-351 1988-319M1605 -700L1651 -746H1755V-596H1605Z"/>
+</svg>

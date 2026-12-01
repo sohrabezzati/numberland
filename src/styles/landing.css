@@ -73,7 +73,7 @@ html[data-theme='dark'] .landing-page {
   gap: 16px;
 }
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; min-inline-size: 0; }
-.lp-brand-icon { inline-size: 36px; block-size: 36px; border-radius: 11px; box-shadow: 0 2px 0 #b9d9ea, 0 6px 14px rgba(45, 131, 151, 0.14); }
+.lp-brand-icon { inline-size: 36px; block-size: 36px; border-radius: 8.5px; box-shadow: 0 2px 0 #b9d9ea, 0 6px 14px rgba(45, 131, 151, 0.14); }
 .lp-brand-name { font-size: 19px; font-weight: var(--lp-heavy); letter-spacing: -0.03em; }
 [dir='rtl'] .lp-brand-name { letter-spacing: 0; }
 .lp-brand-tag {
@@ -138,23 +138,6 @@ html[data-theme='dark'] .lp-header-cta { background: #fff; color: #0b141d; box-s
   padding: clamp(28px, 5vw, 56px) var(--lp-gutter) clamp(56px, 7vw, 88px);
   text-align: center;
 }
-.lp-tile {
-  inline-size: 112px;
-  block-size: 112px;
-  margin: 0 auto 34px;
-  border-radius: 30px;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 2px #fff inset,
-    2px 5px 0 #b7deed,
-    4px 8px 0 #8fcbdc,
-    5px 16px 26px rgba(45, 131, 151, 0.2);
-  transform: perspective(700px) rotateX(8deg) rotateY(-10deg) rotate(-3deg);
-  animation: lp-tile-in 0.9s var(--ease-out) both;
-}
-[dir='rtl'] .lp-tile { transform: perspective(700px) rotateX(8deg) rotateY(10deg) rotate(3deg); }
-.lp-tile img { inline-size: 100%; block-size: 100%; object-fit: cover; transform: scale(1.45); display: block; }
-
 .lp-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -192,46 +175,43 @@ html[lang='ru'] .lp-hero-title { letter-spacing: -0.02em; font-size: clamp(2.2re
   text-wrap: pretty;
 }
 
-/* Action dock: one frosted tray, two channels. */
-.lp-dock {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid #fff;
-  box-shadow: 0 16px 40px rgba(48, 95, 117, 0.07), 0 2px 5px #fff;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-html[data-theme='dark'] .lp-dock { background: rgba(17, 24, 39, 0.7); border-color: var(--lp-soft-line); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); }
-.lp-dock-btn {
+/* Hero / footer CTAs: one combined auth action (ink) + the Telegram channel (card). */
+.lp-cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.lp-cta {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  min-block-size: 62px;
-  padding-inline: 18px 22px;
-  border-radius: 17px;
-  border: 1px solid var(--lp-soft-line);
-  background: var(--lp-soft);
-  color: var(--lp-ink);
-  text-align: start;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: 54px;
+  padding-inline: 26px;
+  border-radius: 16px;
+  font-size: 15.5px;
+  font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background var(--dur) ease, border-color var(--dur) ease, transform var(--dur-fast) ease;
+  transition: background var(--dur) ease, border-color var(--dur) ease, transform var(--dur-fast) ease, box-shadow var(--dur) ease;
 }
-.lp-dock-btn:hover { border-color: var(--hairline-strong); background: #fff; }
-html[data-theme='dark'] .lp-dock-btn:hover { background: var(--surface-hover); }
-.lp-dock-btn:active { transform: translateY(1px); }
-.lp-dock-btn.is-primary { background: #0b141d; border-color: #0b141d; color: #fff; }
-.lp-dock-btn.is-primary:hover { background: #19384d; }
-html[data-theme='dark'] .lp-dock-btn.is-primary { background: #fff; border-color: #fff; color: #0b141d; }
-.lp-dock-icon { display: inline-grid; place-items: center; inline-size: 28px; color: inherit; }
+.lp-cta:active { transform: translateY(1px); }
+.lp-cta:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; }
+.lp-cta.is-primary {
+  border: 1px solid var(--ink-solid);
+  background: var(--ink-solid);
+  color: var(--ink-solid-text);
+  box-shadow: 0 2px 0 var(--ink-solid-base), 0 14px 28px -14px rgba(11, 20, 29, 0.55);
+}
+.lp-cta.is-primary:hover { background: var(--ink-solid-hover); border-color: var(--ink-solid-hover); }
+.lp-cta.is-primary svg { transition: transform var(--dur) var(--ease-out); }
+.lp-cta.is-primary:hover svg { transform: translateX(3px); }
+[dir='rtl'] .lp-cta.is-primary:hover svg { transform: scaleX(-1) translateX(3px); }
+.lp-cta.is-secondary {
+  border: 1px solid var(--card-edge);
+  background: var(--card-bg);
+  color: var(--lp-ink);
+  box-shadow: 0 2px 0 var(--card-base), 0 10px 24px -14px rgba(48, 95, 117, 0.35);
+}
+.lp-cta.is-secondary:hover { border-color: var(--hairline-strong); }
+html[data-theme='dark'] .lp-cta.is-secondary { border-color: var(--hairline-strong); }
 .lp-tg { color: #229ed9; display: inline-flex; }
-.lp-dock-text { display: flex; flex-direction: column; gap: 1px; }
-.lp-dock-text small { font-size: 11.5px; font-weight: 500; opacity: 0.7; }
-.lp-dock-text strong { font-size: 16px; font-weight: 800; white-space: nowrap; }
 
 .lp-assurances {
   list-style: none;
@@ -486,11 +466,10 @@ html[data-theme='dark'] .lp-contact-link.is-primary { background: #fff; border-c
   color: var(--lp-muted);
 }
 .lp-footer-brand { display: inline-flex; align-items: center; gap: 8px; }
-.lp-footer-brand img { border-radius: 7px; }
-.lp-footer-brand strong { color: var(--lp-ink); font-weight: var(--lp-heavy); }
+.lp-footer-brand .gelim-mark { border-radius: 5.6px; }
+.lp-footer-name { color: var(--lp-ink); font-weight: var(--lp-heavy); }
 
 /* ---------- Motion (short, entrance-only) ---------- */
-@keyframes lp-tile-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
 .landing-page.reveal-ready [data-reveal] {
   opacity: 0;
   transform: translateY(14px);
@@ -789,10 +768,9 @@ html[data-theme='dark'] .lp-contact-link.is-primary { background: #fff; border-c
   .lp-icon-btn { display: none; }
   .lp-eyebrow { font-size: 13px; }
   .lp-eyebrow-rule { display: none; }
-  .lp-tile { inline-size: 92px; block-size: 92px; border-radius: 25px; margin-block-end: 26px; }
   .lp-hero-lead { font-size: 15.5px; }
-  .lp-dock { display: flex; flex-direction: column; inline-size: 100%; }
-  .lp-dock-btn { justify-content: center; }
+  .lp-cta-row { flex-direction: column; inline-size: 100%; }
+  .lp-cta { inline-size: 100%; }
   .lp-assurances { flex-direction: column; align-items: center; }
   .lp-stats { gap: 10px; }
   .lp-stat { padding: 18px 12px; }
@@ -801,7 +779,8 @@ html[data-theme='dark'] .lp-contact-link.is-primary { background: #fff; border-c
   .lp-card { padding: 20px; }
   .lp-faq-q { padding-inline: 18px; font-size: 15px; }
   .lp-faq-a { padding-inline: 18px; }
-  .lp-contact-links, .lp-contact-link { inline-size: 100%; }
+  .lp-contact-links { inline-size: 100%; flex-direction: column; }
+  .lp-contact-links .lp-cta { inline-size: 100%; }
   .lp-footer-bottom { flex-direction: column; align-items: flex-start; }
   .auth-top { min-block-size: 68px; }
   .auth-main { justify-content: flex-start; padding-block-start: 4px; }

@@ -41,7 +41,7 @@ export function createHesabPayClient(apiKey: string, baseUrl = DEFAULT_HESABPAY_
         items: [
           {
             id: `dep-${input.orderId}`.slice(0, 50),
-            name: String(input.title || `YekTap Wallet Top-Up #${input.orderId}`).slice(0, 500),
+            name: String(input.title || `Gelim Wallet Top-Up #${input.orderId}`).slice(0, 500),
             price,
           },
         ],
