@@ -50,7 +50,20 @@ export const secondNumberAdapter: VendorAdapter = {
   },
   async testConnection(ctx) {
     if (!ctx.apiKey) return { ok: false, error: 'API key is not set.' };
-    const r = await createSecondNumberClient(ctx.apiKey, ctx.baseUrl || DEFAULT_BASE_URL).getBalance();
-    return r.ok ? { ok: true, balance: r.balance, currency: 'USD' } : { ok: false, error: r.error };
+    const client = createSecondNumberClient(ctx.apiKey, ctx.baseUrl || DEFAULT_BASE_URL);
+    const r = await client.getBalance();
+    if (!r.ok) return { ok: false, error: r.error };
+    // The balance call can succeed while the account is still refused the price list (NO_ACCESS),
+    // which is what the sync needs — check it too so "connected" means "can sync".
+    const prices = await client.getPrices('tg');
+    if (!prices.ok) {
+      return {
+        ok: false,
+        balance: r.balance,
+        currency: 'USD',
+        error: `Balance OK (${r.balance} USD), but the provider refuses the price list: ${prices.error}. Ask the provider to enable price/API access for this key (or check its IP allow-list / minimum balance).`,
+      };
+    }
+    return { ok: true, balance: r.balance, currency: 'USD' };
   },
 };
