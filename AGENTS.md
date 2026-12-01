@@ -153,12 +153,28 @@ The platform manages the bot's webhook for you, derived from your deployed
 `setWebhook` with the raw bot token — `npx tgcloud webhook` shows the mismatch and
 `npx tgcloud webhook sync` repairs it.
 
+## Telegram bot = thin client of the main server
+
+- **The bot holds no money or orders.** Every wallet, purchase, deposit, referral and profile action
+  calls the main server through `tgcloud/lib/server_api.js` (`apiGet`/`apiPost`/`getMe`), authenticated
+  as `Authorization: Bot <token>` + `X-Telegram-User`. Never add wallet/ledger/order writes or
+  provider (2ndNumber/ProSMM/ProdSeller) calls to `tgcloud/`.
+- **No admin in Telegram.** No owner commands, approval buttons or admin endpoints — everything is
+  managed in the main admin console (`admin/`).
+- tgcloud keeps only chat UI state (`ui_state:<uid>`), short locks and its server connection
+  (`npx tgcloud run lib/setup_server '{ url, token, maintenance }'`). There are no `tgcloud/endpoints`:
+  the Mini App is the main site's `/panel` (`"static": false`).
+- Old bot tables in `tgcloud/schema.js` are read only by `lib/migration_export.js` (one-time move, see
+  [docs/catalog-and-admin.md](docs/catalog-and-admin.md#telegram-mini-app--bot-on-the-main-database)).
+
 ## Self-hosted server: catalog & admin
 
 - **Catalog source of truth** is `server/` (`server/catalog/`): vendor adapters, 5-min sync,
-  Gemini translation (fa/en/ar/ru/tr), auto-publish. tgcloud only *pulls* a snapshot
-  (`tgcloud/lib/catalog_pull.js`, owner command `/setcatalogsource`). Full guide:
+  Gemini translation (fa/en/ar/ru/tr), auto-publish. The bot reads it through the API. Full guide:
   [docs/catalog-and-admin.md](docs/catalog-and-admin.md).
+- **Telegram identity** lives in `users.telegram_id`; Mini App sign-in is `POST /api/auth/telegram`
+  (verified initData → bearer token). Purchase logic is shared in `server/services/` so routes, the
+  bot API and the SMS poller use one implementation.
 - **Admin console** is a separate app (`admin/` → `dist-admin/`) on its own listener
   (`ADMIN_PORT`, `server/admin/`). Never add admin routes or UI to `src/` or the storefront server.
 - Schema changes on the server go in `server/db/migrations/NNN_*.sql` (applied once, in order).
@@ -171,19 +187,17 @@ The platform manages the bot's webhook for you, derived from your deployed
   `scripts/check-tgcloud.mjs`: parses every `tgcloud/` module, verifies `.js` imports,
   `sdk`-only bare imports, named exports, and undefined identifiers via `tsconfig.tgcloud.json`).
   `npm run deploy` runs the tgcloud check automatically.
-- **Data access:** import from `tgcloud/lib/store.js` (a facade); implementations live in
-  `tgcloud/lib/store/*.js` by domain (wallet, deposits, orders, points, smm, digital, …).
-- **Crediting external payments:** always `claimPaymentReceipt({ provider, externalId, … })`
-  first and credit only if it returns `true` (table `payment_receipts`, one row per Stars charge,
-  tx hash, Binance order or HesabPay transaction). Move deposits with the guarded
-  `attachDepositTxId` / `resolveDepositRequest` (only from `pending`/`review`). Admin approval
-  goes through `approveDepositAndCredit`.
+- **Money lives on the server** (`server/`), never in `tgcloud/`. Shared purchase logic is in
+  `server/services/*` (numbers today); routes, `/api/bot/*` and the pollers call it.
+- **Crediting external payments:** claim first with `claimPaymentReceipt({ provider, externalId, … })`
+  (`server/lib/telegramUsers.ts`, table `payment_receipts`) and credit only if it returns `true`.
+  Deposits move only from `pending`/`review` via a guarded `UPDATE … WHERE status IN (…)`.
 - **Purchases:** debit → provider call → refund **only** if the provider call failed. Never put
-  Telegram messaging or DB writes inside the block whose `catch` refunds. Wrap purchase entry
-  points with `withUserLock(userId, 'purchase', …)`.
-- **Refunds after the fact** (expired numbers, partial SMM, failed digital orders) go through
-  `tgcloud/lib/order_refunds.js`, which is idempotent via the orders' `refunded` flag.
-- **Outbound HTTP** in provider clients uses `tgcloud/lib/http.js` (`fetch` with a timeout).
+  messaging or DB bookkeeping inside the block whose `catch` refunds. Serialize per user with
+  `withUserLock(userId, 'purchase', …)` (`server/lib/userLock.ts`).
+- **Refunds after the fact** (cancelled numbers, partial SMM, failed digital orders) flip the order's
+  `refunded` flag first (`UPDATE … WHERE refunded = 0`), so they pay out at most once.
+- **Outbound HTTP** in the bot uses `tgcloud/lib/http.js`; on the server `server/lib/http.ts`.
 - **Mini App UI text:** use `tr(lang, key)` for shared keys or `L(lang, { fa, en, ar, ru, tr })`
   for one-off strings; never `isFa ? … : …` for user-visible text. Telegram SDK access goes
   through `src/telegram.ts`.

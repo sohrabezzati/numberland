@@ -120,23 +120,69 @@ server {
   adjustments above `admin_adjust_limit_usd` (default $50) need the owner.
 - Every change is written to the audit log with secrets masked.
 
-## Telegram runtime (tgcloud)
+## Telegram: Mini App + bot on the main database
 
-The bot keeps its own database. It **pulls** the unified catalog from the server:
+There is **one database** (this server's). Telegram is just another front door:
 
-1. Deploy the code: `npx tgcloud push`, then apply the new snapshot tables: `npx tgcloud migrate`.
-2. In the bot, as the owner: `/setcatalogsource https://gelim.app <CATALOG_EXPORT_TOKEN>`
-   (the message is deleted; the first pull runs immediately).
-3. Catalog endpoints refresh the snapshot when it is older than 5 minutes (cursor-based, ≤ 3 pages per
-   request) and fall back to the legacy ProSMM/ProdSeller path until the first successful pull.
+- **Mini App** = this site's `/panel`, opened inside Telegram. On open, the client posts
+  `Telegram.WebApp.initData` to `POST /api/auth/telegram`; the server verifies its HMAC with
+  `TELEGRAM_BOT_TOKEN`, finds or creates the account for that Telegram user (referral from
+  `start_param` `ref_<code>`), and returns a **bearer** session token (no cookies in Telegram Web's
+  iframe). No login screen, no admin.
+- **Bot (tgcloud)** is a thin chat client. Every action calls this server with
+  `Authorization: Bot <BOT_API_TOKEN>` + `X-Telegram-User` and reuses the normal customer routes
+  (`/api/numbers/*`, `/api/smm/*`, `/api/digital/*`, `/api/wallet/*`, `/api/bootstrap`, `/api/prefs`),
+  plus `/api/bot/*` for `/start`, `/me` and Telegram Stars (pre-checkout + `successful_payment`).
+  The bot token is never accepted on the admin port. tgcloud stores no balances or orders — only chat
+  UI state, locks and its server connection.
+- **Website users** can "Connect Telegram" (Login Widget) in their profile. If that Telegram user
+  already had an account, it is merged in one transaction (orders, deposits, referrals and ledger
+  history move; balances move with `merge_in` lines; the old account is closed with `merged_into`).
+- **Push**: every in-app notification for a user with Telegram is also queued in `telegram_outbox`
+  and delivered by a worker (≈20 msg/s, retry/backoff, `retry_after`, stops for users who blocked the
+  bot). An SMS poller checks waiting numbers every 15 s, so codes arrive as bot messages. Admins who
+  connected Telegram get plain alerts (deposit needs review, sync failures, held prices) — all
+  decisions happen in the admin console.
+- **Stars**: invoices are created by the server (`POST /api/wallet/stars-invoice`, HMAC-signed
+  payload); crediting is idempotent per charge id (`payment_receipts`). Refunds: Admin →
+  `POST /api/stars/refund` (owner).
 
-Only items from vendors the bot can fulfil itself are shown there (`prosmm`, `prodseller` — the bot
-must hold the same API keys via `/setsmmkey` and `/setdigitalkey`).
+### Setup
+
+1. `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `BOT_API_TOKEN`, `MINIAPP_URL` (see
+   `.env.example`). BotFather: menu button / Mini App URL → `<MINIAPP_URL>/panel`; `/setdomain` → your domain.
+2. Bot: `npx tgcloud push`, then once:
+   `npx tgcloud run lib/setup_server '{ url: "https://your-domain", token: "<BOT_API_TOKEN>" }'`
+   and `npx tgcloud run lib/commands` (refresh the command menu).
+3. Admin → Settings → Telegram → "Send me a test message".
+
+### Moving the old bot data (one time)
+
+```
+npx tsx scripts/migrate-from-tgcloud.mts export --dir migration/tg-export     # read-only on tgcloud
+DATABASE_PATH=./data/yektap.db npx tsx scripts/migrate-from-tgcloud.mts import --dir migration/tg-export --dry-run
+```
+
+The import is idempotent (`migration_map`), aborts on any provider-id collision, brings balances in
+as one `migration_in` ledger line each (old ledger rows are kept as `legacy_*` history), keeps
+`payment_receipts` so old Stars charges / tx hashes can never be credited twice, and ends with a
+reconciliation table that must be all ✓.
+
+**Cutover runbook**
+1. Back up `data/yektap.db`. Maintenance on: `npx tgcloud run lib/setup_server '{ maintenance: true }'`
+   (deploy the new bot code first if the old code is still live — it ignores the flag).
+2. Final `export`, then `import` (without `--dry-run`); all reconciliation lines must be ✓.
+3. `npx tgcloud push` (new bot, `"static": false` removes the old tgcloud site) and `setup_server`
+   with url + token. Point the BotFather Mini App URL at `<MINIAPP_URL>/panel`.
+4. Maintenance off: `npx tgcloud run lib/setup_server '{ maintenance: false }'`.
+5. Keep the old tgcloud tables for 30 days (they are no longer read); then mark them `.deprecated()`
+   in `tgcloud/schema.js` and `npx tgcloud migrate`.
 
 ## Tests
 
 ```
 npm run check          # typecheck + tgcloud module check + i18n parity
 npm run smoke:catalog  # sync engine + translation engine + export (temp DB, mocked Gemini)
+npm run smoke:telegram # initData, bearer/bot auth, Stars, merge, push outbox, SMS poller
 npm run smoke:admin    # admin auth, 2FA, CSRF, RBAC, masking, audit, idempotent refunds
 ```

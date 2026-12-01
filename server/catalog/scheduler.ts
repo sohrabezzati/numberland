@@ -3,6 +3,7 @@ import { getNumSetting, getSetting } from '../lib/store.js';
 import { isStopping, onStop, track } from '../lib/lifecycle.js';
 import { listVendors } from './vendorStore.js';
 import { runVendorSync, type SyncResult } from './syncEngine.js';
+import { alertAdminsThrottled } from '../notify/outbox.js';
 
 const TICK_MS = 30_000;
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -41,7 +42,11 @@ function startRun(vendorId: string, trigger: 'schedule' | 'manual' | 'boot'): Pr
     runVendorSync(vendorId, trigger)
       .then((r) => {
         autoPublishPass();
-        if (r.status === 'failed') console.warn(`[sync] ${vendorId} failed: ${r.error}`);
+        if (r.status === 'failed') {
+          console.warn(`[sync] ${vendorId} failed: ${r.error}`);
+          alertAdminsThrottled(`sync:${vendorId}`, `Catalog sync failed for ${vendorId}: ${String(r.error || '').slice(0, 200)}`);
+        }
+        if (r.alerts > 0) alertAdminsThrottled(`price:${vendorId}`, `${r.alerts} suspicious price change(s) held for review (${vendorId}).`, 3600_000);
         return r;
       })
       .finally(() => running.delete(vendorId)),

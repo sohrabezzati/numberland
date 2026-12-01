@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Hono } from 'hono';
 import { db } from '../../db/index.js';
 import {
@@ -22,6 +23,10 @@ import { getAdapter } from '../../catalog/vendors/registry.js';
 import { aiActive } from '../../catalog/scheduler.js';
 import { workerStatus } from '../../catalog/translationWorker.js';
 import { type AdminEnv, auditFrom, ownerOnly } from '../auth.js';
+import { broadcastTelegram } from '../../notify/outbox.js';
+import { buyNumber } from '../../services/numbers.js';
+import { botApi, getBotToken } from '../../lib/telegram.js';
+import { miniAppUrl } from '../../notify/outbox.js';
 
 export const opsRoutes = new Hono<AdminEnv>();
 
@@ -78,6 +83,15 @@ opsRoutes.get('/dashboard', async (c) => {
     queue,
     ai: { active: aiActive(), pausedUntil: ws.pausedUntil, pauseReason: ws.pauseReason },
     pendingDeposits: count("SELECT COUNT(*) n FROM deposit_requests WHERE status IN ('pending','review')"),
+    telegram: {
+      configured: Boolean(getBotToken()),
+      queued: count("SELECT COUNT(*) n FROM telegram_outbox WHERE status = 'queued'"),
+      failed24h: count("SELECT COUNT(*) n FROM telegram_outbox WHERE status = 'failed' AND created_at >= ?", day),
+      sent24h: count("SELECT COUNT(*) n FROM telegram_outbox WHERE status = 'sent' AND sent_at >= ?", day),
+      blockedBot: count('SELECT COUNT(*) n FROM users WHERE tg_bot_blocked = 1'),
+      telegramUsers: count('SELECT COUNT(*) n FROM users WHERE telegram_id IS NOT NULL'),
+      migratedUsers: count("SELECT COUNT(*) n FROM migration_map WHERE source = 'tg_user'"),
+    },
     alerts: {
       priceAlerts: count('SELECT COUNT(*) n FROM catalog_items WHERE price_alert IS NOT NULL'),
       failedTranslations: count("SELECT COUNT(*) n FROM catalog_items WHERE translation_state = 'failed'"),
@@ -138,7 +152,20 @@ opsRoutes.post('/deposits/:id/resolve', async (c) => {
         : { userId: Number(dep.user_id), titleEn: `Deposit #${id} Rejected`, titleFa: `واریز #${id} رد شد`, bodyEn: 'Your deposit request could not be verified. Contact support if needed.', bodyFa: 'درخواست واریز شما تایید نشد. در صورت نیاز با پشتیبانی تماس بگیرید.', kind: 'warning' },
     );
   } catch {}
-  return c.json({ ok: true, status: action });
+  // "Pay for one number" deposits: once approved here, buy the number the customer paid for
+  // (a normal wallet purchase — if it fails, the money simply stays in their wallet).
+  let purchase: { ok: boolean; error?: string; phoneNumber?: unknown } | null = null;
+  if (action === 'approved' && dep.target_service && dep.target_country) {
+    const r = await buyNumber(Number(dep.user_id), { serviceCode: String(dep.target_service), countryId: String(dep.target_country), paymentMethod: 'wallet', source: 'deposit' });
+    purchase = r.ok ? { ok: true, phoneNumber: r.data.phoneNumber } : { ok: false, error: r.error };
+    const phone = r.ok ? `+${String(r.data.phoneNumber).replace(/^\+/, '')}` : '';
+    addNotification(
+      r.ok
+        ? { userId: Number(dep.user_id), titleEn: `Your number is ready: ${phone}`, titleFa: `شماره شما آماده است: ${phone}`, bodyEn: 'Use it now — the SMS code will be sent to you here.', bodyFa: 'همین حالا استفاده کنید — کد پیامک همین‌جا برای شما ارسال می‌شود.', kind: 'success', link: '/panel/orders' }
+        : { userId: Number(dep.user_id), titleEn: 'Number not available right now', titleFa: 'شماره فعلاً موجود نیست', bodyEn: 'Your payment is in your wallet — pick another country or try again later.', bodyFa: 'مبلغ پرداختی در کیف پول شماست — کشور دیگری انتخاب کنید یا بعداً دوباره امتحان کنید.', kind: 'warning', link: '/panel/numbers' },
+    );
+  }
+  return c.json({ ok: true, status: action, purchase });
 });
 
 // ---------- Orders ----------
@@ -341,17 +368,28 @@ opsRoutes.post('/orders/:kind/:id/provider', async (c) => {
 // ---------- Users ----------
 
 opsRoutes.get('/users', (c) => {
-  const q = String(c.req.query('q') || '').trim();
+  const q = String(c.req.query('q') || '').trim().replace(/^@/, '');
   const page = Math.max(0, Number(c.req.query('page')) || 0);
   const pageSize = 20;
-  const where = q ? 'WHERE u.name LIKE ? OR u.email LIKE ? OR u.phone LIKE ? OR CAST(u.id AS TEXT) = ?' : '';
-  const params = q ? [`%${q}%`, `%${q}%`, `%${q}%`, q] : [];
-  const total = count(`SELECT COUNT(*) n FROM users u ${where}`, ...params);
+  const kind = String(c.req.query('kind') || 'all');
+  const conds: string[] = [];
+  const params: unknown[] = [];
+  if (q) {
+    conds.push('(u.name LIKE ? OR u.email LIKE ? OR u.phone LIKE ? OR CAST(u.id AS TEXT) = ? OR u.telegram_username LIKE ? OR CAST(u.telegram_id AS TEXT) = ?)');
+    params.push(`%${q}%`, `%${q}%`, `%${q}%`, q, `%${q}%`, q);
+  }
+  if (kind === 'telegram') conds.push("u.auth_kind = 'telegram'");
+  else if (kind === 'web') conds.push("u.auth_kind <> 'telegram' AND u.telegram_id IS NULL");
+  else if (kind === 'linked') conds.push("u.auth_kind <> 'telegram' AND u.telegram_id IS NOT NULL");
+  if (kind !== 'merged') conds.push('u.merged_into IS NULL');
+  else conds.push('u.merged_into IS NOT NULL');
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+  const total = count(`SELECT COUNT(*) n FROM users u ${where}`, ...(params as any[]));
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const p = Math.min(page, totalPages - 1);
   const rows = db
     .prepare(
-      `SELECT u.id, u.name, u.email, u.phone, u.role, u.status, u.created_at,
+      `SELECT u.id, u.name, u.email, u.phone, u.role, u.status, u.created_at, u.telegram_id, u.telegram_username, u.auth_kind, u.merged_into, u.tg_bot_blocked,
               COALESCE(w.balance_cents, 0) AS balance_cents, COALESCE(w.total_deposited_cents, 0) AS total_deposited_cents,
               COALESCE(w.total_spent_cents, 0) AS total_spent_cents, COALESCE(w.points_balance, 0) AS points_balance,
               (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) + (SELECT COUNT(*) FROM smm_orders s WHERE s.user_id = u.id)
@@ -359,7 +397,7 @@ opsRoutes.get('/users', (c) => {
               (SELECT COUNT(*) FROM referrals r WHERE r.referrer_user_id = u.id) AS referral_count
        FROM users u LEFT JOIN wallets w ON w.user_id = u.id ${where} ORDER BY u.id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, pageSize, p * pageSize) as Record<string, unknown>[];
+    .all(...(params as any[]), pageSize, p * pageSize) as Record<string, unknown>[];
   return c.json({
     users: rows.map((r) => ({
       id: Number(r.id),
@@ -375,11 +413,29 @@ opsRoutes.get('/users', (c) => {
       orderCount: Number(r.order_count || 0),
       referralCount: Number(r.referral_count || 0),
       createdAt: Number(r.created_at || 0),
+      telegramId: r.telegram_id ? Number(r.telegram_id) : null,
+      telegramUsername: r.telegram_username ? String(r.telegram_username) : null,
+      authKind: String(r.auth_kind || 'password'),
+      mergedInto: r.merged_into ? Number(r.merged_into) : null,
+      botBlocked: Boolean(r.tg_bot_blocked),
     })),
     total,
     page: p,
     totalPages,
   });
+});
+
+/** Disconnects a user's Telegram account (e.g. a customer lost access to it). Owner only. */
+opsRoutes.post('/users/:id/telegram-unlink', ownerOnly, async (c) => {
+  const id = Number(c.req.param('id'));
+  const u = db.prepare('SELECT telegram_id, auth_kind, email, phone, google_sub FROM users WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+  if (!u?.telegram_id) return c.json({ error: 'No Telegram account is connected.' }, 400);
+  if (u.auth_kind === 'telegram' && !u.email && !u.phone && !u.google_sub) {
+    return c.json({ error: 'This account only signs in with Telegram — unlinking would lock the customer out.' }, 400);
+  }
+  db.prepare('UPDATE users SET telegram_id = NULL, telegram_username = NULL WHERE id = ?').run(id);
+  auditFrom(c, 'user.telegram_unlink', { targetType: 'user', targetId: id, before: { telegramId: u.telegram_id } });
+  return c.json({ ok: true });
 });
 
 opsRoutes.post('/users/:id/adjust', async (c) => {
@@ -524,8 +580,9 @@ opsRoutes.post('/broadcast', async (c) => {
       throw e;
     }
   }
-  auditFrom(c, 'broadcast.send', { after: { titleEn, recipients: users.length } });
-  return c.json({ ok: true, sent: users.length });
+  const telegram = body.telegram === false ? 0 : broadcastTelegram(titleFa, bodyFa, titleEn, bodyEn);
+  auditFrom(c, 'broadcast.send', { after: { titleEn, recipients: users.length, telegram } });
+  return c.json({ ok: true, sent: users.length, telegram });
 });
 
 // ---------- Settings (secrets masked, write-only; owner only to change) ----------
@@ -538,6 +595,8 @@ const SECRET_FIELDS: Array<[string, string]> = [
   ['binanceApiKey', 'binance_api_key'],
   ['binanceApiSecret', 'binance_api_secret'],
   ['catalogExportToken', 'catalog_export_token'],
+  ['telegramBotToken', 'telegram_bot_token'],
+  ['botApiToken', 'bot_api_token'],
 ];
 
 opsRoutes.get('/settings', (c) => {
@@ -555,6 +614,13 @@ opsRoutes.get('/settings', (c) => {
     usdcBep20: cfg.usdcBep20,
     adminAdjustLimitUsd: getNumSetting('admin_adjust_limit_usd', 50, 0),
     providerBaseUrl: cfg.providerBaseUrl,
+    starsPerUsd: cfg.starsPerUsd,
+    supportUsername: getSetting('support_username') || '',
+    telegram: {
+      botUsername: (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, '') || null,
+      miniAppUrl: miniAppUrl('/panel'),
+      tokenSet: Boolean(getBotToken()),
+    },
     secrets: Object.fromEntries(SECRET_FIELDS.map(([f, k]) => [f, maskSecret(getSetting(k))])),
   });
 });
@@ -574,6 +640,8 @@ opsRoutes.post('/settings', ownerOnly, async (c) => {
     ['binanceUid', 'pay_binance_uid', (v) => String(v ?? '').trim()],
     ['usdtBep20', 'pay_usdt_bep20', (v) => String(v ?? '').trim()],
     ['usdcBep20', 'pay_usdc_bep20', (v) => String(v ?? '').trim()],
+    ['starsPerUsd', 'stars_per_usd', (v) => (Number(v) >= 1 && Number(v) <= 10000 ? String(Math.round(Number(v))) : null)],
+    ['supportUsername', 'support_username', (v) => String(v ?? '').trim().replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 32)],
     ['providerBaseUrl', 'provider_base_url', (v) => (/^https:\/\//.test(String(v || '')) ? String(v).trim() : null)],
     // Secrets: an empty string means "unchanged" (the UI never receives the stored value).
     ...SECRET_FIELDS.map(([f, k]) => [f, k, (v: unknown) => (String(v || '').trim() ? String(v).trim() : null)] as [string, string, (v: unknown) => string | null]),
@@ -590,6 +658,69 @@ opsRoutes.post('/settings', ownerOnly, async (c) => {
   balanceCache = null;
   auditFrom(c, 'settings.update', { after: Object.fromEntries(changed.map((f) => [f, body[f]])) });
   return c.json({ ok: true, changed });
+});
+
+/** Generates a fresh bot API token (owner only). Returned once — paste it into the bot setup. */
+opsRoutes.post('/settings/bot-api-token/rotate', ownerOnly, (c) => {
+  const token = crypto.randomBytes(24).toString('base64url');
+  setSetting('bot_api_token', token);
+  auditFrom(c, 'settings.bot_api_token_rotate', {});
+  return c.json({ ok: true, token });
+});
+
+/** Sends a test message to the signed-in admin's linked Telegram. */
+opsRoutes.post('/telegram/test', async (c) => {
+  const admin = c.get('admin');
+  const row = db.prepare('SELECT telegram_id FROM users WHERE id = ?').get(admin.id) as { telegram_id: number | null } | undefined;
+  if (!row?.telegram_id) return c.json({ error: 'Connect your Telegram on the website profile first.' }, 400);
+  try {
+    await botApi('sendMessage', { chat_id: row.telegram_id, text: '✅ Gelim admin: Telegram delivery works.' });
+    return c.json({ ok: true });
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, 502);
+  }
+});
+
+/** Refunds a Telegram Stars payment to the payer and takes the credited amount back from the wallet. Owner only. */
+opsRoutes.post('/stars/refund', ownerOnly, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const chargeId = String(body.chargeId || '').trim();
+  const rc = db.prepare("SELECT * FROM payment_receipts WHERE provider = 'stars' AND external_id = ?").get(chargeId) as Record<string, unknown> | undefined;
+  if (!rc) return c.json({ error: 'Stars payment not found.' }, 404);
+  if (rc.status === 'refunded') return c.json({ error: 'Already refunded.' }, 409);
+  const user = db.prepare('SELECT telegram_id FROM users WHERE id = ?').get(Number(rc.user_id)) as { telegram_id: number | null } | undefined;
+  if (!user?.telegram_id) return c.json({ error: 'The payer no longer has Telegram connected.' }, 400);
+  const cents = Number(rc.amount_cents || 0);
+  // Take the credit back first (fails if already spent), then refund the Stars.
+  const debit = debitWalletAtomic({ userId: Number(rc.user_id), amountCents: cents, type: 'admin_debit', referenceId: `stars_refund:${chargeId}`, note: 'Telegram Stars refunded' });
+  if (!debit.ok) return c.json({ error: 'The customer has already spent this balance — cannot refund.', code: 'INSUFFICIENT_BALANCE' }, 400);
+  try {
+    await botApi('refundStarPayment', { user_id: user.telegram_id, telegram_payment_charge_id: chargeId });
+  } catch (err) {
+    creditWallet({ userId: Number(rc.user_id), amountCents: cents, type: 'refund', referenceId: `stars_refund_failed:${chargeId}`, note: 'Stars refund failed — balance restored' });
+    return c.json({ error: `Telegram refused the refund: ${(err as Error).message}` }, 502);
+  }
+  db.prepare("UPDATE payment_receipts SET status = 'refunded', updated_at = unixepoch() WHERE key = ?").run(String(rc.key));
+  auditFrom(c, 'stars.refund', { targetType: 'user', targetId: Number(rc.user_id), after: { chargeId, cents } });
+  return c.json({ ok: true, refundedCents: cents });
+});
+
+opsRoutes.get('/stars/payments', (c) => {
+  const rows = db
+    .prepare(
+      `SELECT r.external_id, r.user_id, r.amount_cents, r.status, r.created_at, r.meta_json, u.name, u.telegram_username
+       FROM payment_receipts r LEFT JOIN users u ON u.id = r.user_id WHERE r.provider = 'stars' ORDER BY r.created_at DESC LIMIT 100`,
+    )
+    .all() as Record<string, unknown>[];
+  return c.json({
+    payments: rows.map((r) => {
+      let stars: number | null = null;
+      try {
+        stars = Number(JSON.parse(String(r.meta_json || '{}')).stars) || null;
+      } catch {}
+      return { chargeId: String(r.external_id), userId: Number(r.user_id), userName: String(r.name || ''), telegramUsername: r.telegram_username ? String(r.telegram_username) : null, amountCents: Number(r.amount_cents || 0), stars, status: String(r.status), createdAt: Number(r.created_at) };
+    }),
+  });
 });
 
 // ---------- Audit log ----------

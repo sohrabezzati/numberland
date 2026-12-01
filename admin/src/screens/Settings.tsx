@@ -16,6 +16,9 @@ interface S {
   usdcBep20: string;
   adminAdjustLimitUsd: number;
   providerBaseUrl: string;
+  starsPerUsd: number;
+  supportUsername: string;
+  telegram: { botUsername: string | null; miniAppUrl: string | null; tokenSet: boolean };
   secrets: Record<string, string>;
 }
 
@@ -26,7 +29,8 @@ const SECRET_LABELS: Record<string, [string, string]> = {
   hesabpayApiKey: ['کلید HesabPay', 'HesabPay API key'],
   binanceApiKey: ['کلید Binance', 'Binance API key'],
   binanceApiSecret: ['رمز Binance', 'Binance API secret'],
-  catalogExportToken: ['توکن خروجی کاتالوگ (تلگرام)', 'Catalog export token (Telegram)'],
+  catalogExportToken: ['توکن خروجی کاتالوگ', 'Catalog export token'],
+  telegramBotToken: ['توکن ربات تلگرام (BotFather)', 'Telegram bot token (BotFather)'],
 };
 
 export function Settings() {
@@ -40,6 +44,7 @@ export function Settings() {
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [codes, setCodes] = useState<string[] | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+  const [newBotToken, setNewBotToken] = useState<string | null>(null);
 
   const save = () =>
     run(
@@ -92,6 +97,45 @@ export function Settings() {
         </fieldset>
       </Card>
 
+      <Card title={t('تلگرام (ربات و مینی‌اپ)', 'Telegram (bot & Mini App)')}>
+        <dl class="a-dl">
+          <dt>{t('توکن ربات', 'Bot token')}</dt>
+          <dd>{d.data?.telegram.tokenSet ? <Badge tone="good">{t('تنظیم شده', 'Set')}</Badge> : <Badge tone="warn">{t('تنظیم نشده', 'Not set')}</Badge>}</dd>
+          <dt>{t('ربات', 'Bot')}</dt>
+          <dd dir="ltr">{d.data?.telegram.botUsername ? `@${d.data.telegram.botUsername}` : '—'}</dd>
+          <dt>{t('آدرس مینی‌اپ (برای BotFather)', 'Mini App URL (for BotFather)')}</dt>
+          <dd dir="ltr">{d.data?.telegram.miniAppUrl || t('MINIAPP_URL یا PUBLIC_URL را تنظیم کنید', 'Set MINIAPP_URL or PUBLIC_URL')}</dd>
+          <dt>{t('توکن API ربات', 'Bot API token')}</dt>
+          <dd dir="ltr">{d.data?.secrets.botApiToken || t('تنظیم نشده', 'Not set')}</dd>
+        </dl>
+        <fieldset class="a-form a-form--grid" disabled={!isOwner}>
+          {numIn('starsPerUsd', t('استارز به ازای هر دلار', 'Stars per USD'))}
+          {txtIn('supportUsername', t('نام کاربری پشتیبانی تلگرام', 'Support Telegram username'))}
+        </fieldset>
+        <div class="a-btn-row">
+          <Btn busy={busy === 'tgtest'} onClick={() => void run('tgtest', () => api.post('/telegram/test'), t('پیام آزمایشی ارسال شد', 'Test message sent'))}>
+            {t('ارسال پیام آزمایشی به من', 'Send me a test message')}
+          </Btn>
+          {isOwner && (
+            <Btn
+              variant="ghost"
+              busy={busy === 'rot'}
+              onClick={() => {
+                if (!confirm(t('توکن جدید ساخته شود؟ ربات تا وارد کردن توکن جدید قطع می‌شود.', 'Create a new token? The bot stops working until you set the new one.'))) return;
+                void run('rot', () => api.post<{ token: string }>('/settings/bot-api-token/rotate')).then((r) => {
+                  if (r) {
+                    setNewBotToken(r.token);
+                    void d.reload();
+                  }
+                });
+              }}
+            >
+              {t('ساخت توکن API ربات', 'New bot API token')}
+            </Btn>
+          )}
+        </div>
+      </Card>
+
       <Card title={t('کلیدها و رمزها', 'Keys & secrets')}>
         <p class="a-card-note">{t('مقدار ذخیره‌شده هرگز نمایش داده نمی‌شود. برای تغییر، مقدار جدید را وارد کنید؛ خالی یعنی بدون تغییر.', 'Stored values are never shown. Type a new value to replace one; empty means unchanged.')}</p>
         <fieldset class="a-form a-form--grid" disabled={!isOwner}>
@@ -133,6 +177,13 @@ export function Settings() {
           </Btn>
         </div>
       </Card>
+
+      {newBotToken && (
+        <Modal title={t('توکن API ربات', 'Bot API token')} onClose={() => setNewBotToken(null)} footer={<Btn variant="primary" onClick={() => setNewBotToken(null)}>{t('کپی کردم', 'Copied')}</Btn>}>
+          <p class="a-muted">{t('فقط همین یک‌بار نمایش داده می‌شود. در ترمینال اجرا کنید:', 'Shown once. Run in a terminal:')}</p>
+          <pre class="a-codes" dir="ltr">{`npx tgcloud run lib/setup_server '{ url: "${(d.data?.telegram.miniAppUrl || 'https://your-domain').replace(/\/panel$/, '')}", token: "${newBotToken}" }'`}</pre>
+        </Modal>
+      )}
 
       {codes && (
         <Modal title={t('کدهای بازیابی جدید', 'New recovery codes')} onClose={() => setCodes(null)} footer={<Btn variant="primary" onClick={() => setCodes(null)}>{t('ذخیره کردم', 'Saved')}</Btn>}>

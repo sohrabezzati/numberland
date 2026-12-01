@@ -20,7 +20,7 @@ import smmLocale from './locales/smm.js';
 import digitalLocale from './locales/digital.js';
 import paymentsLocale from './locales/payments.js';
 import botLocale from './locales/bot.js';
-import adminLocale from './locales/admin.js';
+import serverLocale from './locales/server.js';
 
 const SUPPORTED_SET = new Set(SUPPORTED_LANGUAGES.map((l) => l.code));
 
@@ -45,8 +45,6 @@ const MESSAGES = {
     btn_referral: '🎁 Invite & Earn',
     btn_share_invite: '📤 Share Invite Link',
     btn_lang: '🗣 Language',
-    btn_stats: '📊 Stats',
-    btn_gw_balance: '🏦 Gateways',
     btn_main_menu: '‹ Main Menu',
     btn_back_countries: '‹ Countries',
     btn_back_services: '‹ Services',
@@ -72,7 +70,7 @@ const MESSAGES = {
     welcome_hi: 'Hi, <b>{name}</b> 👋',
     welcome_hi_plain: 'Welcome 👋',
     status_online: 'Status: <b>Online</b>',
-    status_setup: 'Status: <b>Setup required</b> — send <code>/setkey YOUR_API_KEY</code>',
+    status_setup: 'Status: <b>Temporarily unavailable</b> — please try again soon',
     wallet_line: '👛 Balance: <code>{bal}</code>',
     points_line: '🎁 Points: <code>{pts}</code>',
     catalog_line: '🌍 {countries} countries · {services}+ services',
@@ -181,34 +179,9 @@ const MESSAGES = {
       '• /smmorders — Your social media orders\n\n' +
       '<b>ℹ️ Other</b>\n' +
       '• /id — Your Telegram user ID',
-    ui_help_owner:
-      '<b>⚙️ Owner tools</b>\n' +
-      '• /stats — Revenue, costs, points &amp; profit\n' +
-      '• /users [page] — Users with balances, points, orders &amp; invites\n' +
-      '• /balance — Gateway balances\n' +
-      '• <code>/addbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/deductbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/setpay binance|bep20|usdt_bep20|usdc_bep20 &lt;address&gt;</code>\n' +
-      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — Auto-verify Binance Pay\n' +
-      '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — Refund a Stars payment\n' +
-      '• /payconfig — Configured payment addresses\n' +
-      '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — Stars rate\n' +
-      '• <code>/setmarkup &lt;percent&gt;</code> — Number markup\n' +
-      '• <code>/setrefpoints &lt;points&gt;</code> — Points per referral\n' +
-      '• <code>/setrefbonus &lt;points&gt;</code> — Welcome bonus for invited friends\n' +
-      '• <code>/setpointsrate &lt;pts_per_usd&gt;</code> — Points exchange rate\n' +
-      '• <code>/setservicepoints &lt;service&gt; &lt;points|clear&gt;</code> — Per-service points price\n' +
-      '• /servicepoints — Custom service point prices\n' +
-      '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>\n' +
-      '• <code>/setkey &lt;api_key&gt;</code> — Connect the SMS gateway\n' +
-      '• <code>/setsmmkey &lt;api_key&gt;</code> — Connect ProSMM API v2\n' +
-      '• <code>/setsmmmarkup &lt;percent&gt;</code> — Social media margin (default +25%)\n' +
-      '• /syncsmm — Sync the ProSMM catalog (EN &amp; FA)\n' +
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — AFG exchange rate (default 70)\n' +
-      '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──
-    act_gateway_missing: '⚙️ <b>Gateway not connected</b>\nSend <code>/setkey YOUR_API_KEY</code> to connect it.',
+    act_gateway_missing: '⚙️ <b>This service is temporarily unavailable.</b>\nPlease try again a little later.',
     act_share_text: 'Instant virtual numbers & digital services on Gelim',
     act_link_unavailable: '<i>Not available right now.</i>',
     act_stats_title: '<b>📊 Gelim Sales &amp; Profit</b>',
@@ -292,8 +265,6 @@ const MESSAGES = {
     btn_referral: '🎁 دعوت از دوستان',
     btn_share_invite: '📤 ارسال لینک دعوت',
     btn_lang: '🗣 زبان',
-    btn_stats: '📊 آمار فروش',
-    btn_gw_balance: '🏦 درگاه‌ها',
     btn_main_menu: '‹ منوی اصلی',
     btn_back_countries: '‹ کشورها',
     btn_back_services: '‹ سرویس‌ها',
@@ -319,7 +290,7 @@ const MESSAGES = {
     welcome_hi: 'سلام <b>{name}</b> 👋',
     welcome_hi_plain: 'خوش آمدید 👋',
     status_online: 'وضعیت: <b>آنلاین</b>',
-    status_setup: 'وضعیت: <b>نیاز به راه‌اندازی</b> — <code>/setkey YOUR_API_KEY</code> را بفرستید',
+    status_setup: 'وضعیت: <b>موقتاً در دسترس نیست</b> — کمی بعد دوباره امتحان کنید',
     wallet_line: '👛 موجودی: <code>{bal}</code>',
     points_line: '🎁 امتیاز: <code>{pts}</code>',
     catalog_line: '🌍 {countries} کشور · بیش از {services} سرویس',
@@ -428,34 +399,9 @@ const MESSAGES = {
       '• /smmorders — سفارش‌های شبکه‌های اجتماعی شما\n\n' +
       '<b>ℹ️ سایر</b>\n' +
       '• /id — شناسه کاربری تلگرام شما',
-    ui_help_owner:
-      '<b>⚙️ ابزارهای مدیریت</b>\n' +
-      '• /stats — درآمد، هزینه‌ها، امتیازها و سود\n' +
-      '• /users [page] — کاربران با موجودی، امتیاز، سفارش‌ها و دعوت‌ها\n' +
-      '• /balance — موجودی درگاه‌ها\n' +
-      '• <code>/addbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/deductbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/setpay binance|bep20|usdt_bep20|usdc_bep20 &lt;address&gt;</code>\n' +
-      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — تأیید خودکار بایننس‌پی\n' +
-      '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — بازگشت پرداخت استارز\n' +
-      '• /payconfig — آدرس‌های پرداخت تنظیم‌شده\n' +
-      '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — نرخ استارز\n' +
-      '• <code>/setmarkup &lt;percent&gt;</code> — سود شماره‌ها\n' +
-      '• <code>/setrefpoints &lt;points&gt;</code> — امتیاز هر دعوت\n' +
-      '• <code>/setrefbonus &lt;points&gt;</code> — هدیه خوش‌آمدگویی دوستان دعوت‌شده\n' +
-      '• <code>/setpointsrate &lt;pts_per_usd&gt;</code> — نرخ تبدیل امتیاز\n' +
-      '• <code>/setservicepoints &lt;service&gt; &lt;points|clear&gt;</code> — قیمت امتیازی هر سرویس\n' +
-      '• /servicepoints — فهرست قیمت‌های امتیازی سفارشی\n' +
-      '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>\n' +
-      '• <code>/setkey &lt;api_key&gt;</code> — اتصال درگاه پیامک\n' +
-      '• <code>/setsmmkey &lt;api_key&gt;</code> — اتصال درگاه شبکه‌های اجتماعی\n' +
-      '• <code>/setsmmmarkup &lt;percent&gt;</code> — سود شبکه‌های اجتماعی (پیش‌فرض ۲۵٪+)\n' +
-      '• /syncsmm — همگام‌سازی فهرست خدمات شبکه‌های اجتماعی (انگلیسی و فارسی)\n' +
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — نرخ افغانی (پیش‌فرض ۷۰)\n' +
-      '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──
-    act_gateway_missing: '⚙️ <b>درگاه متصل نیست</b>\nبرای اتصال، دستور <code>/setkey YOUR_API_KEY</code> را بفرستید.',
+    act_gateway_missing: '⚙️ <b>این سرویس موقتاً در دسترس نیست.</b>\nلطفاً کمی بعد دوباره امتحان کنید.',
     act_share_text: 'شماره مجازی و خدمات دیجیتال آنی در گلیم',
     act_link_unavailable: '<i>فعلاً در دسترس نیست.</i>',
     act_stats_title: '<b>📊 آمار فروش و سود گلیم</b>',
@@ -539,8 +485,6 @@ const MESSAGES = {
     btn_referral: '🎁 ادعُ واربح',
     btn_share_invite: '📤 مشاركة رابط الدعوة',
     btn_lang: '🗣 اللغة',
-    btn_stats: '📊 الإحصائيات',
-    btn_gw_balance: '🏦 البوابات',
     btn_main_menu: '‹ القائمة الرئيسية',
     btn_back_countries: '‹ الدول',
     btn_back_services: '‹ الخدمات',
@@ -566,7 +510,7 @@ const MESSAGES = {
     welcome_hi: 'مرحبًا <b>{name}</b> 👋',
     welcome_hi_plain: 'أهلًا بك 👋',
     status_online: 'الحالة: <b>متصل</b>',
-    status_setup: 'الحالة: <b>يلزم الإعداد</b> — أرسل <code>/setkey YOUR_API_KEY</code>',
+    status_setup: 'الحالة: <b>غير متاح مؤقتًا</b> — حاول مرة أخرى بعد قليل',
     wallet_line: '👛 الرصيد: <code>{bal}</code>',
     points_line: '🎁 النقاط: <code>{pts}</code>',
     catalog_line: '🌍 {countries} دولة · أكثر من {services} خدمة',
@@ -675,34 +619,9 @@ const MESSAGES = {
       '• /smmorders — طلباتك في التواصل الاجتماعي\n\n' +
       '<b>ℹ️ أخرى</b>\n' +
       '• /id — معرّفك في تيليجرام',
-    ui_help_owner:
-      '<b>⚙️ أدوات المالك</b>\n' +
-      '• /stats — الإيرادات والتكاليف والنقاط والأرباح\n' +
-      '• /users [page] — المستخدمون مع الأرصدة والنقاط والطلبات والدعوات\n' +
-      '• /balance — أرصدة البوابات\n' +
-      '• <code>/addbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/deductbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/setpay binance|bep20|usdt_bep20|usdc_bep20 &lt;address&gt;</code>\n' +
-      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — تحقق تلقائي من باينانس باي\n' +
-      '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — استرداد دفعة نجوم\n' +
-      '• /payconfig — عناوين الدفع المُعدّة\n' +
-      '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — سعر النجوم\n' +
-      '• <code>/setmarkup &lt;percent&gt;</code> — هامش الأرقام\n' +
-      '• <code>/setrefpoints &lt;points&gt;</code> — نقاط كل دعوة\n' +
-      '• <code>/setrefbonus &lt;points&gt;</code> — المكافأة الترحيبية للمدعوين\n' +
-      '• <code>/setpointsrate &lt;pts_per_usd&gt;</code> — سعر تحويل النقاط\n' +
-      '• <code>/setservicepoints &lt;service&gt; &lt;points|clear&gt;</code> — سعر النقاط لكل خدمة\n' +
-      '• /servicepoints — أسعار النقاط المخصصة\n' +
-      '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>\n' +
-      '• <code>/setkey &lt;api_key&gt;</code> — ربط بوابة الرسائل\n' +
-      '• <code>/setsmmkey &lt;api_key&gt;</code> — ربط بوابة الشبكات الاجتماعية\n' +
-      '• <code>/setsmmmarkup &lt;percent&gt;</code> — هامش التواصل الاجتماعي (الافتراضي +٢٥٪)\n' +
-      '• /syncsmm — مزامنة قائمة خدمات الشبكات الاجتماعية (الإنجليزية والفارسية)\n' +
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — سعر الأفغاني (الافتراضي ٧٠)\n' +
-      '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──
-    act_gateway_missing: '⚙️ <b>البوابة غير متصلة</b>\nأرسل <code>/setkey YOUR_API_KEY</code> لربطها.',
+    act_gateway_missing: '⚙️ <b>هذه الخدمة غير متاحة مؤقتًا.</b>\nيرجى المحاولة لاحقًا.',
     act_share_text: 'أرقام افتراضية وخدمات رقمية فورية على گلیم',
     act_link_unavailable: '<i>غير متاح حاليًا.</i>',
     act_stats_title: '<b>📊 مبيعات وأرباح گلیم</b>',
@@ -786,8 +705,6 @@ const MESSAGES = {
     btn_referral: '🎁 Пригласить друзей',
     btn_share_invite: '📤 Поделиться ссылкой',
     btn_lang: '🗣 Язык',
-    btn_stats: '📊 Статистика',
-    btn_gw_balance: '🏦 Шлюзы',
     btn_main_menu: '‹ Главное меню',
     btn_back_countries: '‹ Страны',
     btn_back_services: '‹ Сервисы',
@@ -813,7 +730,7 @@ const MESSAGES = {
     welcome_hi: 'Привет, <b>{name}</b> 👋',
     welcome_hi_plain: 'Добро пожаловать 👋',
     status_online: 'Статус: <b>Онлайн</b>',
-    status_setup: 'Статус: <b>Нужна настройка</b> — отправьте <code>/setkey YOUR_API_KEY</code>',
+    status_setup: 'Статус: <b>Временно недоступно</b> — попробуйте чуть позже',
     wallet_line: '👛 Баланс: <code>{bal}</code>',
     points_line: '🎁 Баллы: <code>{pts}</code>',
     catalog_line: '🌍 Стран: {countries} · сервисов: {services}+',
@@ -922,34 +839,9 @@ const MESSAGES = {
       '• /smmorders — Ваши заказы в соцсетях\n\n' +
       '<b>ℹ️ Прочее</b>\n' +
       '• /id — Ваш идентификатор в Telegram',
-    ui_help_owner:
-      '<b>⚙️ Инструменты владельца</b>\n' +
-      '• /stats — Выручка, затраты, баллы и прибыль\n' +
-      '• /users [page] — Пользователи: балансы, баллы, заказы и приглашения\n' +
-      '• /balance — Балансы шлюзов\n' +
-      '• <code>/addbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/deductbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/setpay binance|bep20|usdt_bep20|usdc_bep20 &lt;address&gt;</code>\n' +
-      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — Автопроверка Binance Pay\n' +
-      '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — Возврат платежа в Звёздах\n' +
-      '• /payconfig — Настроенные платёжные адреса\n' +
-      '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — Курс звёзд\n' +
-      '• <code>/setmarkup &lt;percent&gt;</code> — Наценка на номера\n' +
-      '• <code>/setrefpoints &lt;points&gt;</code> — Баллы за приглашение\n' +
-      '• <code>/setrefbonus &lt;points&gt;</code> — Приветственный бонус приглашённым\n' +
-      '• <code>/setpointsrate &lt;pts_per_usd&gt;</code> — Курс баллов\n' +
-      '• <code>/setservicepoints &lt;service&gt; &lt;points|clear&gt;</code> — Цена сервиса в баллах\n' +
-      '• /servicepoints — Индивидуальные цены в баллах\n' +
-      '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>\n' +
-      '• <code>/setkey &lt;api_key&gt;</code> — Подключить СМС-шлюз\n' +
-      '• <code>/setsmmkey &lt;api_key&gt;</code> — Подключить ProSMM API v2\n' +
-      '• <code>/setsmmmarkup &lt;percent&gt;</code> — Наценка на соцсети (по умолчанию +25%)\n' +
-      '• /syncsmm — Синхронизировать каталог ProSMM (английский и фарси)\n' +
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — Курс афгани (по умолчанию 70)\n' +
-      '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──
-    act_gateway_missing: '⚙️ <b>Шлюз не подключён</b>\nОтправьте <code>/setkey YOUR_API_KEY</code>, чтобы подключить его.',
+    act_gateway_missing: '⚙️ <b>Сервис временно недоступен.</b>\nПопробуйте немного позже.',
     act_share_text: 'Виртуальные номера и цифровые услуги мгновенно — в Gelim',
     act_link_unavailable: '<i>Сейчас недоступно.</i>',
     act_stats_title: '<b>📊 Продажи и прибыль Gelim</b>',
@@ -1033,8 +925,6 @@ const MESSAGES = {
     btn_referral: '🎁 Davet Et & Kazan',
     btn_share_invite: '📤 Davet Linkini Paylaş',
     btn_lang: '🗣 Dil',
-    btn_stats: '📊 İstatistikler',
-    btn_gw_balance: '🏦 Ağ Geçitleri',
     btn_main_menu: '‹ Ana Menü',
     btn_back_countries: '‹ Ülkeler',
     btn_back_services: '‹ Servisler',
@@ -1060,7 +950,7 @@ const MESSAGES = {
     welcome_hi: 'Merhaba <b>{name}</b> 👋',
     welcome_hi_plain: 'Hoş geldiniz 👋',
     status_online: 'Durum: <b>Çevrimiçi</b>',
-    status_setup: 'Durum: <b>Kurulum gerekli</b> — <code>/setkey YOUR_API_KEY</code> gönderin',
+    status_setup: 'Durum: <b>Geçici olarak kullanılamıyor</b> — biraz sonra tekrar deneyin',
     wallet_line: '👛 Bakiye: <code>{bal}</code>',
     points_line: '🎁 Puan: <code>{pts}</code>',
     catalog_line: '🌍 {countries} ülke · {services}+ servis',
@@ -1169,34 +1059,9 @@ const MESSAGES = {
       '• /smmorders — Sosyal medya siparişleriniz\n\n' +
       '<b>ℹ️ Diğer</b>\n' +
       '• /id — Telegram kullanıcı kimliğiniz',
-    ui_help_owner:
-      '<b>⚙️ Yönetici araçları</b>\n' +
-      '• /stats — Gelir, maliyet, puan ve kâr\n' +
-      '• /users [page] — Bakiye, puan, sipariş ve davetleriyle kullanıcılar\n' +
-      '• /balance — Ağ geçidi bakiyeleri\n' +
-      '• <code>/addbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/deductbalance &lt;user_id&gt; &lt;usd&gt; [note]</code>\n' +
-      '• <code>/setpay binance|bep20|usdt_bep20|usdc_bep20 &lt;address&gt;</code>\n' +
-      '• <code>/setbinanceapi &lt;api_key&gt; &lt;api_secret&gt;</code> — Binance Pay otomatik doğrulama\n' +
-      '• <code>/refundstar &lt;user_id&gt; &lt;charge_id&gt;</code> — Yıldız ödemesini iade et\n' +
-      '• /payconfig — Tanımlı ödeme adresleri\n' +
-      '• <code>/setstarsrate &lt;stars_per_usd&gt;</code> — Yıldız kuru\n' +
-      '• <code>/setmarkup &lt;percent&gt;</code> — Numara kâr marjı\n' +
-      '• <code>/setrefpoints &lt;points&gt;</code> — Davet başına puan\n' +
-      '• <code>/setrefbonus &lt;points&gt;</code> — Davet edilenlere hoş geldin bonusu\n' +
-      '• <code>/setpointsrate &lt;pts_per_usd&gt;</code> — Puan kuru\n' +
-      '• <code>/setservicepoints &lt;service&gt; &lt;points|clear&gt;</code> — Servis başına puan fiyatı\n' +
-      '• /servicepoints — Özel puan fiyatları\n' +
-      '• <code>/addpoints &lt;user_id&gt; &lt;points&gt; [note]</code> | <code>/deductpoints</code>\n' +
-      '• <code>/setkey &lt;api_key&gt;</code> — SMS ağ geçidini bağla\n' +
-      '• <code>/setsmmkey &lt;api_key&gt;</code> — ProSMM API v2’yi bağla\n' +
-      '• <code>/setsmmmarkup &lt;percent&gt;</code> — Sosyal medya kâr marjı (varsayılan +%25)\n' +
-      '• /syncsmm — ProSMM kataloğunu eşitle (İngilizce ve Farsça)\n' +
-      '• <code>/setafgrate &lt;afg_per_usd&gt;</code> — Afgani kuru (varsayılan 70)\n' +
-      '• <code>/block &lt;user_id&gt;</code> | <code>/unblock &lt;user_id&gt;</code> | /blocked',
 
     // ── lib/actions.js ──
-    act_gateway_missing: '⚙️ <b>Ağ geçidi bağlı değil</b>\nBağlamak için <code>/setkey YOUR_API_KEY</code> gönderin.',
+    act_gateway_missing: '⚙️ <b>Bu hizmet geçici olarak kullanılamıyor.</b>\nLütfen biraz sonra tekrar deneyin.',
     act_share_text: 'Gelim’de anında sanal numaralar ve dijital hizmetler',
     act_link_unavailable: '<i>Şu anda kullanılamıyor.</i>',
     act_stats_title: '<b>📊 Gelim Satış ve Kâr</b>',
@@ -1267,7 +1132,7 @@ const MESSAGES = {
 };
 
 // Per-domain dictionaries (lib/locales/*.js) are merged over the core table.
-for (const locale of [smmLocale, digitalLocale, paymentsLocale, botLocale, adminLocale]) {
+for (const locale of [smmLocale, digitalLocale, paymentsLocale, botLocale, serverLocale]) {
   for (const code of Object.keys(MESSAGES)) Object.assign(MESSAGES[code], locale[code] || {});
 }
 

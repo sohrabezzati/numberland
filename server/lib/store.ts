@@ -245,11 +245,23 @@ export function addNotification(opts: {
   bodyEn: string;
   bodyFa: string;
   kind?: string;
+  /** Also push to the user's Telegram chat (default true; delivered by the outbox worker). */
+  push?: boolean;
+  /** Mini App path for the push's "Open" button, e.g. '/panel/orders'. */
+  link?: string;
 }) {
   db.prepare(
     `INSERT INTO notifications (user_id, title_en, title_fa, body_en, body_fa, kind)
      VALUES (?, ?, ?, ?, ?, ?)`
   ).run(opts.userId, opts.titleEn, opts.titleFa, opts.bodyEn, opts.bodyFa, opts.kind || 'info');
+  if (opts.push !== false) notificationHooks.forEach((h) => h(opts));
+}
+
+type NotificationHook = (n: { userId: number; titleEn: string; titleFa: string; bodyEn: string; bodyFa: string; kind?: string; link?: string }) => void;
+const notificationHooks: NotificationHook[] = [];
+/** Lets delivery channels (Telegram outbox) subscribe without store.ts importing them. */
+export function onNotification(hook: NotificationHook) {
+  notificationHooks.push(hook);
 }
 
 export function getUserNotifications(userId: number, limit = 20) {

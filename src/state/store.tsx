@@ -2,7 +2,7 @@ import { createContext } from 'preact';
 import { useContext, useState, useEffect, useCallback, useMemo } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { BootstrapData, CurrencyCode, LangCode, ThemeMode, User } from '../types';
-import { api, ApiError, getTelegramWebApp, isTelegramMiniApp } from '../api/client';
+import { api, ApiError, getTelegramWebApp, isTelegramMiniApp, telegramSignIn } from '../api/client';
 import { isRtl, localizeError, normalizeLang } from '../i18n';
 import {
   applyChromeColors,
@@ -87,10 +87,28 @@ function initialTheme(): ThemeMode {
   return readLs('yt_theme', 'light') === 'dark' ? 'dark' : 'light';
 }
 
+function startParam(): string {
+  const tg = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { start_param?: string } } } }).Telegram?.WebApp;
+  return String(tg?.initDataUnsafe?.start_param || '');
+}
+
+/**
+ * Mini App opened from a payment return (startapp=hesab_<orderId>_<txId>): rewrite the URL into
+ * the wallet page's own auto-verify form before the first render.
+ */
+function applyHesabStartParam() {
+  const m = /^hesab_(\d+)(?:_([A-Za-z0-9_-]+))?$/.exec(startParam());
+  if (!m || window.location.search.includes('hesab=')) return;
+  const q = new URLSearchParams({ hesab: 'success', orderId: m[1] });
+  if (m[2]) q.set('data', JSON.stringify({ transaction_id: m[2] }));
+  window.history.replaceState({}, '', `/panel/wallet?${q}`);
+}
+
 const ROOT_ROUTES = new Set(['/', '/panel', '/panel/']);
 
 export function StoreProvider({ children }: { children: ComponentChildren }) {
   const [route, setRoute] = useState<string>(() => {
+    if (isTelegramMiniApp()) applyHesabStartParam();
     const p = window.location.pathname || '/';
     return isTelegramMiniApp() && p === '/' ? '/panel' : p;
   });
@@ -223,8 +241,19 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
     (async () => {
       try {
         if (tg) {
+          // Verified Telegram sign-in (account is created on first open), then load everything.
+          try {
+            await telegramSignIn();
+          } catch (err) {
+            setBootstrapError(err instanceof ApiError ? err.code || 'ERROR' : 'NETWORK');
+            return;
+          }
           const data = await refreshBootstrap();
           if (data?.user) setUser(data.user);
+          // Deep links: t.me/<bot>/app?startapp=wallet | orders | order_<id> (ref_* is handled server-side).
+          const sp = startParam();
+          const target = sp === 'wallet' ? '/panel/wallet' : sp === 'orders' || /^order_/.test(sp) ? '/panel/orders' : null;
+          if (target && data?.user) navigate(target);
         } else {
           const res = await api.get<{ user: User | null }>('/api/auth/me');
           if (res.user) {
@@ -238,6 +267,7 @@ export function StoreProvider({ children }: { children: ComponentChildren }) {
         setAuthChecked(true);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshBootstrap]);
 
   const setLang = useCallback(

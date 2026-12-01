@@ -9,6 +9,7 @@ interface Dash {
   queue: Record<string, number>;
   ai: { active: boolean; pausedUntil: number; pauseReason: string };
   pendingDeposits: number;
+  telegram: { configured: boolean; queued: number; failed24h: number; sent24h: number; blockedBot: number; telegramUsers: number; migratedUsers: number };
   alerts: { priceAlerts: number; failedTranslations: number; failedRuns24h: number; partialRuns24h: number };
   catalog: Record<string, number>;
 }
@@ -21,6 +22,8 @@ export function Dashboard() {
   const q = data?.queue || {};
   const alerts = data
     ? [
+        !data.telegram.configured && { tone: 'warn' as const, text: t('توکن ربات تلگرام تنظیم نشده؛ ورود مینی‌اپ و اعلان‌ها خاموش است', 'Telegram bot token not set — Mini App sign-in and push are off'), to: '/settings' },
+        data.telegram.failed24h > 0 && { tone: 'warn' as const, text: t(`${num(data.telegram.failed24h)} پیام تلگرام ارسال نشد (۲۴ ساعت)`, `${num(data.telegram.failed24h)} Telegram messages failed (24h)`), to: '/settings' },
         data.pendingDeposits > 0 && { tone: 'warn' as const, text: t(`${num(data.pendingDeposits)} واریز در انتظار بررسی`, `${num(data.pendingDeposits)} deposits awaiting review`), to: '/deposits' },
         data.alerts.priceAlerts > 0 && { tone: 'bad' as const, text: t(`${num(data.alerts.priceAlerts)} قیمت مشکوک متوقف شد`, `${num(data.alerts.priceAlerts)} suspicious prices held`), to: '/catalog?alert=1' },
         data.alerts.failedRuns24h > 0 && { tone: 'bad' as const, text: t(`${num(data.alerts.failedRuns24h)} همگام‌سازی ناموفق در ۲۴ ساعت`, `${num(data.alerts.failedRuns24h)} failed syncs in 24h`), to: '/vendors' },
@@ -66,6 +69,21 @@ export function Dashboard() {
           </ul>
         </Card>
       )}
+
+      <Card title={t('تلگرام', 'Telegram')}>
+        <dl class="a-dl">
+          <dt>{t('کاربران متصل به تلگرام', 'Users with Telegram')}</dt>
+          <dd class="a-num">{num(data?.telegram.telegramUsers || 0)}</dd>
+          <dt>{t('منتقل‌شده از ربات قدیم', 'Moved from the old bot')}</dt>
+          <dd class="a-num">{num(data?.telegram.migratedUsers || 0)}</dd>
+          <dt>{t('ارسال‌شده / در صف (۲۴ ساعت)', 'Sent / queued (24h)')}</dt>
+          <dd class="a-num">
+            {num(data?.telegram.sent24h || 0)} / {num(data?.telegram.queued || 0)}
+          </dd>
+          <dt>{t('ربات را بسته‌اند', 'Blocked the bot')}</dt>
+          <dd class="a-num">{num(data?.telegram.blockedBot || 0)}</dd>
+        </dl>
+      </Card>
 
       <Card title={t('سلامت همگام‌سازی', 'Sync health')} pad={false}>
         <div class="a-table-wrap">

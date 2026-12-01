@@ -1,5 +1,5 @@
 import { api } from 'sdk';
-import { getOwnerId } from './store.js';
+import { getOwnerId } from './store.js'; // legacy owner id, only to clear its old command scope
 
 const USER_COMMANDS_EN = [
   { command: 'start', description: 'Open Gelim menu & Mini App' },
@@ -81,26 +81,6 @@ const USER_COMMANDS_TR = [
   { command: 'help', description: 'Yardım ve komutlar' },
 ];
 
-const OWNER_EXTRA_COMMANDS = [
-  { command: 'stats', description: 'Owner: Revenue, points & profit stats' },
-  { command: 'users', description: 'Owner: List users & all wallet balances' },
-  { command: 'balance', description: 'Owner: Gateway balances (SMS & ProSMM)' },
-  { command: 'setsmmkey', description: 'Owner: Set ProSMM API key' },
-  { command: 'setcatalogsource', description: 'Owner: Connect the unified catalog (server URL + token)' },
-  { command: 'setdigitalkey', description: 'Owner: Set ProdSeller API key' },
-  { command: 'setdigitalmarkup', description: 'Owner: Set Digital Accounts markup %' },
-  { command: 'setsmmmarkup', description: 'Owner: Set SMM markup % (default 25%)' },
-  { command: 'syncsmm', description: 'Owner: Sync ProSMM EN/FA catalog' },
-  { command: 'setafgrate', description: 'Owner: Set AFG per $1 USD rate' },
-  { command: 'payconfig', description: 'Owner: Payment addresses' },
-  { command: 'addbalance', description: 'Owner: Credit user wallet' },
-  { command: 'setpay', description: 'Owner: Set payment addresses' },
-  { command: 'setmarkup', description: 'Owner: Set SMS markup percent' },
-  { command: 'setrefpoints', description: 'Owner: Set points per referral' },
-  { command: 'setservicepoints', description: 'Owner: Set service points price' },
-  { command: 'block', description: 'Owner: Restrict user' },
-];
-
 export async function syncBotCommands() {
   await api.setChatMenuButton({
     menu_button: { type: 'commands' },
@@ -112,17 +92,16 @@ export async function syncBotCommands() {
   await api.setMyCommands({ commands: USER_COMMANDS_RU, language_code: 'ru' });
   await api.setMyCommands({ commands: USER_COMMANDS_TR, language_code: 'tr' });
 
-  const ownerId = await getOwnerId();
-  let ownerSynced = false;
+  // The bot has no admin commands anymore (everything is managed in the main admin console).
+  // Remove the old owner-scoped command list so it doesn't linger in the owner's chat.
+  let ownerScopeCleared = false;
+  const ownerId = await getOwnerId().catch(() => null);
   if (ownerId) {
     try {
-      await api.setMyCommands({
-        commands: [...USER_COMMANDS_EN, ...OWNER_EXTRA_COMMANDS],
-        scope: { type: 'chat', chat_id: ownerId },
-      });
-      ownerSynced = true;
+      await api.deleteMyCommands({ scope: { type: 'chat', chat_id: ownerId } });
+      ownerScopeCleared = true;
     } catch (err) {
-      console.warn('Owner scoped commands skipped:', err.message);
+      console.warn('Owner scoped commands cleanup skipped:', err.message);
     }
   }
 
@@ -131,7 +110,7 @@ export async function syncBotCommands() {
     menuButton: 'commands',
     languages: ['default(en)', 'fa', 'ar', 'ru', 'tr'],
     userCommandCount: USER_COMMANDS_EN.length,
-    ownerSynced,
+    ownerScopeCleared,
   };
 }
 

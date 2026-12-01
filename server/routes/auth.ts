@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
 import {
+  type AuthChannel,
   type AuthUser,
   hashPassword,
   verifyPassword,
@@ -14,8 +15,11 @@ import {
   rateLimit,
 } from '../lib/auth.js';
 import { ensureWallet, processReferralOnRegister, addNotification } from '../lib/store.js';
+import { createTokenSession } from '../lib/auth.js';
+import { getBotToken, verifyInitData, verifyLoginWidget } from '../lib/telegram.js';
+import { linkTelegramToUser, unlinkTelegram, upsertTelegramUser } from '../lib/telegramUsers.js';
 
-type Env = { Variables: { user: AuthUser; sessionToken: string } };
+type Env = { Variables: { user: AuthUser; sessionToken: string; authChannel: AuthChannel } };
 export const authRoutes = new Hono<Env>();
 
 function normalizeEmail(v?: string) {
@@ -28,10 +32,57 @@ function normalizePhone(v?: string) {
   return /^\+?\d{7,16}$/.test(s) ? s : null;
 }
 
+/** Telegram-created accounts have a random password until the user sets one. */
+function needsFirstPassword(userId: number): boolean {
+  const u = db.prepare('SELECT auth_kind FROM users WHERE id = ?').get(userId) as { auth_kind: string } | undefined;
+  if (u?.auth_kind !== 'telegram') return false;
+  return !db.prepare("SELECT 1 FROM user_settings WHERE user_id = ? AND key = 'password_set'").get(userId);
+}
+
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 
 /** Public sign-in options for the auth page. */
-authRoutes.get('/config', (c) => c.json({ googleClientId: GOOGLE_CLIENT_ID || null }));
+authRoutes.get('/config', (c) =>
+  c.json({
+    googleClientId: GOOGLE_CLIENT_ID || null,
+    // Public bot username for the "Connect Telegram" login widget (never the token).
+    telegramBotUsername: (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, '') || null,
+  }),
+);
+
+/**
+ * Mini App sign-in. The client posts Telegram.WebApp.initData; we verify its HMAC with the bot
+ * token, find or create the account for that Telegram user, and return a bearer session token
+ * (cookies are unreliable inside Telegram Web's third-party iframe).
+ */
+authRoutes.post('/telegram', rateLimit('auth_telegram', 60, 10 * 60 * 1000), async (c) => {
+  if (!getBotToken()) return c.json({ error: 'Telegram sign-in is not configured.', code: 'TELEGRAM_NOT_CONFIGURED' }, 503);
+  const body = await c.req.json().catch(() => ({}));
+  const verified = verifyInitData(String(body.initData || ''));
+  if (!verified) return c.json({ error: 'Telegram sign-in could not be verified. Please reopen the app.', code: 'BAD_INIT_DATA' }, 401);
+  const { user, isNew } = upsertTelegramUser(verified.user, { startParam: verified.startParam });
+  if (user.status === 'blocked') return c.json({ error: 'Your account is restricted.', code: 'RESTRICTED' }, 403);
+  const session = createTokenSession(c, user.id);
+  return c.json({ ok: true, token: session.token, expiresAt: session.expiresAt, isNew, user, startParam: verified.startParam });
+});
+
+/** Website → "Connect Telegram" (Login Widget). Merges a Telegram-only account into this one. */
+authRoutes.post('/telegram/link', requireAuth, rateLimit('auth_tg_link', 10, 10 * 60 * 1000), async (c) => {
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => ({}));
+  const tg = verifyLoginWidget(body && typeof body === 'object' ? body : {});
+  if (!tg) return c.json({ error: 'Telegram confirmation could not be verified. Please try again.', code: 'BAD_TELEGRAM_AUTH' }, 401);
+  const ip = (c.req.header('x-forwarded-for') || '').split(',')[0].trim() || null;
+  const res = linkTelegramToUser(user.id, tg, ip);
+  if (!res.ok) return c.json({ error: res.error, code: res.code }, 409);
+  return c.json({ ...res, user: getUserById(user.id) });
+});
+
+authRoutes.post('/telegram/unlink', requireAuth, (c) => {
+  const res = unlinkTelegram(c.get('user').id);
+  if (!res.ok) return c.json({ error: res.error, code: 'CANNOT_UNLINK' }, 400);
+  return c.json({ ok: true, user: getUserById(c.get('user').id) });
+});
 
 /**
  * Continue with Google. The browser gets an OAuth access token from Google's popup; we only trust it
@@ -241,7 +292,19 @@ authRoutes.post('/password', requireAuth, async (c) => {
   if (newPassword.length < 6 || newPassword.length > 128) {
     return c.json({ error: 'New password must be at least 6 characters.' }, 400);
   }
+  if (c.get('authChannel') === 'bot') return c.json({ error: 'Not available here.', code: 'NOT_AVAILABLE' }, 403);
   const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(user.id) as { password_hash: string };
+  if (needsFirstPassword(user.id)) {
+    // Telegram-created account: add an email/phone + first password so it can also sign in on the web.
+    const email = normalizeEmail(body.email);
+    const phone = normalizePhone(body.phone);
+    if (!email && !phone) return c.json({ error: 'Enter an email or phone number to sign in with on the website.' }, 400);
+    const taken = db.prepare('SELECT id FROM users WHERE (email = ? OR phone = ?) AND id <> ?').get(email, phone, user.id);
+    if (taken) return c.json({ error: 'That email or phone is already used by another account.' }, 409);
+    db.prepare('UPDATE users SET password_hash = ?, email = COALESCE(?, email), phone = COALESCE(?, phone) WHERE id = ?').run(hashPassword(newPassword), email, phone, user.id);
+    db.prepare("INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, 'password_set', '1')").run(user.id);
+    return c.json({ ok: true, user: getUserById(user.id) });
+  }
   if (!verifyPassword(currentPassword, row.password_hash)) {
     return c.json({ error: 'Current password is incorrect.' }, 400);
   }
@@ -285,9 +348,11 @@ authRoutes.delete('/account', requireAuth, async (c) => {
   if (user.role === 'owner') {
     return c.json({ error: 'Owner account cannot be self-deleted.' }, 400);
   }
+  if (c.get('authChannel') === 'bot') return c.json({ error: 'Not available here.', code: 'NOT_AVAILABLE' }, 403);
   const body = await c.req.json().catch(() => ({}));
   const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(user.id) as { password_hash: string };
-  if (!verifyPassword(String(body.password || ''), row.password_hash)) {
+  const confirmed = needsFirstPassword(user.id) ? String(body.confirm || '') === 'DELETE' : verifyPassword(String(body.password || ''), row.password_hash);
+  if (!confirmed) {
     return c.json({ error: 'Password confirmation failed.' }, 400);
   }
   clearSession(c);

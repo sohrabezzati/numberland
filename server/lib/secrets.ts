@@ -21,6 +21,8 @@ export const SECRET_SETTING_KEYS = new Set([
   'binance_api_secret',
   'gemini_api_key',
   'catalog_export_token',
+  'telegram_bot_token',
+  'bot_api_token',
 ]);
 
 let cachedKey: Buffer | null = null;

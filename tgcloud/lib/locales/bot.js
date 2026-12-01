@@ -51,7 +51,6 @@ export default {
     // Support & terms
     bot_paysupport:
       '🛟 <b>Gelim payment support</b>\n\n• <b>Telegram Stars (XTR)</b> payments are added to your wallet instantly.\n• If a virtual number doesn’t receive an SMS, cancel the order — the amount is refunded to your wallet automatically.\n• For a payment issue or a Stars refund, send the admin your user ID (<code>/id</code>) and the payment charge ID.',
-    bot_paysupport_admin: '👤 <b>Support ID:</b> <code>{id}</code>',
     bot_terms:
       '📜 <b>Gelim terms of service</b>\n\n1. Virtual numbers are provided only for lawful, one-time SMS/OTP verification.\n2. In-app payments are processed with <b>Telegram Stars (XTR)</b> under Telegram’s Bot Payment Terms.\n3. If an activated number receives no SMS, cancelling it refunds the amount to your Gelim wallet.\n4. For payment help or refund requests, use /paysupport.',
 
@@ -99,7 +98,6 @@ export default {
     bot_btn_digital_orders: '💻 My Digital Accounts',
 
     // Toasts (answerCallbackQuery, max 200 chars)
-    bot_toast_restricted: '⛔ Access restricted',
     bot_toast_session_expired_svc: 'Session expired. Please choose the service again.',
     bot_toast_session_expired: 'Session expired. Please start again.',
     bot_toast_placing_order: 'Placing your order…',
@@ -160,7 +158,6 @@ export default {
 
     bot_paysupport:
       '🛟 <b>پشتیبانی پرداخت گلیم</b>\n\n• پرداخت با <b>استارز تلگرام</b> بلافاصله به کیف پول شما اضافه می‌شود.\n• اگر شماره مجازی پیامکی دریافت نکرد، سفارش را لغو کنید؛ مبلغ به‌طور خودکار به کیف پول شما برمی‌گردد.\n• برای پیگیری مشکل پرداخت یا بازگشت استارز، شناسه کاربری خود (<code>/id</code>) و شناسه تراکنش را برای مدیر بفرستید.',
-    bot_paysupport_admin: '👤 <b>شناسه پشتیبانی:</b> <code>{id}</code>',
     bot_terms:
       '📜 <b>قوانین و شرایط استفاده از گلیم</b>\n\n۱. شماره‌های مجازی فقط برای دریافت کد تأیید یک‌بارمصرف پیامکی و استفادهٔ قانونی ارائه می‌شوند.\n۲. پرداخت‌های درون‌برنامه‌ای با <b>استارز تلگرام</b> و مطابق قوانین پرداخت ربات‌های تلگرام انجام می‌شود.\n۳. اگر شمارهٔ فعال‌شده پیامکی دریافت نکند، با لغو سفارش مبلغ به کیف پول گلیم شما برمی‌گردد.\n۴. برای راهنمایی دربارهٔ پرداخت یا درخواست بازگشت وجه از /paysupport استفاده کنید.',
 
@@ -204,7 +201,6 @@ export default {
     bot_btn_buy_by_service: '⚡ انتخاب بر اساس سرویس',
     bot_btn_digital_orders: '💻 حساب‌های دیجیتال من',
 
-    bot_toast_restricted: '⛔ دسترسی شما محدود است',
     bot_toast_session_expired_svc: 'زمان جلسه تمام شد. لطفاً دوباره سرویس را انتخاب کنید.',
     bot_toast_session_expired: 'زمان جلسه تمام شد. لطفاً از اول شروع کنید.',
     bot_toast_placing_order: 'در حال ثبت سفارش…',
@@ -264,7 +260,6 @@ export default {
 
     bot_paysupport:
       '🛟 <b>دعم المدفوعات في گلیم</b>\n\n• تُضاف مدفوعات <b>نجوم تيليجرام</b> إلى محفظتك فورًا.\n• إذا لم يستقبل الرقم الافتراضي رسالة نصية، ألغِ الطلب وسيُعاد المبلغ إلى محفظتك تلقائيًا.\n• لأي مشكلة في الدفع أو لاسترداد النجوم، أرسل إلى المسؤول معرّفك (<code>/id</code>) ومعرّف عملية الدفع.',
-    bot_paysupport_admin: '👤 <b>معرّف الدعم:</b> <code>{id}</code>',
     bot_terms:
       '📜 <b>شروط استخدام گلیم</b>\n\n١. تُقدَّم الأرقام الافتراضية فقط للتحقق القانوني لمرة واحدة برمز يصل في رسالة نصية.\n٢. تتم المدفوعات داخل التطبيق عبر <b>نجوم تيليجرام</b> وفق شروط مدفوعات بوتات تيليجرام.\n٣. إذا لم يستقبل الرقم المفعَّل أي رسالة، فإن إلغاءه يعيد المبلغ إلى محفظتك في گلیم.\n٤. للمساعدة في الدفع أو طلبات الاسترداد استخدم /paysupport.',
 
@@ -308,7 +303,6 @@ export default {
     bot_btn_buy_by_service: '⚡ التصفح حسب الخدمة',
     bot_btn_digital_orders: '💻 حساباتي الرقمية',
 
-    bot_toast_restricted: '⛔ الوصول مقيّد',
     bot_toast_session_expired_svc: 'انتهت الجلسة. يُرجى اختيار الخدمة من جديد.',
     bot_toast_session_expired: 'انتهت الجلسة. يُرجى البدء من جديد.',
     bot_toast_placing_order: 'جارٍ تسجيل طلبك…',
@@ -368,7 +362,6 @@ export default {
 
     bot_paysupport:
       '🛟 <b>Поддержка по оплате Gelim</b>\n\n• Платежи в <b>Telegram Stars (XTR)</b> зачисляются на кошелёк мгновенно.\n• Если на виртуальный номер не пришло СМС, отмените заказ — сумма автоматически вернётся на кошелёк.\n• По вопросам оплаты или возврата Stars отправьте администратору свой идентификатор (<code>/id</code>) и номер платежа.',
-    bot_paysupport_admin: '👤 <b>Контакт поддержки:</b> <code>{id}</code>',
     bot_terms:
       '📜 <b>Условия использования Gelim</b>\n\n1. Виртуальные номера предоставляются только для законной одноразовой верификации по СМС.\n2. Платежи внутри бота проводятся в <b>Telegram Stars (XTR)</b> в соответствии с условиями платежей ботов Telegram.\n3. Если на активированный номер не пришло СМС, при отмене сумма возвращается на ваш кошелёк Gelim.\n4. По вопросам оплаты и возвратов используйте /paysupport.',
 
@@ -412,7 +405,6 @@ export default {
     bot_btn_buy_by_service: '⚡ По сервису',
     bot_btn_digital_orders: '💻 Мои цифровые аккаунты',
 
-    bot_toast_restricted: '⛔ Доступ ограничен',
     bot_toast_session_expired_svc: 'Сессия истекла. Выберите сервис заново.',
     bot_toast_session_expired: 'Сессия истекла. Начните заново.',
     bot_toast_placing_order: 'Оформляем заказ…',
@@ -472,7 +464,6 @@ export default {
 
     bot_paysupport:
       '🛟 <b>Gelim ödeme desteği</b>\n\n• <b>Telegram Stars (XTR)</b> ödemeleri cüzdanınıza anında yüklenir.\n• Sanal numaraya SMS gelmezse siparişi iptal edin — tutar otomatik olarak cüzdanınıza iade edilir.\n• Ödeme sorunu veya Stars iadesi için yöneticiye kullanıcı kimliğinizi (<code>/id</code>) ve ödeme işlem numarasını gönderin.',
-    bot_paysupport_admin: '👤 <b>Destek kimliği:</b> <code>{id}</code>',
     bot_terms:
       '📜 <b>Gelim kullanım koşulları</b>\n\n1. Sanal numaralar yalnızca yasal, tek seferlik SMS/OTP doğrulaması için sağlanır.\n2. Uygulama içi ödemeler, Telegram Bot Ödeme Koşulları uyarınca <b>Telegram Stars (XTR)</b> ile işlenir.\n3. Etkinleştirilen numaraya SMS gelmezse, iptal ettiğinizde tutar Gelim cüzdanınıza iade edilir.\n4. Ödeme yardımı veya iade talepleri için /paysupport komutunu kullanın.',
 
@@ -516,7 +507,6 @@ export default {
     bot_btn_buy_by_service: '⚡ Hizmete göre',
     bot_btn_digital_orders: '💻 Dijital Hesaplarım',
 
-    bot_toast_restricted: '⛔ Erişim kısıtlandı',
     bot_toast_session_expired_svc: 'Oturum sona erdi. Lütfen hizmeti yeniden seçin.',
     bot_toast_session_expired: 'Oturum sona erdi. Lütfen yeniden başlayın.',
     bot_toast_placing_order: 'Siparişiniz oluşturuluyor…',

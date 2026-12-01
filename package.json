@@ -25,7 +25,9 @@
     "check": "npm run typecheck && npm run check:tgcloud && npm run check:i18n",
     "dev:admin": "vite --config vite.admin.config.ts",
     "build:admin": "vite build --config vite.admin.config.ts",
-    "build:all": "npm run build && npm run build:admin"
+    "build:all": "npm run build && npm run build:admin",
+    "smoke:telegram": "tsx scripts/telegram-smoke.mts",
+    "smoke": "npm run smoke:catalog && npm run smoke:admin && npm run smoke:telegram"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

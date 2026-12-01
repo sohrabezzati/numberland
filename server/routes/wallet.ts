@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
-import { type AuthUser, requireAuth } from '../lib/auth.js';
+import { type AuthChannel, type AuthUser, requireAuth } from '../lib/auth.js';
 import { getAllConfig, creditWallet, addNotification } from '../lib/store.js';
 import {
   PAYMENT_METHODS,
@@ -11,9 +11,44 @@ import {
   verifyBinancePayOrder,
 } from '../lib/verifier.js';
 import { createHesabPayClient } from '../lib/hesabpay.js';
+import { botApi } from '../lib/telegram.js';
+import { alertAdmins } from '../notify/outbox.js';
+import { encodeStarsPayload, starsForCents } from './bot.js';
 
-type Env = { Variables: { user: AuthUser } };
+type Env = { Variables: { user: AuthUser; authChannel: AuthChannel } };
 export const walletRoutes = new Hono<Env>();
+
+/**
+ * Telegram Stars invoice link (Mini App: Telegram.WebApp.openInvoice; bot: sent as a pay button).
+ * Crediting happens when the bot receives successful_payment → /api/bot/stars/paid.
+ */
+walletRoutes.post('/stars-invoice', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (c.get('authChannel') === 'web') return c.json({ error: 'Telegram Stars are available inside Telegram.', code: 'NOT_AVAILABLE' }, 400);
+  if (!user.telegramId) return c.json({ error: 'Connect your Telegram account first.', code: 'NO_TELEGRAM' }, 400);
+  const body = await c.req.json().catch(() => ({}));
+  const cents = Math.round(Number(body.amountCents ?? Number(body.amountUsd) * 100));
+  if (!Number.isFinite(cents) || cents < 100 || cents > 50000) return c.json({ error: 'Stars top-ups must be between $1 and $500.', code: 'BAD_INPUT' }, 400);
+  const service = body.serviceCode ? String(body.serviceCode).trim().slice(0, 16) : undefined;
+  const country = body.countryId ? String(body.countryId).trim().slice(0, 8) : undefined;
+  if ((service && !/^[a-z0-9_]+$/i.test(service)) || (country && !/^\d+$/.test(country))) return c.json({ error: 'Invalid service.', code: 'BAD_INPUT' }, 400);
+  const stars = starsForCents(cents);
+  const usd = (cents / 100).toFixed(2);
+  try {
+    const invoiceUrl = await botApi<string>('createInvoiceLink', {
+      title: service && country ? `Gelim number · $${usd}` : `Gelim wallet top-up · $${usd}`,
+      description: service && country ? `Payment of $${usd} for your virtual number.` : `Adds $${usd} to your Gelim wallet.`,
+      payload: encodeStarsPayload({ userId: user.id, cents, stars, service, country }),
+      provider_token: '',
+      currency: 'XTR',
+      prices: [{ label: `$${usd}`, amount: stars }],
+    });
+    return c.json({ invoiceUrl, starAmount: stars, amountCents: cents });
+  } catch (err) {
+    console.error('[stars] createInvoiceLink failed', err);
+    return c.json({ error: 'Could not create the Stars invoice. Please try again.', code: 'STARS_UNAVAILABLE' }, 502);
+  }
+});
 
 walletRoutes.post('/deposit-order', requireAuth, async (c) => {
   const user = c.get('user');
@@ -134,6 +169,7 @@ walletRoutes.post('/verify-order', requireAuth, async (c) => {
     result.verified ? 1 : 0,
     orderId
   );
+  alertAdmins(`Deposit #${orderId} needs review (${(Number(dep.amount_cents) / 100).toFixed(2)} USD, ${dep.method}).`);
   return c.json({ status: 'review', reason: isExpired ? `Late transfer submitted for review. ${result.reason}` : result.reason });
 });
 
@@ -225,14 +261,16 @@ walletRoutes.post('/hesab-session', requireAuth, async (c) => {
   const proto = c.req.header('x-forwarded-proto') || reqUrl.protocol.replace(':', '');
   const host = c.req.header('x-forwarded-host') || c.req.header('host') || reqUrl.host;
   const origin = String(body.origin || `${proto}://${host}`).replace(/\/+$/, '');
+  const returnPath = c.get('authChannel') === 'web' ? '/panel/wallet' : '/tg-return';
 
   const res = await createHesabPayClient(cfg.hesabpayApiKey, cfg.hesabpayBaseUrl).createSession({
     orderId,
     amountAfn,
     title: `Gelim Wallet Top-Up #${orderId} ($${(amountCents / 100).toFixed(2)})`,
     email: user.email,
-    successUrl: `${origin}/panel/wallet?hesab=success&orderId=${orderId}`,
-    failureUrl: `${origin}/panel/wallet?hesab=failure&orderId=${orderId}`,
+    // Inside Telegram the checkout opens in the phone's browser, which has no session: return via /tg-return.
+    successUrl: `${origin}${returnPath}?hesab=success&orderId=${orderId}`,
+    failureUrl: `${origin}${returnPath}?hesab=failure&orderId=${orderId}`,
   });
 
   if (!res.ok) {

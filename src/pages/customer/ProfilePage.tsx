@@ -7,6 +7,7 @@ import { haptic, tgApp } from '../../telegram';
 import type { LangCode, User } from '../../types';
 import { CheckIcon, GiftIcon, GlobeIcon, LockIcon, LogOutIcon, MoonIcon, ShieldIcon, SunIcon, UserIcon } from '../../components/Icons';
 import { CopyButton, SkeletonRows } from './customerUi';
+import { TelegramAccountCard } from './TelegramAccountCard';
 
 interface SessionRow {
   id: string;
@@ -194,6 +195,8 @@ export function ProfilePage() {
         </div>
         {user?.id ? <CopyButton text={String(user.id)} label={L(lang, { fa: 'کپی شناسه', en: 'Copy ID', ar: 'نسخ المعرّف', ru: 'Копировать ID', tr: 'ID’yi kopyala' })} /> : null}
       </section>
+
+      <TelegramAccountCard />
 
       {/* Referral widget */}
       <section class="card cx-invite">

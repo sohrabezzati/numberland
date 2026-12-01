@@ -1,6 +1,7 @@
 /**
- * Data-access facade. The implementation lives in lib/store/*.js, split by domain;
- * this module re-exports everything so callers keep importing from './store.js'.
+ * What remains of the bot's local store after the move to the main Gelim API: money formatting
+ * helpers, bot-local settings (ui_state, locks, server connection) and per-user prefs (proxied to
+ * the main server). Balances, orders, deposits and referrals live only on the main server.
  */
 export {
   DEFAULT_STARS_PER_USD,
@@ -19,114 +20,14 @@ export {
   getSetting,
   setSetting,
   deleteSetting,
-  getApiConfig,
-  getMarkupPercent,
-  setMarkupPercent,
-  getStarsPerUsd,
-  setStarsPerUsd,
-  getPayInfo,
-  setPayInfo,
-  getPaymentAddresses,
-  setPaymentAddress,
-  setBinanceApiCredentials,
   hasUserSelectedLang,
   getUserLang,
   setUserLang,
+  forgetUserPrefs,
   setUserState,
   getUserState,
   clearUserState,
   getUserCurrency,
   setUserCurrency,
-  getAfnPerUsd,
-  setAfnPerUsd,
-  getProSmmApiKey,
-  setProSmmApiKey,
-  getSmmMarkupPercent,
-  setSmmMarkupPercent,
-  getProdSellerApiKey,
-  setProdSellerApiKey,
-  getHesabPayApiKey,
-  setHesabPayApiKey,
-  getDigitalMarkupPercent,
-  setDigitalMarkupPercent,
 } from './store/settings.js';
-export {
-  acquireUserLock,
-  releaseUserLock,
-  withUserLock,
-  getOwnerId,
-  setOwner,
-  blockUser,
-  unblockUser,
-  listBlockedUsers,
-  checkAccess,
-} from './store/access.js';
-export {
-  ensureWallet,
-  getWallet,
-  creditWallet,
-  debitWalletAtomic,
-  getRecentTransactions,
-} from './store/wallet.js';
-export {
-  UNIQUE_AMOUNT_METHODS,
-  createDepositRequest,
-  MAX_OPEN_DEPOSITS_PER_USER,
-  countOpenDeposits,
-  getDepositRequest,
-  findDepositByTxId,
-  attachDepositTxId,
-  resolveDepositRequest,
-  paymentReceiptKey,
-  claimPaymentReceipt,
-  markPaymentReceiptCredited,
-  approveDepositAndCredit,
-  releasePaymentReceipt,
-  findStarsCredit,
-  getPaymentReceipt,
-} from './store/deposits.js';
-export {
-  saveOrder,
-  updateOrderStatus,
-  markOrderRefunded,
-  getOrderByActivationId,
-  getRecentOrders,
-  getPlatformStats,
-  getAdminUsersPage,
-} from './store/orders.js';
-export {
-  getBotUsername,
-  buildReferralLink,
-  getReferralRewardPoints,
-  setReferralRewardPoints,
-  getReferralWelcomePoints,
-  setReferralWelcomePoints,
-  getPointsPerUsd,
-  setPointsPerUsd,
-  getServicePointsOverride,
-  setServicePointsOverride,
-  clearServicePointsOverride,
-  listServicePointsOverrides,
-  calculateRequiredPoints,
-  computeRequiredPointsSync,
-  creditPoints,
-  debitPointsAtomic,
-  getRecentPointTransactions,
-  processReferralJoin,
-  getReferralSummary,
-} from './store/points.js';
-export {
-  calculateSmmRequiredPoints,
-  saveSmmOrder,
-  updateSmmOrderStatus,
-  markSmmOrderRefunded,
-  getSmmOrderByProviderId,
-  getRecentSmmOrders,
-} from './store/smm.js';
-export {
-  recordDigitalOrder,
-  markDigitalOrderRefunded,
-  getDigitalOrderByProviderId,
-  updateDigitalOrder,
-  getRecentDigitalOrders,
-} from './store/digital.js';
+export { acquireUserLock, releaseUserLock, withUserLock, getOwnerId } from './store/access.js';

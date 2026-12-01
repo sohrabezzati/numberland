@@ -15,9 +15,12 @@ import { walletRoutes } from './routes/wallet.js';
 import { createAdminApp } from './admin/app.js';
 import { getAllConfig } from './lib/store.js';
 import { catalogRoutes } from './routes/catalog.js';
+import { botRoutes } from './routes/bot.js';
 import { startScheduler } from './catalog/scheduler.js';
 import { backfillLegacySmm } from './catalog/backfill.js';
 import { startTranslationWorker } from './catalog/translationWorker.js';
+import { startOutboxWorker } from './notify/outbox.js';
+import { startSmsPoller } from './notify/poller.js';
 
 const app = new Hono();
 
@@ -29,6 +32,7 @@ app.get('/api/health', (c) => {
 app.route('/api/auth', authRoutes);
 app.route('/api', customerRoutes);
 app.route('/api/catalog', catalogRoutes);
+app.route('/api/bot', botRoutes);
 app.route('/api/numbers', numbersRoutes);
 app.route('/api/smm', smmRoutes);
 app.route('/api/digital', digitalRoutes);
@@ -37,6 +41,33 @@ app.route('/api/wallet', walletRoutes);
 app.onError((err, c) => {
   console.error('[server error]', err);
   return c.json({ error: 'Internal server error' }, 500);
+});
+
+// The storefront doubles as the Telegram Mini App: only Telegram Web may frame it (no X-Frame-Options).
+app.use('*', async (c, next) => {
+  await next();
+  if (!c.req.path.startsWith('/api/')) {
+    c.header('Content-Security-Policy', "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org");
+  }
+});
+
+/**
+ * Payment return page for Telegram users: HesabPay opens in the phone's browser (no session
+ * there), so it returns here and we hand the transaction back to the Mini App via startapp.
+ */
+app.get('/tg-return', (c) => {
+  const bot = (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '');
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Gelim</title>
+<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f7fb;color:#13203a}
+main{max-width:360px;padding:28px;text-align:center}a{display:inline-block;margin-top:18px;padding:12px 22px;border-radius:12px;background:#2aabee;color:#fff;text-decoration:none;font-weight:600}</style></head>
+<body><main><h1 id="t">Payment received</h1><p id="p">Return to Telegram to finish. Your wallet updates automatically.</p><a id="go" href="#">Open Gelim in Telegram</a></main>
+<script>(function(){var q=new URLSearchParams(location.search),bot=${JSON.stringify(bot)},ok=q.get('hesab')==='success',id=(q.get('orderId')||'').replace(/\D/g,''),tx='';
+try{tx=String(JSON.parse(q.get('data')||'{}').transaction_id||'')}catch(e){}tx=tx.replace(/[^A-Za-z0-9_-]/g,'').slice(0,120);
+if(!ok){document.getElementById('t').textContent='Payment not completed';document.getElementById('p').textContent='You can try again from your wallet in Telegram.';}
+var sp=ok&&id?('hesab_'+id+(tx?'_'+tx:'')):'wallet',url=bot?'https://t.me/'+bot+'?startapp='+sp:'/panel/wallet';
+var a=document.getElementById('go');a.href=url;if(bot)setTimeout(function(){location.href=url},600);})();</script></body></html>`;
+  return c.html(html);
 });
 
 // Serve built Vite static files from dist/ with SPA fallback
@@ -63,6 +94,11 @@ try {
 if (process.env.CATALOG_SCHEDULER !== '0') {
   startScheduler();
   startTranslationWorker();
+}
+// Telegram push + SMS-code poller (no-ops until TELEGRAM_BOT_TOKEN / provider key are set).
+if (process.env.NOTIFY_WORKERS !== '0') {
+  startOutboxWorker();
+  startSmsPoller();
 }
 
 const servers: Array<{ close: (cb?: (err?: Error) => void) => void }> = [];

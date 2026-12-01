@@ -59,6 +59,8 @@ const ENV_KEY_SEEDS: Array<[string, string | undefined]> = [
   ['hesabpay_api_key', process.env.HESABPAY_API_KEY],
   ['gemini_api_key', process.env.GEMINI_API_KEY],
   ['catalog_export_token', process.env.CATALOG_EXPORT_TOKEN],
+  ['telegram_bot_token', process.env.TELEGRAM_BOT_TOKEN],
+  ['bot_api_token', process.env.BOT_API_TOKEN],
 ];
 for (const [key, raw] of ENV_KEY_SEEDS) {
   const value = raw?.trim();

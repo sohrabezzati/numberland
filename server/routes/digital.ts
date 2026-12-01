@@ -1,16 +1,8 @@
 import crypto from 'node:crypto';
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
-import { type AuthUser, requireAuth } from '../lib/auth.js';
-import {
-  getAllConfig,
-  calculateRequiredPoints,
-  debitWalletAtomic,
-  creditWallet,
-  debitPointsAtomic,
-  creditPoints,
-  addNotification,
-} from '../lib/store.js';
+import { type AuthChannel, type AuthUser, channelSource, requireAuth } from '../lib/auth.js';
+import { getAllConfig, calculateRequiredPoints, debitWalletAtomic, creditWallet, debitPointsAtomic, creditPoints, addNotification } from '../lib/store.js';
 import { createProdSellerClient } from '../lib/prodseller.js';
 import { getNumSetting } from '../lib/store.js';
 import { withUserLock } from '../lib/userLock.js';
@@ -29,7 +21,7 @@ import {
   titleSnapshot,
 } from '../catalog/read.js';
 
-type Env = { Variables: { user: AuthUser } };
+type Env = { Variables: { user: AuthUser; authChannel: AuthChannel } };
 export const digitalRoutes = new Hono<Env>();
 
 function parseJsonArr(val: unknown): string[] {
@@ -219,8 +211,8 @@ digitalRoutes.post('/buy', requireAuth, async (c) => {
         `INSERT OR IGNORE INTO digital_orders
          (provider_order_id, product_id, product_name, product_image, quantity, user_id, status, delivery_type, requires_email_activation,
           activation_emails, delivered_keys, activation_instructions, wholesale_cents, retail_cents, commission_cents, payment_method, points_spent,
-          catalog_item_id, title_i18n_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          catalog_item_id, title_i18n_json, source)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         orderRes.orderId, vendorProductId, productName, productImage, quantity, user.id, orderRes.status, deliveryType,
         requiresEmail ? 1 : 0,
@@ -232,7 +224,7 @@ digitalRoutes.post('/buy', requireAuth, async (c) => {
         paymentMethod === 'points' ? 0 : commissionCents,
         paymentMethod,
         paymentMethod === 'points' ? requiredPoints : 0,
-        Number(item.id), titleI18n,
+        Number(item.id), titleI18n, channelSource(c.get('authChannel')),
       );
       const nameFa = snap.fa || productName;
       addNotification({
@@ -274,7 +266,7 @@ digitalRoutes.post('/status', requireAuth, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const providerOrderId = String(body.providerOrderId || '').trim();
   const order = db.prepare('SELECT * FROM digital_orders WHERE provider_order_id = ?').get(providerOrderId) as Record<string, unknown> | undefined;
-  if (!order || (Number(order.user_id) !== user.id && user.role === 'user')) {
+  if (!order || Number(order.user_id) !== user.id) {
     return c.json({ error: 'Order not found.' }, 404);
   }
 
@@ -298,6 +290,33 @@ digitalRoutes.post('/status', requireAuth, async (c) => {
     providerOrderId
   );
 
+  // Failed/cancelled before anything was delivered → refund once (the refunded flag is the guard).
+  let refundedCents = 0;
+  let refundedPoints = 0;
+  if (/^(fail|cancel|refund|reject|expire|declin)/i.test(String(res.status)) && !parseJsonArr(keysJson).length) {
+    const won = db.prepare('UPDATE digital_orders SET refunded = 1 WHERE provider_order_id = ? AND refunded = 0').run(providerOrderId);
+    if (won.changes) {
+      const uid = Number(order.user_id);
+      const note = `Failed digital order #${providerOrderId}`;
+      if (order.payment_method === 'points' && Number(order.points_spent) > 0) {
+        refundedPoints = Number(order.points_spent);
+        creditPoints({ userId: uid, amountPoints: refundedPoints, type: 'refund', referenceId: `dig:${providerOrderId}`, note });
+      } else if (Number(order.retail_cents) > 0) {
+        refundedCents = Number(order.retail_cents);
+        creditWallet({ userId: uid, amountCents: refundedCents, type: 'refund', referenceId: `dig:${providerOrderId}`, note });
+      }
+      addNotification({
+        userId: uid,
+        titleEn: `Refunded: ${String(order.product_name)}`,
+        titleFa: `بازپرداخت شد: ${String(order.product_name)}`,
+        bodyEn: 'The provider could not deliver this order, so we refunded you in full.',
+        bodyFa: 'تأمین‌کننده نتوانست این سفارش را تحویل دهد؛ مبلغ آن به‌طور کامل بازگردانده شد.',
+        kind: 'warning',
+        link: '/panel/orders',
+      });
+    }
+  }
+
   if (res.status === 'delivered' && order.status !== 'delivered') {
     addNotification({
       userId: Number(order.user_id),
@@ -314,6 +333,8 @@ digitalRoutes.post('/status', requireAuth, async (c) => {
     status: res.status,
     deliveredKeys: parseJsonArr(keysJson),
     activationInstructions: parseJsonArr(instrJson),
+    refundedCents,
+    refundedPoints,
   });
 });
 

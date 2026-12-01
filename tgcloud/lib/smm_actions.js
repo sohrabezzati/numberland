@@ -1,38 +1,15 @@
-import {
-  SMM_PLATFORMS,
-  applySmmMarkup,
-  calculateSmmOrderPricing,
-  localizeSmmService,
-  createProSmmClient,
-  syncSmmCatalog,
-  getSmmServiceById,
-  querySmmServices,
-} from './prosmm.js';
-import {
-  getProSmmApiKey,
-  getSmmMarkupPercent,
-  getUserCurrency,
-  getAfnPerUsd,
-  formatMoneyCents,
-  formatMoneyUsd,
-  getWallet,
-  debitWalletAtomic,
-  creditWallet,
-  debitPointsAtomic,
-  creditPoints,
-  calculateSmmRequiredPoints,
-  saveSmmOrder,
-  updateSmmOrderStatus,
-  getSmmOrderByProviderId,
-  getRecentSmmOrders,
-  setUserState,
-  clearUserState,
-  withUserLock,
-} from './store.js';
+import { setUserState, clearUserState } from './store/settings.js';
+import { formatMoneyCents, formatMoneyUsd, normalizeCurrency } from './store/money.js';
+import { withUserLock } from './store/access.js';
+import { apiGet, apiPost, qs, getMe, apiErrorText } from './server_api.js';
 import { escapeHtml, sendHtml, editHtml } from './ui.js';
-import { refundSmmIfEligible } from './order_refunds.js';
 import { t } from './i18n.js';
 
+/**
+ * Social-media services in chat. Catalog, prices, purchases, status, refills/cancels and refunds
+ * all live on the main Gelim server; this module renders screens and forwards choices.
+ * `serviceId` in callbacks and UI state is the server's catalog item id (`itemId`).
+ */
 const SMM_PAGE_SIZE = 8;
 
 function truncate(str, maxLen = 46) {
@@ -40,11 +17,16 @@ function truncate(str, maxLen = 46) {
   return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
 }
 
-/** Platform label in the user's language (falls back to the English label). */
+/** Platform label in the user's language (static label → server label → id). */
 function platformLabel(p, lang) {
   const key = `smm_plat_${p.id}`;
   const s = t(lang, key);
-  return s === key ? p.labelEn : s;
+  return s === key ? p.label || p.labelEn || p.id : s;
+}
+
+const PLATFORM_EMOJI = { telegram: '✈️', instagram: '📸', tiktok: '🎵', youtube: '▶️', twitter: '𝕏', facebook: '📘', other: '🌐' };
+function platformEmoji(id) {
+  return PLATFORM_EMOJI[id] || '🌐';
 }
 
 /** Provider status ("Pending", "In progress", …) localized for display; unknown values pass through. */
@@ -54,26 +36,83 @@ function statusLabel(status, lang) {
   return s === key ? String(status ?? '') : s;
 }
 
-/** Catalog/order data only has Fa + En fields: Persian for fa, English for everyone else. */
-function pickFaEn(lang, fa, en) {
-  return lang === 'fa' && fa ? fa : en;
-}
-
 /** "{n} pts" in the user's language. */
 function ptsText(lang, n) {
   return t(lang, 'smm_pts', { n: Number(n || 0).toLocaleString() });
 }
 
+async function reply(chatId, editMessageId, text, kb) {
+  if (editMessageId) {
+    const edited = await editHtml(chatId, editMessageId, text, kb);
+    if (edited !== null) return;
+  }
+  await sendHtml(chatId, text, kb);
+}
+
+async function replyError(chatId, editMessageId, err, lang) {
+  await reply(chatId, editMessageId, `❌ ${escapeHtml(apiErrorText(err, lang, t))}`, {
+    inline_keyboard: [[{ text: t(lang, 'smm_btn_smm_menu'), callback_data: 'menu:smm' }]],
+  });
+}
+
+async function moneyCtx(userId) {
+  const me = await getMe(userId);
+  return {
+    me,
+    currency: normalizeCurrency(me?.user?.currency || 'USD'),
+    afnRate: Number(me?.config?.afnPerUsd) || undefined,
+    pointsPerUsd: Number(me?.config?.pointsPerUsd) || 100,
+    wallet: me?.wallet || { balanceCents: 0, pointsBalance: 0 },
+  };
+}
+
+// Same formulas as the server (server/routes/smm.ts) — display only; the server charges.
+const orderCents = (ratePer1k, qty) => Math.max(1, Math.ceil((Number(ratePer1k) * qty) / 10));
+const requiredPointsFor = (cents, pointsPerUsd) => Math.max(1, Math.ceil((Math.max(0, cents) / 100) * pointsPerUsd));
+
+/** A service (catalog item) by id, normalized to the fields the chat screens use. */
+async function getService(userId, itemId, lang) {
+  const id = Number(itemId);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  try {
+    const { item } = await apiGet(userId, `/api/catalog/items/${id}${qs({ lang })}`);
+    if (!item || item.type !== 'smm' || !item.inStock) return null;
+    return {
+      itemId: Number(item.id),
+      name: item.title,
+      category: item.group || '',
+      platform: String(item.category || 'smm-other').replace(/^smm-/, ''),
+      rateUsd: Number(item.retailUsd),
+      minQty: Number(item.minQty || 10),
+      maxQty: Number(item.maxQty || 100000),
+      refill: Boolean(item.refill),
+      cancel: Boolean(item.cancel),
+    };
+  } catch (err) {
+    if (err?.status === 404) return null;
+    throw err;
+  }
+}
+
 export async function runSmmMenuAction(chatId, userId, editMessageId = null, lang = 'en') {
-  const [currency, afnRate, markup] = await Promise.all([
-    getUserCurrency(userId),
-    getAfnPerUsd(),
-    getSmmMarkupPercent(),
-  ]);
+  let ctx;
+  let platforms;
+  try {
+    const [c, cat] = await Promise.all([moneyCtx(userId), apiGet(userId, `/api/smm/catalog${qs({ pageSize: 1, lang })}`)]);
+    ctx = c;
+    platforms = (cat.platforms || []).filter((p) => p.id !== 'all' && Number(p.count ?? 1) > 0);
+    if (!cat.configured && !platforms.length) {
+      await reply(chatId, editMessageId, t(lang, 'smm_not_configured'), {
+        inline_keyboard: [[{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }]],
+      });
+      return;
+    }
+  } catch (err) {
+    await replyError(chatId, editMessageId, err, lang);
+    return;
+  }
 
-  // Lazy-sync catalog if empty
-  await syncSmmCatalog({ force: false }).catch(() => null);
-
+  const { currency, afnRate } = ctx;
   const curLabel = currency === 'AFN' ? t(lang, 'smm_cur_afn') : 'USD ($)';
   const text = [
     t(lang, 'smm_menu_title'),
@@ -85,14 +124,14 @@ export async function runSmmMenuAction(chatId, userId, editMessageId = null, lan
   ].join('\n');
 
   const rows = [];
-  for (let i = 0; i < SMM_PLATFORMS.length; i += 2) {
-    const pair = SMM_PLATFORMS.slice(i, i + 2).map((p) => ({
-      text: `${p.emoji} ${platformLabel(p, lang)}`,
-      callback_data: `smm:plat:${p.id}:0`,
-    }));
-    rows.push(pair);
+  for (let i = 0; i < platforms.length; i += 2) {
+    rows.push(
+      platforms.slice(i, i + 2).map((p) => ({
+        text: `${platformEmoji(p.id)} ${platformLabel(p, lang)}`,
+        callback_data: `smm:plat:${p.id}:0`.slice(0, 64),
+      }))
+    );
   }
-
   rows.push([
     { text: t(lang, 'smm_btn_search'), callback_data: 'smm:search' },
     { text: t(lang, 'btn_smm_orders'), callback_data: 'smm:orders' },
@@ -105,12 +144,7 @@ export async function runSmmMenuAction(chatId, userId, editMessageId = null, lan
     { text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' },
   ]);
 
-  const kb = { inline_keyboard: rows };
-  if (editMessageId) {
-    await editHtml(chatId, editMessageId, text, kb);
-  } else {
-    await sendHtml(chatId, text, kb);
-  }
+  await reply(chatId, editMessageId, text, { inline_keyboard: rows });
 }
 
 export async function runSmmPlatformServicesAction({
@@ -122,116 +156,93 @@ export async function runSmmPlatformServicesAction({
   editMessageId = null,
   lang = 'en',
 }) {
-  await syncSmmCatalog({ force: false }).catch(() => null);
+  let res;
+  let ctx;
+  try {
+    [res, ctx] = await Promise.all([
+      apiGet(
+        userId,
+        `/api/smm/catalog${qs({ platform: query ? 'all' : platform, query, page, pageSize: SMM_PAGE_SIZE, lang })}`
+      ),
+      moneyCtx(userId),
+    ]);
+  } catch (err) {
+    await replyError(chatId, editMessageId, err, lang);
+    return;
+  }
 
-  const [res, markup, currency, afnRate] = await Promise.all([
-    querySmmServices({ platform: query ? 'all' : platform, query, page, pageSize: SMM_PAGE_SIZE }),
-    getSmmMarkupPercent(),
-    getUserCurrency(userId),
-    getAfnPerUsd(),
-  ]);
-
-  const platMeta = SMM_PLATFORMS.find((p) => p.id === platform);
+  const platMeta = (res.platforms || []).find((p) => p.id === platform);
   const title = query
     ? `<b>${t(lang, 'smm_search_title', { query: escapeHtml(query) })}</b>`
     : platMeta
-      ? `${platMeta.emoji} <b>${escapeHtml(platformLabel(platMeta, lang))}</b>`
+      ? `${platformEmoji(platMeta.id)} <b>${escapeHtml(platformLabel(platMeta, lang))}</b>`
       : t(lang, 'smm_services_title');
+
+  const items = res.items || [];
+  const total = Number(res.total || 0);
+  const curPage = Number(res.page || 0);
+  const totalPages = Number(res.totalPages || 1);
 
   const lines = [
     title,
-    t(lang, 'smm_found', {
-      total: res.total.toLocaleString(),
-      page: res.page + 1,
-      pages: res.totalPages,
-    }),
+    t(lang, 'smm_found', { total: total.toLocaleString(), page: curPage + 1, pages: totalPages }),
     '',
-    res.items.length ? t(lang, 'smm_pick_service') : t(lang, 'smm_no_results'),
+    items.length ? t(lang, 'smm_pick_service') : t(lang, 'smm_no_results'),
   ];
 
-  const rows = [];
-  for (const item of res.items) {
-    const loc = localizeSmmService(item, lang);
-    const retailPer1k = applySmmMarkup(item.rateUsd, markup);
-    const priceStr = formatMoneyUsd(retailPer1k, currency, afnRate, lang);
-    rows.push([
-      {
-        text: `${truncate(loc.name, 38)} — ${priceStr}/1K`,
-        callback_data: `smm:svc:${item.serviceId}`,
-      },
-    ]);
-  }
+  const rows = items.map((item) => [
+    {
+      text: `${truncate(item.title, 38)} — ${formatMoneyUsd(item.retailRatePer1000, ctx.currency, ctx.afnRate, lang)}/1K`,
+      callback_data: `smm:svc:${item.itemId}`,
+    },
+  ]);
 
-  if (res.totalPages > 1 && !query) {
+  if (totalPages > 1 && !query) {
     const nav = [];
-    if (res.page > 0) {
-      nav.push({ text: t(lang, 'btn_prev'), callback_data: `smm:plat:${platform}:${res.page - 1}` });
-    }
-    nav.push({ text: `${res.page + 1}/${res.totalPages}`, callback_data: 'noop' });
-    if (res.page < res.totalPages - 1) {
-      nav.push({ text: t(lang, 'btn_next'), callback_data: `smm:plat:${platform}:${res.page + 1}` });
-    }
+    if (curPage > 0) nav.push({ text: t(lang, 'btn_prev'), callback_data: `smm:plat:${platform}:${curPage - 1}` });
+    nav.push({ text: `${curPage + 1}/${totalPages}`, callback_data: 'noop' });
+    if (curPage < totalPages - 1) nav.push({ text: t(lang, 'btn_next'), callback_data: `smm:plat:${platform}:${curPage + 1}` });
     rows.push(nav);
   }
-
   rows.push([
     { text: t(lang, 'smm_btn_search'), callback_data: 'smm:search' },
     { text: t(lang, 'smm_btn_platforms'), callback_data: 'menu:smm' },
   ]);
 
-  const kb = { inline_keyboard: rows };
-  const text = lines.join('\n');
-  if (editMessageId) {
-    await editHtml(chatId, editMessageId, text, kb);
-  } else {
-    await sendHtml(chatId, text, kb);
-  }
+  await reply(chatId, editMessageId, lines.join('\n'), { inline_keyboard: rows });
 }
 
-export async function runSmmServiceDetailAction({
-  chatId,
-  userId,
-  serviceId,
-  editMessageId = null,
-  lang = 'en',
-}) {
-  const svc = await getSmmServiceById(serviceId);
+export async function runSmmServiceDetailAction({ chatId, userId, serviceId, editMessageId = null, lang = 'en' }) {
+  let svc;
+  let ctx;
+  try {
+    [svc, ctx] = await Promise.all([getService(userId, serviceId, lang), moneyCtx(userId)]);
+  } catch (err) {
+    await replyError(chatId, editMessageId, err, lang);
+    return;
+  }
   if (!svc) {
-    await sendHtml(
-      chatId,
-      t(lang, 'smm_service_not_found'),
-      { inline_keyboard: [[{ text: t(lang, 'smm_btn_back'), callback_data: 'menu:smm' }]] }
-    );
+    await sendHtml(chatId, t(lang, 'smm_service_not_found'), {
+      inline_keyboard: [[{ text: t(lang, 'smm_btn_back'), callback_data: 'menu:smm' }]],
+    });
     return;
   }
 
-  const [markup, currency, afnRate, wallet] = await Promise.all([
-    getSmmMarkupPercent(),
-    getUserCurrency(userId),
-    getAfnPerUsd(),
-    getWallet(userId),
-  ]);
+  const rateDisplay = formatMoneyUsd(svc.rateUsd, ctx.currency, ctx.afnRate, lang);
+  const minCents = orderCents(svc.rateUsd, svc.minQty);
+  const minPts = requiredPointsFor(minCents, ctx.pointsPerUsd);
+  const minPriceDisplay = formatMoneyCents(minCents, ctx.currency, ctx.afnRate, lang);
 
-  const loc = localizeSmmService(svc, lang);
-  const retailPer1k = applySmmMarkup(svc.rateUsd, markup);
-  const rateDisplay = formatMoneyUsd(retailPer1k, currency, afnRate, lang);
-  const minPricing = calculateSmmOrderPricing(svc.rateUsd, svc.minQty, markup);
-  const minPts = await calculateSmmRequiredPoints(minPricing.retailCents);
-  const minPriceDisplay = formatMoneyCents(minPricing.retailCents, currency, afnRate, lang);
-
-  await setUserState(userId, {
-    mode: 'smm_await_link',
-    serviceId: svc.serviceId,
-  });
+  await setUserState(userId, { mode: 'smm_await_link', serviceId: svc.itemId });
 
   const badges = [];
   if (svc.refill) badges.push(t(lang, 'smm_badge_refill'));
   if (svc.cancel) badges.push(t(lang, 'smm_badge_cancel'));
 
   const text = [
-    t(lang, 'smm_svc_title', { id: escapeHtml(svc.serviceId) }),
-    `<b>${escapeHtml(loc.name)}</b>`,
-    `<i>${escapeHtml(loc.category)}</i>`,
+    t(lang, 'smm_svc_title', { id: escapeHtml(svc.itemId) }),
+    `<b>${escapeHtml(svc.name)}</b>`,
+    `<i>${escapeHtml(svc.category)}</i>`,
     '',
     '<blockquote>' +
       [
@@ -245,75 +256,60 @@ export async function runSmmServiceDetailAction({
     t(lang, 'smm_step1_link'),
   ].join('\n');
 
-  const kb = {
+  await reply(chatId, editMessageId, text, {
     inline_keyboard: [
-      [{ text: t(lang, 'smm_btn_back_services'), callback_data: `smm:plat:${svc.platform}:0` }],
+      [{ text: t(lang, 'smm_btn_back_services'), callback_data: `smm:plat:${svc.platform}:0`.slice(0, 64) }],
       [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
     ],
-  };
-
-  if (editMessageId) {
-    await editHtml(chatId, editMessageId, text, kb);
-  } else {
-    await sendHtml(chatId, text, kb);
-  }
+  });
 }
 
 export async function runSmmPromptQuantityAction({ chatId, userId, serviceId, link, lang = 'en' }) {
-  const svc = await getSmmServiceById(serviceId);
+  let svc;
+  try {
+    svc = await getService(userId, serviceId, lang);
+  } catch (err) {
+    await replyError(chatId, null, err, lang);
+    return;
+  }
   if (!svc) {
     await clearUserState(userId);
     await sendHtml(chatId, t(lang, 'smm_service_not_found'));
     return;
   }
 
-  await setUserState(userId, {
-    mode: 'smm_await_qty',
-    serviceId: svc.serviceId,
-    link,
-  });
+  await setUserState(userId, { mode: 'smm_await_qty', serviceId: svc.itemId, link });
 
-  const loc = localizeSmmService(svc, lang);
   const presets = [...new Set([svc.minQty, 500, 1000, 2500, 5000])]
     .filter((q) => q >= svc.minQty && q <= svc.maxQty)
     .slice(0, 4);
-
   const rows = [];
   if (presets.length > 0) {
-    rows.push(
-      presets.map((q) => ({
-        text: `${q.toLocaleString()}`,
-        callback_data: `smm:qty:${svc.serviceId}:${q}`,
-      }))
-    );
+    rows.push(presets.map((q) => ({ text: `${q.toLocaleString()}`, callback_data: `smm:qty:${svc.itemId}:${q}` })));
   }
   rows.push([{ text: t(lang, 'smm_btn_cancel'), callback_data: 'menu:smm' }]);
 
   await sendHtml(
     chatId,
     [
-      `<b>${escapeHtml(loc.name)}</b>`,
+      `<b>${escapeHtml(svc.name)}</b>`,
       `<blockquote>🔗 <code>${escapeHtml(link)}</code></blockquote>`,
       '',
-      t(lang, 'smm_step2_qty', {
-        min: svc.minQty.toLocaleString(),
-        max: svc.maxQty.toLocaleString(),
-      }),
+      t(lang, 'smm_step2_qty', { min: svc.minQty.toLocaleString(), max: svc.maxQty.toLocaleString() }),
     ].join('\n'),
     { inline_keyboard: rows }
   );
 }
 
-export async function runSmmCheckoutAction({
-  chatId,
-  userId,
-  serviceId,
-  link,
-  quantity,
-  editMessageId = null,
-  lang = 'en',
-}) {
-  const svc = await getSmmServiceById(serviceId);
+export async function runSmmCheckoutAction({ chatId, userId, serviceId, link, quantity, editMessageId = null, lang = 'en' }) {
+  let svc;
+  let ctx;
+  try {
+    [svc, ctx] = await Promise.all([getService(userId, serviceId, lang), moneyCtx(userId)]);
+  } catch (err) {
+    await replyError(chatId, editMessageId, err, lang);
+    return;
+  }
   if (!svc) {
     await sendHtml(chatId, t(lang, 'smm_service_not_found'));
     return;
@@ -321,39 +317,20 @@ export async function runSmmCheckoutAction({
 
   const qty = Math.round(Number(quantity));
   if (!Number.isFinite(qty) || qty < svc.minQty || qty > svc.maxQty) {
-    await sendHtml(
-      chatId,
-      t(lang, 'smm_qty_range', {
-        min: svc.minQty.toLocaleString(),
-        max: svc.maxQty.toLocaleString(),
-      })
-    );
+    await sendHtml(chatId, t(lang, 'smm_qty_range', { min: svc.minQty.toLocaleString(), max: svc.maxQty.toLocaleString() }));
     return;
   }
 
-  const [markup, currency, afnRate, wallet] = await Promise.all([
-    getSmmMarkupPercent(),
-    getUserCurrency(userId),
-    getAfnPerUsd(),
-    getWallet(userId),
-  ]);
+  const cents = orderCents(svc.rateUsd, qty);
+  const requiredPoints = requiredPointsFor(cents, ctx.pointsPerUsd);
 
-  const pricing = calculateSmmOrderPricing(svc.rateUsd, qty, markup);
-  const requiredPoints = await calculateSmmRequiredPoints(pricing.retailCents);
-  const loc = localizeSmmService(svc, lang);
+  // Pending order kept in UI state so callback buttons stay short (<64 bytes).
+  await setUserState(userId, { mode: 'smm_confirm', serviceId: svc.itemId, link, quantity: qty });
 
-  // Save pending order in user state so callback buttons stay short (<64 bytes)
-  await setUserState(userId, {
-    mode: 'smm_confirm',
-    serviceId: svc.serviceId,
-    link,
-    quantity: qty,
-  });
-
-  const priceDisplay = formatMoneyCents(pricing.retailCents, currency, afnRate, lang);
-  const balDisplay = formatMoneyCents(wallet.balanceCents, currency, afnRate, lang);
-  const ptsBal = Number(wallet.pointsBalance || 0);
-  const canWallet = wallet.balanceCents >= pricing.retailCents;
+  const priceDisplay = formatMoneyCents(cents, ctx.currency, ctx.afnRate, lang);
+  const balDisplay = formatMoneyCents(ctx.wallet.balanceCents, ctx.currency, ctx.afnRate, lang);
+  const ptsBal = Number(ctx.wallet.pointsBalance || 0);
+  const canWallet = ctx.wallet.balanceCents >= cents;
   const canPoints = ptsBal >= requiredPoints;
 
   const text = [
@@ -361,7 +338,7 @@ export async function runSmmCheckoutAction({
     '',
     '<blockquote>' +
       [
-        `📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(loc.name)}</b>`,
+        `📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(svc.name)}</b>`,
         `🔗 ${t(lang, 'smm_label_link')}: <code>${escapeHtml(link)}</code>`,
         `🔢 ${t(lang, 'smm_label_qty')}: <code>${qty.toLocaleString()}</code>`,
       ].join('\n') +
@@ -378,49 +355,24 @@ export async function runSmmCheckoutAction({
   ].join('\n');
 
   const rows = [];
-  if (canWallet) {
-    rows.push([
-      {
-        text: t(lang, 'smm_btn_pay_wallet', { price: priceDisplay }),
-        callback_data: 'smm:pay:wallet',
-      },
-    ]);
-  } else {
-    rows.push([
-      {
-        text: t(lang, 'smm_btn_topup'),
-        callback_data: 'menu:topup',
-      },
-    ]);
-  }
-
-  if (canPoints) {
-    rows.push([
-      {
-        text: t(lang, 'smm_btn_pay_points', { pts: ptsText(lang, requiredPoints) }),
-        callback_data: 'smm:pay:points',
-      },
-    ]);
-  } else {
-    rows.push([
-      {
-        text: t(lang, 'smm_btn_points_short', {
-          have: ptsBal.toLocaleString(),
-          need: requiredPoints.toLocaleString(),
-        }),
-        callback_data: 'menu:referral',
-      },
-    ]);
-  }
-
+  rows.push(
+    canWallet
+      ? [{ text: t(lang, 'smm_btn_pay_wallet', { price: priceDisplay }), callback_data: 'smm:pay:wallet' }]
+      : [{ text: t(lang, 'smm_btn_topup'), callback_data: 'menu:topup' }]
+  );
+  rows.push(
+    canPoints
+      ? [{ text: t(lang, 'smm_btn_pay_points', { pts: ptsText(lang, requiredPoints) }), callback_data: 'smm:pay:points' }]
+      : [
+          {
+            text: t(lang, 'smm_btn_points_short', { have: ptsBal.toLocaleString(), need: requiredPoints.toLocaleString() }),
+            callback_data: 'menu:referral',
+          },
+        ]
+  );
   rows.push([{ text: t(lang, 'smm_btn_cancel'), callback_data: 'menu:smm' }]);
 
-  const kb = { inline_keyboard: rows };
-  if (editMessageId) {
-    await editHtml(chatId, editMessageId, text, kb);
-  } else {
-    await sendHtml(chatId, text, kb);
-  }
+  await reply(chatId, editMessageId, text, { inline_keyboard: rows });
 }
 
 async function runPlaceSmmOrderActionUnlocked({
@@ -434,218 +386,102 @@ async function runPlaceSmmOrderActionUnlocked({
   lang = 'en',
 }) {
   const isPoints = paymentMethod === 'points';
-
-  const apiKey = await getProSmmApiKey();
-  if (!apiKey) {
-    const msg = t(lang, 'smm_not_configured');
-    if (editMessageId) await editHtml(chatId, editMessageId, msg);
-    else await sendHtml(chatId, msg);
-    return;
-  }
-
-  const svc = await getSmmServiceById(serviceId);
-  if (!svc) {
-    const msg = t(lang, 'smm_service_not_found');
-    if (editMessageId) await editHtml(chatId, editMessageId, msg);
-    else await sendHtml(chatId, msg);
-    return;
-  }
-
   const qty = Math.round(Number(quantity));
-  if (!Number.isFinite(qty) || qty < svc.minQty || qty > svc.maxQty) {
-    const msg = t(lang, 'smm_qty_invalid', {
-      min: svc.minQty.toLocaleString(),
-      max: svc.maxQty.toLocaleString(),
+
+  let order;
+  try {
+    order = await apiPost(userId, '/api/smm/buy', {
+      itemId: Number(serviceId),
+      link,
+      quantity: qty,
+      paymentMethod: isPoints ? 'points' : 'wallet',
     });
-    if (editMessageId) await editHtml(chatId, editMessageId, msg);
-    else await sendHtml(chatId, msg);
-    return;
-  }
-
-  const [markup, currency, afnRate] = await Promise.all([
-    getSmmMarkupPercent(),
-    getUserCurrency(userId),
-    getAfnPerUsd(),
-  ]);
-
-  const pricing = calculateSmmOrderPricing(svc.rateUsd, qty, markup);
-  const loc = localizeSmmService(svc, lang);
-
-  let requiredPoints = 0;
-  let debit = null;
-
-  if (isPoints) {
-    requiredPoints = await calculateSmmRequiredPoints(pricing.retailCents);
-    debit = await debitPointsAtomic({
-      userId,
-      amountPoints: requiredPoints,
-      type: 'purchase',
-      note: `SMM #${svc.serviceId} x${qty}`,
-    });
-    if (!debit.ok) {
-      const msg = t(lang, 'smm_insufficient_points', { pts: requiredPoints.toLocaleString() });
-      const kb = {
+  } catch (err) {
+    if (err?.code === 'INSUFFICIENT_POINTS') {
+      let need = '';
+      try {
+        const [svc, ctx] = await Promise.all([getService(userId, serviceId, lang), moneyCtx(userId)]);
+        if (svc) need = requiredPointsFor(orderCents(svc.rateUsd, qty), ctx.pointsPerUsd).toLocaleString();
+      } catch {
+        /* amount is cosmetic */
+      }
+      await reply(chatId, editMessageId, t(lang, 'smm_insufficient_points', { pts: need }), {
         inline_keyboard: [
           [{ text: t(lang, 'btn_referral'), callback_data: 'menu:referral' }],
           [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
         ],
-      };
-      if (editMessageId) await editHtml(chatId, editMessageId, msg, kb);
-      else await sendHtml(chatId, msg, kb);
+      });
       return;
     }
-  } else {
-    debit = await debitWalletAtomic({
-      userId,
-      amountCents: pricing.retailCents,
-      type: 'purchase',
-      note: `SMM #${svc.serviceId} x${qty}`,
-    });
-    if (!debit.ok) {
-      const msg = t(lang, 'smm_insufficient_wallet', {
-        amount: escapeHtml(formatMoneyCents(pricing.retailCents, currency, afnRate, lang)),
-      });
-      const kb = {
+    if (err?.code === 'INSUFFICIENT_BALANCE') {
+      let amount = '';
+      try {
+        const [svc, ctx] = await Promise.all([getService(userId, serviceId, lang), moneyCtx(userId)]);
+        if (svc) amount = formatMoneyCents(orderCents(svc.rateUsd, qty), ctx.currency, ctx.afnRate, lang);
+      } catch {
+        /* amount is cosmetic */
+      }
+      await reply(chatId, editMessageId, t(lang, 'smm_insufficient_wallet', { amount: escapeHtml(amount) }), {
         inline_keyboard: [
           [{ text: t(lang, 'btn_topup'), callback_data: 'menu:topup' }],
           [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
         ],
-      };
-      if (editMessageId) await editHtml(chatId, editMessageId, msg, kb);
-      else await sendHtml(chatId, msg, kb);
+      });
       return;
     }
+    // Provider rejections / network errors are refunded by the server before it answers.
+    const errMsg = [
+      t(lang, 'smm_order_failed_title'),
+      `<blockquote><code>${escapeHtml(apiErrorText(err, lang, t))}</code></blockquote>`,
+    ].join('\n');
+    await reply(chatId, editMessageId, errMsg, {
+      inline_keyboard: [[{ text: t(lang, 'smm_btn_smm_menu'), callback_data: 'menu:smm' }]],
+    });
+    return;
   }
 
-  const refundOnFailure = async (reason) => {
-    if (isPoints) {
-      await creditPoints({
-        userId,
-        amountPoints: requiredPoints,
-        type: 'refund',
-        note: `SMM Auto-refund (${reason})`,
-      });
-    } else {
-      await creditWallet({
-        userId,
-        amountCents: pricing.retailCents,
-        type: 'refund',
-        note: `SMM Auto-refund (${reason})`,
-      });
-    }
-  };
+  await clearUserState(userId);
 
-  // Once the provider has accepted the order, a later failure (DB write, Telegram send)
-  // must never refund the user — they will receive the service.
-  let fulfilled = false;
-  let refunded = false;
-  let providerOrderId = null;
-  try {
-    const client = createProSmmClient(apiKey);
-    const res = await client.addOrder({
-      service: svc.serviceId,
-      link,
-      quantity: qty,
-    });
-
-    if (!res.ok || !res.orderId) {
-      await refundOnFailure('provider_error');
-      refunded = true;
-      const errMsg = [
-        t(lang, 'smm_order_failed_title'),
-        `<blockquote><code>${escapeHtml(res.error || 'Provider error')}</code></blockquote>`,
-        `♻️ ${t(lang, 'smm_refunded_auto')}`,
-      ].join('\n');
-      if (editMessageId) await editHtml(chatId, editMessageId, errMsg, { inline_keyboard: [[{ text: t(lang, 'smm_btn_smm_menu'), callback_data: 'menu:smm' }]] });
-      else await sendHtml(chatId, errMsg);
-      return;
-    }
-
-    fulfilled = true;
-    providerOrderId = res.orderId;
-    await clearUserState(userId);
-    await saveSmmOrder({
-      providerOrderId: res.orderId,
-      serviceId: svc.serviceId,
-      serviceNameEn: svc.nameEn,
-      serviceNameFa: svc.nameFa,
-      categoryEn: svc.categoryEn,
-      categoryFa: svc.categoryFa,
-      link,
-      quantity: qty,
-      userId,
-      chatId,
-      wholesaleCents: pricing.wholesaleCents,
-      retailCents: isPoints ? 0 : pricing.retailCents,
-      commissionCents: isPoints ? 0 : pricing.commissionCents,
-      paymentMethod: isPoints ? 'points' : 'wallet',
-      pointsSpent: isPoints ? requiredPoints : 0,
-      refillAllowed: Boolean(svc.refill),
-      cancelAllowed: Boolean(svc.cancel),
-    });
-
-    const paidAmount = isPoints
-      ? ptsText(lang, requiredPoints)
-      : formatMoneyCents(pricing.retailCents, currency, afnRate, lang);
-    const paidLine = `💳 ${t(lang, 'smm_paid')}: <code>${escapeHtml(paidAmount)}</code>`;
-
-    const text = [
-      t(lang, 'smm_order_placed_title'),
-      '',
-      '<blockquote>' +
-        [
-          `🆔 ${t(lang, 'smm_label_order_id')}: <code>#${escapeHtml(res.orderId)}</code>`,
-          `📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(loc.name)}</b>`,
-          `🔗 <code>${escapeHtml(link)}</code>`,
-          `🔢 ${t(lang, 'smm_label_qty')}: <code>${qty.toLocaleString()}</code>`,
-          paidLine,
-          `📊 ${t(lang, 'smm_label_status')}: <b>${escapeHtml(statusLabel('Pending', lang))}</b>`,
-        ].join('\n') +
-        '</blockquote>',
-    ].join('\n');
-
-    const kb = buildSmmOrderControlKeyboard(res.orderId, svc.refill, svc.cancel, lang);
-    if (editMessageId) await editHtml(chatId, editMessageId, text, kb);
-    else await sendHtml(chatId, text, kb);
-  } catch (err) {
-    if (refunded) {
-      console.warn('SMM refund notice could not be delivered:', err && err.message);
-      return;
-    }
-    if (fulfilled) {
-      console.error('SMM order placed but post-processing failed (no refund issued)', {
-        userId,
-        providerOrderId,
-        error: err && err.message,
-      });
-      return;
-    }
-    console.warn('SMM addOrder network error', { userId, serviceId: svc.serviceId, error: err && err.message });
-    await refundOnFailure('network_error');
-    const msg = [
-      t(lang, 'smm_network_error_title'),
-      `♻️ ${t(lang, 'smm_refunded_auto')}`,
-    ].join('\n');
+  let paidAmount;
+  if (isPoints) {
+    paidAmount = ptsText(lang, order.pointsSpent);
+  } else {
+    let currency = 'USD';
+    let afnRate;
     try {
-      if (editMessageId) await editHtml(chatId, editMessageId, msg);
-      else await sendHtml(chatId, msg);
-    } catch (sendErr) {
-      console.warn('SMM refund notice could not be delivered:', sendErr && sendErr.message);
+      const ctx = await moneyCtx(userId);
+      currency = ctx.currency;
+      afnRate = ctx.afnRate;
+    } catch {
+      /* show USD */
     }
+    paidAmount = formatMoneyCents(order.retailCents, currency, afnRate, lang);
   }
+  const name = (order.title && order.title[lang]) || (lang === 'fa' ? order.serviceNameFa : order.serviceNameEn) || order.serviceNameEn;
+
+  const text = [
+    t(lang, 'smm_order_placed_title'),
+    '',
+    '<blockquote>' +
+      [
+        `🆔 ${t(lang, 'smm_label_order_id')}: <code>#${escapeHtml(order.providerOrderId)}</code>`,
+        `📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(name)}</b>`,
+        `🔗 <code>${escapeHtml(link)}</code>`,
+        `🔢 ${t(lang, 'smm_label_qty')}: <code>${qty.toLocaleString()}</code>`,
+        `💳 ${t(lang, 'smm_paid')}: <code>${escapeHtml(paidAmount)}</code>`,
+        `📊 ${t(lang, 'smm_label_status')}: <b>${escapeHtml(statusLabel(order.status || 'Pending', lang))}</b>`,
+      ].join('\n') +
+      '</blockquote>',
+  ].join('\n');
+
+  await reply(chatId, editMessageId, text, buildSmmOrderControlKeyboard(order.providerOrderId, order.refillAllowed, order.cancelAllowed, lang));
 }
 
 export function buildSmmOrderControlKeyboard(providerOrderId, refillAllowed, cancelAllowed, lang = 'en') {
-  const rows = [
-    [{ text: t(lang, 'smm_btn_check_status'), callback_data: `smm:chk:${providerOrderId}` }],
-  ];
+  const rows = [[{ text: t(lang, 'smm_btn_check_status'), callback_data: `smm:chk:${providerOrderId}` }]];
   const actions = [];
-  if (refillAllowed) {
-    actions.push({ text: t(lang, 'smm_btn_refill'), callback_data: `smm:refill:${providerOrderId}` });
-  }
-  if (cancelAllowed) {
-    actions.push({ text: t(lang, 'smm_btn_cancel_order'), callback_data: `smm:cancel:${providerOrderId}` });
-  }
+  if (refillAllowed) actions.push({ text: t(lang, 'smm_btn_refill'), callback_data: `smm:refill:${providerOrderId}` });
+  if (cancelAllowed) actions.push({ text: t(lang, 'smm_btn_cancel_order'), callback_data: `smm:cancel:${providerOrderId}` });
   if (actions.length) rows.push(actions);
   rows.push([
     { text: t(lang, 'btn_smm_orders'), callback_data: 'smm:orders' },
@@ -654,104 +490,100 @@ export function buildSmmOrderControlKeyboard(providerOrderId, refillAllowed, can
   return { inline_keyboard: rows };
 }
 
+const orderTitle = (o, lang) =>
+  (o.title && o.title[lang]) || (lang === 'fa' && o.serviceNameFa ? o.serviceNameFa : o.serviceNameEn) || '';
+
 export async function runSmmOrdersListAction(chatId, userId, editMessageId = null, lang = 'en') {
-  const rows = await getRecentSmmOrders(userId, 10);
+  let rows;
+  try {
+    rows = ((await apiGet(userId, '/api/bootstrap')).smmOrders || []).slice(0, 10);
+  } catch (err) {
+    await replyError(chatId, editMessageId, err, lang);
+    return;
+  }
   if (!rows.length) {
-    const msg = `${t(lang, 'smm_orders_title')}\n\n${t(lang, 'smm_orders_empty')}`;
-    const kb = {
+    await reply(chatId, editMessageId, `${t(lang, 'smm_orders_title')}\n\n${t(lang, 'smm_orders_empty')}`, {
       inline_keyboard: [
         [{ text: t(lang, 'smm_btn_browse'), callback_data: 'menu:smm' }],
         [{ text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' }],
       ],
-    };
-    if (editMessageId) await editHtml(chatId, editMessageId, msg, kb);
-    else await sendHtml(chatId, msg, kb);
+    });
     return;
   }
 
-  const kbRows = rows.map((o) => {
-    const title = pickFaEn(lang, o.serviceNameFa, o.serviceNameEn);
-    return [
-      {
-        text: `#${o.providerOrderId} · ${statusLabel(o.status, lang)} · ${truncate(title, 28)}`,
-        callback_data: `smm:chk:${o.providerOrderId}`,
-      },
-    ];
-  });
+  const kbRows = rows.map((o) => [
+    {
+      text: `#${o.providerOrderId} · ${statusLabel(o.status, lang)} · ${truncate(orderTitle(o, lang), 28)}`,
+      callback_data: `smm:chk:${o.providerOrderId}`,
+    },
+  ]);
   kbRows.push([
     { text: t(lang, 'smm_btn_new_order'), callback_data: 'menu:smm' },
     { text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' },
   ]);
-
-  const text = `${t(lang, 'smm_orders_title')}\n\n${t(lang, 'smm_orders_hint')}`;
-
-  if (editMessageId) await editHtml(chatId, editMessageId, text, { inline_keyboard: kbRows });
-  else await sendHtml(chatId, text, { inline_keyboard: kbRows });
+  await reply(chatId, editMessageId, `${t(lang, 'smm_orders_title')}\n\n${t(lang, 'smm_orders_hint')}`, { inline_keyboard: kbRows });
 }
 
-export async function runCheckSmmOrderAction(
-  chatId,
-  userId,
-  providerOrderId,
-  editMessageId = null,
-  lang = 'en',
-  isOwner = false
-) {
-  const orderRow = await getSmmOrderByProviderId(providerOrderId);
-  if (!orderRow || (Number(orderRow.userId) !== Number(userId) && !isOwner)) {
-    const msg = t(lang, 'smm_order_not_found');
-    if (editMessageId) await editHtml(chatId, editMessageId, msg);
-    else await sendHtml(chatId, msg);
+/**
+ * Live status from the server (which also refunds cancelled orders). `isOwner` is accepted for
+ * call compatibility and ignored: a user can only see their own orders.
+ */
+export async function runCheckSmmOrderAction(chatId, userId, providerOrderId, editMessageId = null, lang = 'en', isOwner = false) {
+  void isOwner;
+  const id = String(providerOrderId);
+  let orderRow;
+  let live = null;
+  try {
+    const [boot, st] = await Promise.all([
+      apiGet(userId, '/api/bootstrap'),
+      apiPost(userId, '/api/smm/status', { providerOrderId: id }).catch((err) => {
+        if (err?.status === 404) throw err;
+        return null; // provider hiccup: show the stored status
+      }),
+    ]);
+    orderRow = (boot.smmOrders || []).find((o) => String(o.providerOrderId) === id) || null;
+    live = st;
+  } catch (err) {
+    if (err?.status !== 404) {
+      await replyError(chatId, editMessageId, err, lang);
+      return null;
+    }
+    orderRow = null;
+  }
+  if (!orderRow && !live) {
+    await reply(chatId, editMessageId, t(lang, 'smm_order_not_found'));
     return null;
   }
 
-  const apiKey = await getProSmmApiKey();
-  let statusText = orderRow.status;
-  let startCount = orderRow.startCount;
-  let remains = orderRow.remains;
+  const statusText = live?.status ?? orderRow?.status ?? '';
+  const startCount = live ? live.startCount : orderRow?.startCount;
+  const remains = live ? live.remains : orderRow?.remains;
+
   let refundNote = null;
-
-  if (apiKey) {
+  if (live?.refundedPoints > 0) {
+    refundNote = t(lang, 'smm_auto_refunded', { amount: escapeHtml(ptsText(lang, live.refundedPoints)) });
+  } else if (live?.refundedCents > 0) {
+    let currency = 'USD';
+    let afnRate;
     try {
-      const client = createProSmmClient(apiKey);
-      const res = await client.getOrderStatus(providerOrderId);
-      if (res.ok) {
-        statusText = res.status;
-        startCount = res.startCount;
-        remains = res.remains;
-        await updateSmmOrderStatus(providerOrderId, {
-          status: statusText,
-          startCount,
-          remains,
-        });
-
-        // Auto-refund: cancelled -> full, partial -> undelivered part (idempotent)
-        const refund = await refundSmmIfEligible(orderRow, statusText, remains);
-        if (refund.refundedPoints > 0) {
-          refundNote = t(lang, 'smm_auto_refunded', {
-            amount: escapeHtml(ptsText(lang, refund.refundedPoints)),
-          });
-        } else if (refund.refundedCents > 0) {
-          const [currency, afnRate] = await Promise.all([getUserCurrency(userId), getAfnPerUsd()]);
-          const amt = escapeHtml(formatMoneyCents(refund.refundedCents, currency, afnRate, lang));
-          refundNote = t(lang, 'smm_auto_refunded', { amount: amt });
-        }
-      }
+      const ctx = await moneyCtx(userId);
+      currency = ctx.currency;
+      afnRate = ctx.afnRate;
     } catch {
-      // Non-fatal: display cached status
+      /* USD */
     }
+    refundNote = t(lang, 'smm_auto_refunded', { amount: escapeHtml(formatMoneyCents(live.refundedCents, currency, afnRate, lang)) });
   }
 
-  const title = pickFaEn(lang, orderRow.serviceNameFa, orderRow.serviceNameEn);
   const nowUtc = new Date().toISOString().slice(11, 19);
   const text = [
-    t(lang, 'smm_order_status_title', { id: escapeHtml(providerOrderId) }),
+    t(lang, 'smm_order_status_title', { id: escapeHtml(id) }),
     '',
     '<blockquote>' +
       [
-        `📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(title)}</b>`,
-        `🔗 <code>${escapeHtml(orderRow.link)}</code>`,
-        `🔢 ${t(lang, 'smm_label_qty')}: <code>${Number(orderRow.quantity).toLocaleString()}</code>`,
+        ...(orderRow ? [`📦 ${t(lang, 'smm_label_service')}: <b>${escapeHtml(orderTitle(orderRow, lang))}</b>`] : []),
+        ...(orderRow ? [`🔗 <code>${escapeHtml(orderRow.link)}</code>`] : []),
+        ...(orderRow ? [`🔢 ${t(lang, 'smm_label_qty')}: <code>${Number(orderRow.quantity).toLocaleString()}</code>`] : []),
         `📊 ${t(lang, 'smm_label_status')}: <b>${escapeHtml(statusLabel(statusText, lang))}</b>`,
         ...(startCount !== null && startCount !== undefined ? [`▶️ ${t(lang, 'smm_label_start_count')}: <code>${escapeHtml(startCount)}</code>`] : []),
         ...(remains !== null && remains !== undefined ? [`⏳ ${t(lang, 'smm_label_remains')}: <code>${escapeHtml(remains)}</code>`] : []),
@@ -761,17 +593,28 @@ export async function runCheckSmmOrderAction(
     t(lang, 'smm_updated_at', { time: nowUtc }),
   ].join('\n');
 
-  const kb = buildSmmOrderControlKeyboard(
-    providerOrderId,
-    orderRow.refillAllowed,
-    orderRow.cancelAllowed,
-    lang
-  );
-  if (editMessageId) await editHtml(chatId, editMessageId, text, kb);
-  else await sendHtml(chatId, text, kb);
+  await reply(chatId, editMessageId, text, buildSmmOrderControlKeyboard(id, orderRow?.refillAllowed, orderRow?.cancelAllowed, lang));
   return { status: statusText };
 }
 
+/**
+ * Refill / cancel through the server (`POST /api/smm/manage`). Returns `{ ok, text }` for the
+ * callback toast; on a successful cancel the status card is refreshed.
+ */
+export async function runSmmManageAction({ chatId, userId, providerOrderId, action, editMessageId = null, lang = 'en' }) {
+  const act = action === 'cancel' ? 'cancel' : 'refill';
+  try {
+    const res = await apiPost(userId, '/api/smm/manage', { providerOrderId: String(providerOrderId), action: act });
+    if (act === 'cancel') {
+      await runCheckSmmOrderAction(chatId, userId, providerOrderId, editMessageId, lang);
+      return { ok: true, text: t(lang, 'bot_toast_cancel_requested') };
+    }
+    return { ok: true, text: t(lang, 'bot_toast_refill', { id: res?.refillId ?? '' }) };
+  } catch (err) {
+    const fallback = t(lang, act === 'cancel' ? 'bot_toast_cancel_failed' : 'bot_toast_refill_failed');
+    return { ok: false, text: String(apiErrorText(err, lang, t) || fallback).slice(0, 190) };
+  }
+}
 
 // One purchase at a time per user: a double-tapped button cannot place two orders.
 export async function runPlaceSmmOrderAction(args) {

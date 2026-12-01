@@ -1,5 +1,5 @@
 import { api, BotApiError } from 'sdk';
-import { ActivationSetStatus, formatPrice } from './provider.js';
+import { ActivationSetStatus, formatPrice } from './activation.js';
 import {
   ALL_SERVICES,
   ALL_COUNTRIES,
@@ -11,9 +11,37 @@ import {
 } from './catalog.js';
 import { centsToUsdString, formatMoneyCents, DEFAULT_AFN_PER_USD } from './store.js';
 import { SUPPORTED_LANGUAGES, t } from './i18n.js';
+import { getMe } from './server_api.js';
 
 export const BRAND_NAME = 'Gelim';
-export const MINI_APP_URL = 'https://app9234989478.tgcloud.ai/';
+
+// The Mini App is the main Gelim site (/panel), configured on the server (MINIAPP_URL / PUBLIC_URL).
+// Resolved from /api/bot/me and cached per isolate; until known (or if unset) the button is omitted.
+const MINI_APP_TTL_MS = 10 * 60 * 1000;
+let miniAppUrlCache = { url: null, at: 0 };
+
+export function getMiniAppUrl() {
+  return miniAppUrlCache.url;
+}
+
+/** Call once per update (cheap when cached). Never throws. */
+export async function refreshMiniAppUrl(tgUserId) {
+  if (!tgUserId || Date.now() - miniAppUrlCache.at < MINI_APP_TTL_MS) return miniAppUrlCache.url;
+  try {
+    const me = await getMe(tgUserId);
+    const base = String(me?.config?.miniAppUrl || '').replace(/\/+$/, '');
+    miniAppUrlCache = { url: /^https:\/\//.test(base) ? `${base}/panel` : null, at: Date.now() };
+  } catch {
+    miniAppUrlCache = { url: miniAppUrlCache.url, at: Date.now() - MINI_APP_TTL_MS + 60 * 1000 };
+  }
+  return miniAppUrlCache.url;
+}
+
+/** Inline-keyboard row opening the Mini App, or [] when no URL is configured. */
+export function miniAppButtonRows(text, path = '') {
+  const url = miniAppUrlCache.url;
+  return url ? [[{ text, web_app: { url: `${url}${path}` } }]] : [];
+}
 export const SERVICES_PAGE_SIZE = 12;
 export const COUNTRIES_PAGE_SIZE = 10;
 export const STARS_PRESET_AMOUNTS_USD = [2, 5, 10, 25, 50];
@@ -102,8 +130,9 @@ export function getFirstStartLanguageMessage(firstName) {
   ].join('\n');
 }
 
+/** `_isOwner` is ignored (kept for call-site compatibility): there is no admin in the bot. */
 export function buildMainMenuKeyboard(
-  isOwner = false,
+  _isOwner = false,
   balanceCents = null,
   lang = 'en',
   currency = 'USD',
@@ -118,7 +147,7 @@ export function buildMainMenuKeyboard(
   const curBtnLabel = t(lang, currency === 'AFN' ? 'ui_btn_cur_to_usd' : 'ui_btn_cur_to_afn');
 
   const rows = [
-    [{ text: t(lang, 'btn_open_app'), web_app: { url: MINI_APP_URL } }],
+    ...miniAppButtonRows(t(lang, 'btn_open_app')),
     [
       { text: t(lang, 'btn_buy'), callback_data: 'menu:vn' },
       { text: t(lang, 'btn_smm'), callback_data: 'menu:smm' },
@@ -139,13 +168,6 @@ export function buildMainMenuKeyboard(
       { text: t(lang, 'btn_lang'), callback_data: 'menu:lang' },
     ],
   ];
-
-  if (isOwner) {
-    rows.push([
-      { text: t(lang, 'btn_stats'), callback_data: 'act:stats' },
-      { text: t(lang, 'btn_gw_balance'), callback_data: 'act:balance' },
-    ]);
-  }
 
   return { inline_keyboard: rows };
 }
@@ -192,17 +214,6 @@ export function buildStarsAmountKeyboard(starsPerUsd, lang = 'en') {
     { text: t(lang, 'btn_main_menu'), callback_data: 'menu:main' },
   ]);
   return { inline_keyboard: rows };
-}
-
-export function buildDepositApprovalKeyboard(depositId) {
-  return {
-    inline_keyboard: [
-      [
-        { text: '✅ Approve & Credit', callback_data: `dep:approve:${depositId}` },
-        { text: '❌ Reject', callback_data: `dep:reject:${depositId}` },
-      ],
-    ],
-  };
 }
 
 export function buildCountrySelectionKeyboard(
@@ -437,21 +448,6 @@ export function buildOrdersListKeyboard(orderRows, lang = 'en') {
   return { inline_keyboard: rows };
 }
 
-export function getSetupNeededMessage(firstName) {
-  const greeting = firstName ? `Hello, <b>${escapeHtml(firstName)}</b>!` : 'Hello!';
-  return [
-    `👋 ${greeting}`,
-    '',
-    `⚙️ <b>${BRAND_NAME} — Initial Setup</b>`,
-    'Your virtual SMS platform is not connected yet.',
-    '',
-    'To claim ownership and activate your gateway, send:',
-    '<code>/setkey YOUR_API_KEY</code>',
-    '',
-    '🔒 <i>Your key message is deleted immediately after verification.</i>',
-  ].join('\n');
-}
-
 export function getWelcomeMessage(
   firstName,
   hasApiKey,
@@ -482,10 +478,8 @@ export function getWelcomeMessage(
   ].join('\n');
 }
 
-export function getHelpMessage(isOwner, lang = 'en') {
-  const sections = [t(lang, 'ui_help_user')];
-  if (isOwner) sections.push(t(lang, 'ui_help_owner'));
-  return sections.join('\n\n');
+export function getHelpMessage(_isOwner, lang = 'en') {
+  return t(lang, 'ui_help_user');
 }
 
 export function formatOrderStatusText(activationId, res, orderRow, lang = 'en') {

@@ -1,33 +1,16 @@
-import { api, BotApiError } from 'sdk';
 import {
   usdToCents,
   centsToUsdString,
-  checkAccess,
-  getApiConfig,
-  getOwnerId,
-  setSetting,
-  setOwner,
-  getStarsPerUsd,
   hasUserSelectedLang,
   getUserLang,
   setUserLang,
   getUserCurrency,
   setUserCurrency,
-  getAfnPerUsd,
-  getWallet,
-  creditWallet,
-  processReferralJoin,
-  createDepositRequest,
   setUserState,
   getUserState,
   clearUserState,
-  claimPaymentReceipt,
-  markPaymentReceiptCredited,
-  paymentReceiptKey,
-  countOpenDeposits,
-  MAX_OPEN_DEPOSITS_PER_USER,
 } from '../lib/store.js';
-import { ActivationSetStatus, createProviderClient } from '../lib/provider.js';
+import { ActivationSetStatus } from '../lib/activation.js';
 import {
   ALL_SERVICES,
   ALL_COUNTRIES,
@@ -36,6 +19,8 @@ import {
   searchServices,
   searchCountries,
   localCountryName,
+  findServiceName,
+  findCountryName,
 } from '../lib/catalog.js';
 import {
   escapeHtml,
@@ -44,17 +29,16 @@ import {
   buildMainMenuKeyboard,
   buildCountrySelectionKeyboard,
   buildServiceSelectionKeyboard,
-  buildDepositApprovalKeyboard,
+  buildActivationControlKeyboard,
   getFirstStartLanguageMessage,
-  getSetupNeededMessage,
-  getWelcomeMessage,
   getHelpMessage,
+  miniAppButtonRows,
+  refreshMiniAppUrl,
 } from '../lib/ui.js';
 import { t } from '../lib/i18n.js';
 import {
   runWalletAction,
   runReferralAction,
-  runBalanceAction,
   runCountryServicesAction,
   runServiceCountriesAction,
   runPricesAction,
@@ -69,9 +53,9 @@ import {
   processPaymentProof,
   fulfillPendingServiceIfAny,
 } from '../lib/payments.js';
-import { handleAdminCommand, NOT_HANDLED as ADMIN_NOT_HANDLED } from '../lib/bot/admin_commands.js';
-import { verifyHesabDeposit } from '../lib/hesabpay_verify.js';
-import { MINI_APP_URL } from '../lib/ui.js';
+import { apiPost, getMe, rememberTgUser, ServerApiError, apiErrorText } from '../lib/server_api.js';
+import { isMaintenance } from '../lib/maintenance.js';
+import { renderHome, errorScreenText } from '../lib/bot_home.js';
 import { runDigitalMenuAction, runDigitalBuyAction, runDigitalOrdersListAction } from '../lib/digital_actions.js';
 import {
   runSmmMenuAction,
@@ -92,90 +76,23 @@ function asciiDigits(str) {
 
 export default async function (message) {
   if (!message) return;
+  rememberTgUser(message.from);
 
   const chatId = message.chat.id;
   const userId = message.from?.id;
   const firstName = message.from?.first_name || '';
   const username = message.from?.username ? `@${message.from.username}` : firstName;
 
-  // 1. Handle completed Telegram Stars (XTR) payment (wallet top-up OR direct service purchase)
+  // Completed Telegram Stars payment: the main server validates the signed payload and credits
+  // exactly once per charge id (and buys the number for single-number invoices). Never credit here.
   if (message.successful_payment) {
-    const sp = message.successful_payment;
-    const payload = sp.invoice_payload || '';
-    const userLang = await getUserLang(userId, message.from?.language_code);
+    await handleStarsPayment(message, chatId, userId);
+    return;
+  }
 
-    if (payload.startsWith('topup:') || payload.startsWith('svc:')) {
-      const parts = payload.split(':');
-      const targetUserId = Number(parts[1]) || userId;
-      const amountCents = Number(parts[2]) || 0;
-      const targetService = payload.startsWith('svc:') ? parts[3] : null;
-      const targetCountry = payload.startsWith('svc:') ? parts[4] : null;
-      const chargeId = String(sp.telegram_payment_charge_id || '').trim();
-
-      if (sp.currency !== 'XTR' || !chargeId) {
-        console.error('Ignoring successful_payment with unexpected currency/charge id', {
-          currency: sp.currency,
-          chargeId,
-          userId,
-        });
-        return;
-      }
-
-      if (targetUserId && amountCents > 0) {
-        // Idempotency: Telegram may redeliver this update; credit each charge id at most once.
-        const claimed = await claimPaymentReceipt({
-          provider: 'stars',
-          externalId: chargeId,
-          userId: targetUserId,
-          amountCents,
-        });
-        if (!claimed) {
-          console.warn('Duplicate Stars successful_payment ignored', { chargeId, userId: targetUserId });
-          return;
-        }
-
-        const updatedWallet = await creditWallet({
-          userId: targetUserId,
-          amountCents,
-          type: 'deposit',
-          referenceId: paymentReceiptKey('stars', chargeId),
-          note: `Telegram Stars (${sp.total_amount} ⭐)`,
-        });
-        await markPaymentReceiptCredited('stars', chargeId);
-
-        // From here on the money is credited; nothing below may throw (a throw would make
-        // Telegram redeliver the update).
-        try {
-          await sendHtml(
-            chatId,
-            [
-              t(userLang, 'bot_stars_paid_title'),
-              '',
-              t(userLang, 'bot_stars_paid_line', { stars: sp.total_amount }),
-              t(userLang, 'bot_credited_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
-              t(userLang, 'bot_balance_line', { bal: escapeHtml(centsToUsdString(updatedWallet.balanceCents)) }),
-            ].join('\n'),
-            targetService ? undefined : buildMainMenuKeyboard(false, updatedWallet.balanceCents, userLang)
-          );
-
-          if (targetService && targetCountry) {
-            await runBuyNumberAction({
-              chatId,
-              userId: targetUserId,
-              serviceCode: targetService,
-              countryId: targetCountry,
-              lang: userLang,
-            });
-          }
-        } catch (err) {
-          console.error('Post-credit Stars handling failed (wallet already credited)', {
-            chargeId,
-            userId: targetUserId,
-            error: err && err.message,
-          });
-        }
-      }
-    }
+  if (await isMaintenance()) {
+    const mLang = await getUserLang(null, message.from?.language_code);
+    await sendHtml(chatId, t(mLang, 'bot_maintenance'));
     return;
   }
 
@@ -193,79 +110,18 @@ export default async function (message) {
     return;
   }
 
-  const access = await checkAccess(userId);
   const lang = await getUserLang(userId, message.from?.language_code);
+  await refreshMiniAppUrl(userId);
 
-  // First-time setup flow: `/setkey <API_KEY>` claims ownership if no owner is set yet
-  if (command === '/setkey') {
-    if (access.hasOwner && !access.isOwner) {
-      await sendHtml(chatId, t(lang, 'admin_denied'));
-      return;
-    }
-
-    const newKey = args[0]?.trim();
-    if (!newKey) {
-      await sendHtml(chatId, t(lang, 'admin_usage', { usage: '<code>/setkey YOUR_API_KEY</code>' }));
-      return;
-    }
-
-    try {
-      await api.deleteMessage({ chat_id: chatId, message_id: message.message_id });
-    } catch (e) {
-      if (!(e instanceof BotApiError && e.code === 400)) {
-        console.warn('Could not delete /setkey message:', e.message);
-      }
-    }
-
-    const { baseUrl } = await getApiConfig();
-    const client = createProviderClient(newKey, baseUrl);
-    let balanceCheck;
-    try {
-      balanceCheck = await client.getBalance();
-    } catch (err) {
-      await sendHtml(chatId, t(lang, 'admin_setkey_unreachable', { err: escapeHtml(err.message) }));
-      return;
-    }
-
-    if (!balanceCheck.ok) {
-      await sendHtml(
-        chatId,
-        t(lang, 'admin_setkey_rejected', { err: escapeHtml(balanceCheck.error || balanceCheck.raw) })
-      );
-      return;
-    }
-
-    if (!access.hasOwner && userId) {
-      await setOwner(userId, username);
-    }
-    await setSetting('provider_api_key', newKey);
-    const wallet = await getWallet(userId);
-
-    await sendHtml(
-      chatId,
-      [
-        t(lang, 'admin_setkey_saved', { bal: escapeHtml(balanceCheck.balance) }),
-        ...(access.hasOwner ? [] : [t(lang, 'admin_owner_set', { id: userId, name: escapeHtml(username) })]),
-        '',
-        t(lang, 'admin_key_deleted_note'),
-      ].join('\n'),
-      buildMainMenuKeyboard(true, wallet.balanceCents, lang)
-    );
-    return;
+  try {
+    await handleText({ message, chatId, userId, firstName, username, rawText, isCommand, command, args, lang });
+  } catch (err) {
+    if (!(err instanceof ServerApiError)) throw err;
+    await sendHtml(chatId, errorScreenText(err, lang));
   }
+}
 
-  // If no owner exists yet, guide user to run /setkey
-  if (!access.hasOwner) {
-    await sendHtml(chatId, getSetupNeededMessage(firstName));
-    return;
-  }
-
-  // Enforce blocklist
-  if (!access.authorized) {
-    await sendHtml(chatId, t(lang, 'restricted_msg'));
-    return;
-  }
-
+async function handleText({ message, chatId, userId, firstName, username, rawText, isCommand, command, args, lang }) {
   // Handle plain text messages (amount entry, TxID verification, or search)
   if (!isCommand) {
     const uiState = userId ? await getUserState(userId) : null;
@@ -280,7 +136,7 @@ export default async function (message) {
         return;
       }
       await clearUserState(userId);
-      const starsPerUsd = await getStarsPerUsd();
+      const me = await getMe(userId);
       await sendHtml(
         chatId,
         [
@@ -290,7 +146,12 @@ export default async function (message) {
           '',
           t(lang, 'bot_paymethod_hint'),
         ].join('\n'),
-        buildPaymentMethodsKeyboard({ amountCents, starsPerUsd, lang })
+        buildPaymentMethodsKeyboard({
+          amountCents,
+          starsPerUsd: Number(me.config?.starsPerUsd) || 50,
+          methods: me.config?.methods || null,
+          lang,
+        })
       );
       return;
     }
@@ -322,7 +183,7 @@ export default async function (message) {
           ].join('\n'),
           res.deposit.targetService
             ? undefined
-            : buildMainMenuKeyboard(access.isOwner, res.wallet.balanceCents, lang)
+            : buildMainMenuKeyboard(false, res.wallet.balanceCents, lang)
         );
         if (res.deposit.targetService && res.deposit.targetCountry) {
           await fulfillPendingServiceIfAny({
@@ -352,7 +213,7 @@ export default async function (message) {
             t(lang, 'bot_order_id_line', { id: res.deposit.id }),
             `ℹ️ ${escapeHtml(res.reason)}`,
           ].join('\n'),
-          buildMainMenuKeyboard(access.isOwner, null, lang)
+          buildMainMenuKeyboard(false, null, lang)
         );
         return;
       }
@@ -377,50 +238,24 @@ export default async function (message) {
       }
 
       await clearUserState(userId);
-      if ((await countOpenDeposits(userId)) >= MAX_OPEN_DEPOSITS_PER_USER) {
-        await sendHtml(chatId, t(lang, 'bot_too_many_deposits'));
-        return;
-      }
-      const dep = await createDepositRequest({
-        userId,
-        chatId,
-        amountCents,
-        method: 'crypto',
-        proofText: rawText,
-      });
-
-      const ownerId = await getOwnerId();
-      if (ownerId && dep) {
-        try {
-          const ownerLang = await getUserLang(ownerId);
-          await sendHtml(
-            ownerId,
-            [
-              t(ownerLang, 'admin_new_crypto_deposit'),
-              '',
-              t(ownerLang, 'bot_request_id_line', { id: dep.id }),
-              t(ownerLang, 'admin_dep_user_line', { name: escapeHtml(username), id: userId }),
-              t(ownerLang, 'bot_amount_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
-              t(ownerLang, 'admin_dep_proof_line', { proof: escapeHtml(rawText) }),
-            ].join('\n'),
-            buildDepositApprovalKeyboard(dep.id)
-          );
-        } catch (err) {
-          console.warn('Could not notify owner of deposit:', err.message);
-        }
-      }
-
+      // Deposits are real orders on the server (address + amount + auto-verification), so the
+      // amount goes through the same payment-method picker as a normal top-up.
+      const me = await getMe(userId);
       await sendHtml(
         chatId,
         [
-          t(lang, 'bot_deposit_submitted_title'),
+          t(lang, 'bot_paymethod_title'),
           '',
-          t(lang, 'bot_request_id_line', { id: dep ? dep.id : t(lang, 'bot_pending') }),
-          t(lang, 'bot_amount_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
+          t(lang, 'bot_topup_amount_line', { amt: escapeHtml(centsToUsdString(amountCents)) }),
           '',
-          t(lang, 'bot_deposit_submitted_note'),
+          t(lang, 'bot_paymethod_hint'),
         ].join('\n'),
-        buildMainMenuKeyboard(access.isOwner, null, lang)
+        buildPaymentMethodsKeyboard({
+          amountCents,
+          starsPerUsd: Number(me.config?.starsPerUsd) || 50,
+          methods: me.config?.methods || null,
+          lang,
+        })
       );
       return;
     }
@@ -552,12 +387,6 @@ export default async function (message) {
     await clearUserState(userId);
   }
 
-  // Owner-only administration commands live in lib/bot/admin_commands.js.
-  if (
-    (await handleAdminCommand({ message, chatId, userId, rawText, args, command, access, lang })) !== ADMIN_NOT_HANDLED
-  ) {
-    return;
-  }
 
 
   // ==========================================
@@ -567,83 +396,46 @@ export default async function (message) {
   if (command === '/start') {
     const startPayload = String(args[0] || '').trim();
 
-    // Auto-verify HesabPay return deep link: /start hesab_<orderId>_<transactionId>
+    // HesabPay return deep link: /start hesab_<orderId>_<transactionId>
     const hesabMatch = startPayload.match(/^hesab_(\d+)_([A-Za-z0-9_-]+)$/i);
     if (hesabMatch && userId) {
-      const orderId = Number(hesabMatch[1]);
       const transactionId = hesabMatch[2];
       try {
-        const res = await verifyHesabDeposit({ userId, orderId, transactionId, username });
+        const res = await apiPost(userId, '/api/wallet/hesab-verify', { orderId: Number(hesabMatch[1]), transactionId });
         const usd = (Number(res.creditedCents || 0) / 100).toFixed(2);
         const bal = (Number(res.balanceCents || 0) / 100).toFixed(2);
-        await sendHtml(
-          chatId,
-          t(lang, 'bot_hesab_verified', { usd, bal, tx: escapeHtml(transactionId) }),
-          {
-            inline_keyboard: [
-              [{ text: t(lang, 'bot_btn_open_panel'), web_app: { url: MINI_APP_URL } }],
-              [{ text: t(lang, 'bot_btn_home'), callback_data: 'menu:main' }],
-            ],
-          }
-        );
+        await sendHtml(chatId, t(lang, 'bot_hesab_verified', { usd, bal, tx: escapeHtml(transactionId) }), {
+          inline_keyboard: [
+            ...miniAppButtonRows(t(lang, 'bot_btn_open_panel'), '/wallet'),
+            [{ text: t(lang, 'bot_btn_home'), callback_data: 'menu:main' }],
+          ],
+        });
       } catch (err) {
         await sendHtml(
           chatId,
-          t(lang, 'bot_hesab_error', { err: escapeHtml(err.message || t(lang, 'bot_hesab_error_default')) })
+          t(lang, 'bot_hesab_error', { err: escapeHtml(apiErrorText(err, lang, t) || t(lang, 'bot_hesab_error_default')) })
         );
       }
       return;
     }
 
-    // Check for referral deep link payload: /start ref_<referrerUserId>
-    let refResult = null;
-    const refMatch = startPayload.match(/^ref_(\d+)$/i);
-    if (refMatch && userId) {
-      const referrerId = Number(refMatch[1]);
-      refResult = await processReferralJoin({
-        referredUserId: userId,
-        referrerUserId: referrerId,
-      });
-      if (refResult.awarded && refResult.pointsAwarded > 0) {
-        try {
-          const refLang = await getUserLang(referrerId);
-          await sendHtml(
-            referrerId,
-            t(refLang, 'ref_notify_referrer', {
-              pts: refResult.pointsAwarded.toLocaleString(),
-              bal: Number(refResult.referrerBalance || 0).toLocaleString(),
-            })
-          );
-        } catch {
-          // Ignore if referrer blocked the bot
-        }
-      }
-    }
+    // Account on the main server (created on first contact) + referral from ref_<code> / ref_<tgId>.
+    // The server credits referral points and notifies the referrer itself.
+    const started = await apiPost(userId, '/api/bot/start', { startParam: startPayload || null });
+    const startLang = started?.user?.lang || lang;
 
-    const hasLang = await hasUserSelectedLang(userId);
-    if (!hasLang) {
-      const bonusLine =
-        refResult?.awarded && refResult.welcomeBonusPoints > 0
-          ? `\n\n${t(lang, 'ref_welcome_bonus', { pts: refResult.welcomeBonusPoints.toLocaleString() })}`
-          : '';
-      await sendHtml(
-        chatId,
-        getFirstStartLanguageMessage(firstName) + bonusLine,
-        buildLanguageKeyboard(lang, false)
-      );
+    if (!started?.langChosen) {
+      let welcomePts = 0;
+      if (started?.isNew && started?.referrer) {
+        const me = await getMe(userId).catch(() => null);
+        welcomePts = Number(me?.referral?.welcomePoints || 0);
+      }
+      const bonusLine = welcomePts > 0 ? `\n\n${t(startLang, 'ref_welcome_bonus', { pts: welcomePts.toLocaleString() })}` : '';
+      await sendHtml(chatId, getFirstStartLanguageMessage(firstName) + bonusLine, buildLanguageKeyboard(startLang, false));
       return;
     }
-    const { apiKey } = await getApiConfig();
-    const [wallet, currency, afnRate] = await Promise.all([
-      getWallet(userId),
-      getUserCurrency(userId),
-      getAfnPerUsd(),
-    ]);
-    await sendHtml(
-      chatId,
-      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance, currency, afnRate),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang, currency, afnRate)
-    );
+    const home = await renderHome(userId, firstName, startLang);
+    await sendHtml(chatId, home.text, home.keyboard);
     return;
   }
 
@@ -668,24 +460,18 @@ export default async function (message) {
   }
 
   if (command === '/currency' || command === '/cur') {
-    const afnRate = await getAfnPerUsd();
     if (args[0]) {
-      const saved = await setUserCurrency(userId, args[0]);
-      const wallet = await getWallet(userId);
-      const { apiKey } = await getApiConfig();
-      await sendHtml(
-        chatId,
-        getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance, saved, afnRate),
-        buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang, saved, afnRate)
-      );
+      await setUserCurrency(userId, args[0]);
+      const home = await renderHome(userId, firstName, lang);
+      await sendHtml(chatId, home.text, home.keyboard);
       return;
     }
-    const current = await getUserCurrency(userId);
+    const [current, me] = await Promise.all([getUserCurrency(userId), getMe(userId)]);
     await sendHtml(
       chatId,
       t(lang, 'bot_currency_title', {
         current: t(lang, current === 'AFN' ? 'bot_cur_afn' : 'bot_cur_usd'),
-        rate: afnRate,
+        rate: me.config?.afnPerUsd ?? '—',
       }),
       {
         inline_keyboard: [
@@ -708,13 +494,8 @@ export default async function (message) {
   if (command === '/lang' || command === '/language') {
     if (args[0]) {
       const saved = await setUserLang(userId, args[0]);
-      const wallet = await getWallet(userId);
-      const { apiKey } = await getApiConfig();
-      await sendHtml(
-        chatId,
-        getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, saved, wallet.pointsBalance),
-        buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, saved)
-      );
+      const home = await renderHome(userId, firstName, saved);
+      await sendHtml(chatId, home.text, home.keyboard);
       return;
     }
     await sendHtml(chatId, t(lang, 'lang_title'), buildLanguageKeyboard(lang));
@@ -740,14 +521,12 @@ export default async function (message) {
 
   // Mandatory /paysupport & /terms commands for Telegram Stars Bot Payments compliance
   if (command === '/paysupport') {
-    const ownerId = await getOwnerId();
+    const me = await getMe(userId).catch(() => null);
+    const support = String(me?.config?.supportUsername || '').replace(/^@/, '');
     await sendHtml(
       chatId,
-      [
-        t(lang, 'bot_paysupport'),
-        ...(ownerId ? ['', t(lang, 'bot_paysupport_admin', { id: ownerId })] : []),
-      ].join('\n'),
-      buildMainMenuKeyboard(access.isOwner, null, lang)
+      [t(lang, 'bot_paysupport'), ...(support ? ['', t(lang, 'bot_paysupport_contact', { user: escapeHtml(support) })] : [])].join('\n'),
+      buildMainMenuKeyboard(false, null, lang)
     );
     return;
   }
@@ -756,28 +535,19 @@ export default async function (message) {
     await sendHtml(
       chatId,
       t(lang, 'bot_terms'),
-      buildMainMenuKeyboard(access.isOwner, null, lang)
+      buildMainMenuKeyboard(false, null, lang)
     );
     return;
   }
 
   if (command === '/help') {
-    const wallet = await getWallet(userId);
-    await sendHtml(
-      chatId,
-      getHelpMessage(access.isOwner, lang),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang)
-    );
+    const home = await renderHome(userId, firstName, lang);
+    await sendHtml(chatId, getHelpMessage(false, lang), home.keyboard || buildMainMenuKeyboard(false, null, lang));
     return;
   }
 
   if (command === '/balance') {
-    if (!access.isOwner) {
-      await runWalletAction(chatId, userId, null, lang);
-      return;
-    }
-    const wallet = await getWallet(userId);
-    await runBalanceAction(chatId, null, lang, wallet.balanceCents);
+    await runWalletAction(chatId, userId, null, lang);
     return;
   }
 
@@ -800,7 +570,7 @@ export default async function (message) {
       await sendHtml(
         chatId,
         t(lang, 'bot_search_none', { q: escapeHtml(query) }),
-        buildMainMenuKeyboard(access.isOwner, null, lang)
+        buildMainMenuKeyboard(false, null, lang)
       );
       return;
     }
@@ -824,7 +594,7 @@ export default async function (message) {
       lines.join('\n'),
       matchedServices.length > 0
         ? buildServiceSelectionKeyboard(matchedServices, 0, 'search', lang)
-        : buildMainMenuKeyboard(access.isOwner, null, lang)
+        : buildMainMenuKeyboard(false, null, lang)
     );
     return;
   }
@@ -862,7 +632,7 @@ export default async function (message) {
       '',
       t(lang, 'bot_countries_hint'),
     ];
-    await sendHtml(chatId, lines.join('\n'), buildMainMenuKeyboard(access.isOwner, null, lang));
+    await sendHtml(chatId, lines.join('\n'), buildMainMenuKeyboard(false, null, lang));
     return;
   }
 
@@ -902,7 +672,7 @@ export default async function (message) {
       await sendHtml(chatId, t(lang, 'bot_usage', { usage: '/status &lt;activation_id&gt;' }));
       return;
     }
-    await runCheckStatusAction(chatId, userId, args[0], null, lang, access.isOwner);
+    await runCheckStatusAction(chatId, userId, args[0], null, lang, false);
     return;
   }
 
@@ -911,7 +681,7 @@ export default async function (message) {
       await sendHtml(chatId, t(lang, 'bot_usage', { usage: '/cancel &lt;activation_id&gt;' }));
       return;
     }
-    await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.CANCEL, null, lang, access.isOwner);
+    await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.CANCEL, null, lang, false);
     return;
   }
 
@@ -920,7 +690,7 @@ export default async function (message) {
       await sendHtml(chatId, t(lang, 'bot_usage', { usage: '/finish &lt;activation_id&gt;' }));
       return;
     }
-    await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.COMPLETE, null, lang, access.isOwner);
+    await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.COMPLETE, null, lang, false);
     return;
   }
 
@@ -929,13 +699,88 @@ export default async function (message) {
       await sendHtml(chatId, t(lang, 'bot_usage', { usage: '/next &lt;activation_id&gt;' }));
       return;
     }
-    await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.REQUEST_MORE_SMS, null, lang, access.isOwner);
+    await runSetStatusAction(chatId, userId, args[0], ActivationSetStatus.REQUEST_MORE_SMS, null, lang, false);
     return;
   }
 
   await sendHtml(
     chatId,
     t(lang, 'unrecognized_msg'),
-    buildMainMenuKeyboard(access.isOwner, null, lang)
+    buildMainMenuKeyboard(false, null, lang)
   );
+}
+
+/**
+ * successful_payment → main server (credits once per Telegram charge id; for single-number
+ * invoices it also buys the number). The server is the only place money moves.
+ */
+async function handleStarsPayment(message, chatId, userId) {
+  const sp = message.successful_payment;
+  const lang = await getUserLang(userId, message.from?.language_code);
+  let res;
+  try {
+    res = await apiPost(userId, '/api/bot/stars/paid', {
+      chargeId: sp.telegram_payment_charge_id,
+      providerChargeId: sp.provider_payment_charge_id,
+      payload: sp.invoice_payload,
+      currency: sp.currency,
+      totalAmount: sp.total_amount,
+      payerTelegramId: userId,
+    });
+  } catch (err) {
+    console.error('Stars payment could not be credited by the server', {
+      chargeId: sp.telegram_payment_charge_id,
+      userId,
+      error: err?.message,
+    });
+    // Server unreachable / 5xx: fail the update so Telegram redelivers it. Crediting is idempotent
+    // per charge id on the server, so a retry can never credit twice — but a swallowed error here
+    // would leave the customer charged and not credited.
+    if (!err?.status || err.status >= 500) throw err;
+    try {
+      await sendHtml(chatId, t(lang, 'bot_stars_paid_pending', { id: escapeHtml(sp.telegram_payment_charge_id || '') }));
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
+  if (!res || res.duplicate) return; // Telegram redelivered the update: already handled
+
+  try {
+    const purchase = res.purchase;
+    await sendHtml(
+      chatId,
+      [
+        t(lang, 'bot_stars_paid_title'),
+        '',
+        t(lang, 'bot_stars_paid_line', { stars: sp.total_amount }),
+        t(lang, 'bot_credited_line', { amt: escapeHtml(centsToUsdString(Number(res.creditedCents || 0))) }),
+        t(lang, 'bot_balance_line', { bal: escapeHtml(centsToUsdString(Number(res.balanceCents || 0))) }),
+      ].join('\n'),
+      purchase ? undefined : buildMainMenuKeyboard(false, Number(res.balanceCents || 0), lang)
+    );
+    if (purchase && purchase.ok) {
+      await sendHtml(
+        chatId,
+        [
+          t(lang, 'bot_stars_number_ready'),
+          '',
+          t(lang, 'phone_label', { phone: escapeHtml(String(purchase.phoneNumber || '').replace(/^\+/, '')) }),
+          `${escapeHtml(findServiceName(purchase.serviceCode))} · ${escapeHtml(findCountryName(purchase.countryId, lang))}`,
+          t(lang, 'act_id_label', { id: escapeHtml(purchase.activationId) }),
+          '',
+          t(lang, 'waiting_sms'),
+        ].join('\n'),
+        buildActivationControlKeyboard(purchase.activationId, purchase.serviceCode, purchase.countryId, lang)
+      );
+    } else if (purchase) {
+      await sendHtml(
+        chatId,
+        t(lang, 'bot_stars_number_failed', { err: escapeHtml(apiErrorText(purchase, lang, t)) }),
+        buildMainMenuKeyboard(false, Number(res.balanceCents || 0), lang)
+      );
+    }
+  } catch (err) {
+    console.error('Post-credit Stars reply failed (wallet already credited on the server)', err?.message);
+  }
 }

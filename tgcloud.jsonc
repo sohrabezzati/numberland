@@ -1,7 +1,6 @@
 {
-  "static": {
-    "source": "dist",
-    "spa": true
-  },
+  // The Mini App is served by the main Gelim site (MINIAPP_URL, /panel) and talks to the main
+  // API; tgcloud only runs the chat bot. `false` removes the old tgcloud-hosted site on next push.
+  "static": false,
   "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json"
 }

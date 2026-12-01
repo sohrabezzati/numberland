@@ -10,117 +10,81 @@ export class ApiError extends Error {
 
 import { rawWebApp, type TgWebApp } from '../telegram';
 
+/** Inside Telegram (any client that hands us signed initData). */
 export function getTelegramWebApp(): TgWebApp | null {
   const tg = rawWebApp();
-  return tg && tg.initData && tg.Serverless ? tg : null;
+  return tg && tg.initData ? tg : null;
 }
 
 export function isTelegramMiniApp(): boolean {
   return Boolean(getTelegramWebApp());
 }
 
-function callTgEndpoint<T>(name: string, input: Record<string, unknown>): Promise<T> {
+// ---- Mini App session: initData → /api/auth/telegram → bearer token (no cookies in Telegram's iframe)
+const TOKEN_KEY = 'gelim_tg_token';
+let tgToken: string | null = (() => {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+})();
+let signingIn: Promise<string> | null = null;
+
+export interface TelegramSignIn {
+  token: string;
+  isNew: boolean;
+  startParam: string | null;
+  user: unknown;
+}
+
+/** Signs in with the Mini App's verified initData. Concurrent callers share one request. */
+export function telegramSignIn(): Promise<string> {
+  if (signingIn) return signingIn;
   const tg = getTelegramWebApp();
-  if (!tg?.Serverless) return Promise.reject(new ApiError('Telegram WebApp unavailable', 500));
-  return new Promise<T>((resolve, reject) => {
-    tg.Serverless!.call(name, input, (err, result) => {
-      if (err) {
-        reject(new ApiError(err.message || 'Endpoint error', 400, err.parameters?.code || err.type));
-      } else {
-        resolve(result as T);
+  if (!tg?.initData) return Promise.reject(new ApiError('Telegram WebApp unavailable', 401, 'NO_INIT_DATA'));
+  signingIn = (async () => {
+    try {
+      const res = await fetch('/api/auth/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tg.initData }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.token) throw new ApiError(data?.error || `Sign-in failed (${res.status})`, res.status, data?.code);
+      tgToken = String(data.token);
+      try {
+        sessionStorage.setItem(TOKEN_KEY, tgToken);
+      } catch {
+        /* storage may be blocked */
       }
-    });
-  });
+      return tgToken;
+    } finally {
+      signingIn = null;
+    }
+  })();
+  return signingIn;
 }
 
-function parseQuery(path: string): Record<string, unknown> {
-  const idx = path.indexOf('?');
-  if (idx === -1) return {};
-  const out: Record<string, unknown> = {};
-  const sp = new URLSearchParams(path.slice(idx + 1));
-  for (const [k, v] of sp.entries()) out[k] = v;
-  return out;
-}
-
-async function callTelegramBridge<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const clean = path.split('?')[0];
-  const qs = parseQuery(path);
-  const payload = { ...qs, ...((body && typeof body === 'object' ? body : {}) as Record<string, unknown>) };
-
-  if (clean === '/api/bootstrap') {
-    const raw = await callTgEndpoint<Record<string, unknown>>('getBootstrap', {});
-    const u = (raw.user as Record<string, unknown>) || {};
-    return {
-      ...raw,
-      user: {
-        id: Number(u.id || 0),
-        email: null,
-        phone: null,
-        name: String(u.firstName || u.username || 'Telegram User'),
-        role: u.isOwner ? 'owner' : 'user',
-        status: 'active',
-        referralCode: String((raw.referral as Record<string, unknown>)?.inviteLink || ''),
-        lang: (raw.lang as string) || 'fa',
-        currency: (raw.currency as string) === 'AFN' ? 'AFN' : 'USD',
-        emailVerified: true,
-        createdAt: 0,
-      },
-      notifications: Array.isArray(raw.notifications) ? raw.notifications : [],
-      featuredPromo: raw.featuredPromo || null,
-    } as T;
-  }
-
-  if (clean === '/api/auth/me') {
-    const boot = await callTelegramBridge<{ user: unknown }>('GET', '/api/bootstrap');
-    return { user: boot.user } as T;
-  }
-  if (clean === '/api/prefs') {
-    if (payload.lang) await callTgEndpoint('setLanguage', { lang: payload.lang });
-    if (payload.currency) await callTgEndpoint('setCurrency', { currency: payload.currency });
-    return { ok: true } as T;
-  }
-  if (clean === '/api/smm/catalog') return callTgEndpoint<T>('getSmmCatalog', payload);
-  if (clean === '/api/smm/buy') return callTgEndpoint<T>('buySmmService', payload);
-  if (clean === '/api/smm/status') return callTgEndpoint<T>('checkSmmOrder', payload);
-  if (clean === '/api/smm/manage') return callTgEndpoint<T>('manageSmmOrder', payload);
-  if (clean === '/api/digital/catalog') return callTgEndpoint<T>('getDigitalCatalog', payload);
-  if (clean === '/api/digital/buy') return callTgEndpoint<T>('buyDigitalProduct', payload);
-  if (clean === '/api/digital/status') return callTgEndpoint<T>('checkDigitalOrder', payload);
-  if (clean === '/api/numbers/prices') return callTgEndpoint<T>('getServicePrices', payload);
-  if (clean === '/api/numbers/buy') return callTgEndpoint<T>('buyNumber', payload);
-  if (clean === '/api/numbers/status') return callTgEndpoint<T>('checkStatus', payload);
-  if (clean === '/api/numbers/action') return callTgEndpoint<T>('setActivationStatus', payload);
-  if (clean === '/api/wallet/deposit-order') return callTgEndpoint<T>('createPaymentOrder', payload);
-  if (clean === '/api/wallet/verify-order') return callTgEndpoint<T>('verifyPaymentOrder', payload);
-  if (clean === '/api/wallet/hesab-session') return callTgEndpoint<T>('createHesabSession', payload);
-  if (clean === '/api/wallet/hesab-verify') return callTgEndpoint<T>('verifyHesabPayment', payload);
-  if (clean === '/api/wallet/stars-invoice') return callTgEndpoint<T>('createStarsInvoice', payload);
-  if (clean === '/api/promos/redeem') return callTgEndpoint<T>('redeemPromo', payload);
-  if (clean === '/api/notifications/read') return callTgEndpoint<T>('markNotificationsRead', {});
-  if (clean === '/api/auth/logout' || clean === '/api/auth/account') {
-    // Telegram sessions are tied to the Telegram account; there is nothing to log out of or delete here.
-    throw new ApiError('This action is not available inside Telegram.', 400, 'NOT_AVAILABLE_IN_TELEGRAM');
-  }
-  if (clean === '/api/auth/sessions') {
-    return {
-      sessions: [{ id: 'telegram', userAgent: 'Telegram Mini App', ip: 'Telegram', createdAt: 0, current: true }],
-    } as T;
-  }
-
-  throw new ApiError(`Unsupported Telegram endpoint: ${method} ${clean}`, 400);
-}
-
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  if (isTelegramMiniApp()) {
-    return callTelegramBridge<T>(method, path, body);
-  }
+async function request<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
+  const inTg = isTelegramMiniApp();
+  if (inTg && !tgToken) await telegramSignIn();
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (inTg && tgToken) headers.Authorization = `Bearer ${tgToken}`;
   const res = await fetch(path, {
     method,
-    credentials: 'include',
-    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    credentials: inTg ? 'omit' : 'include',
+    headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && inTg && !retried) {
+    // Session expired or revoked: re-verify initData once and retry.
+    tgToken = null;
+    await telegramSignIn();
+    return request<T>(method, path, body, true);
+  }
   if (!res.ok) {
     throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.code);
   }

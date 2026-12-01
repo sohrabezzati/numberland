@@ -17,6 +17,11 @@ interface U {
   orderCount: number;
   referralCount: number;
   createdAt: number;
+  telegramId: number | null;
+  telegramUsername: string | null;
+  authKind: string;
+  mergedInto: number | null;
+  botBlocked: boolean;
 }
 
 export function Users() {
@@ -26,8 +31,9 @@ export function Users() {
   const [q, setQ] = useState('');
   const dq = useDebounced(q);
   const [page, setPage] = useState(0);
-  const d = useLoad(() => api.get<{ users: U[]; total: number; page: number; totalPages: number }>(`/users${qs({ q: dq, page })}`), [dq, page]);
-  useEffect(() => setPage(0), [dq]);
+  const [kind, setKind] = useState('all');
+  const d = useLoad(() => api.get<{ users: U[]; total: number; page: number; totalPages: number }>(`/users${qs({ q: dq, page, kind })}`), [dq, page, kind]);
+  useEffect(() => setPage(0), [dq, kind]);
   const [adj, setAdj] = useState<{ user: U; kind: string; amount: string; note: string } | null>(null);
 
   const update = (u: U, patch: Record<string, string>, label: string) => {
@@ -40,7 +46,14 @@ export function Users() {
       <PageHead title={t('کاربران', 'Users')} sub={t(`${num(d.data?.total || 0)} کاربر`, `${num(d.data?.total || 0)} users`)} />
       <Card pad={false}>
         <div class="a-filters">
-          <input class="a-input" type="search" placeholder={t('نام، ایمیل، تلفن یا شناسه…', 'Name, email, phone or id…')} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
+          <input class="a-input" type="search" placeholder={t('نام، ایمیل، تلفن، شناسه یا @تلگرام…', 'Name, email, phone, id or @telegram…')} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
+          <select class="a-input" value={kind} onChange={(e) => setKind((e.target as HTMLSelectElement).value)} aria-label={t('نوع حساب', 'Account type')}>
+            <option value="all">{t('همه حساب‌ها', 'All accounts')}</option>
+            <option value="telegram">{t('فقط تلگرام', 'Telegram only')}</option>
+            <option value="web">{t('فقط وب', 'Web only')}</option>
+            <option value="linked">{t('وب + تلگرام', 'Web + Telegram')}</option>
+            <option value="merged">{t('ادغام‌شده', 'Merged (closed)')}</option>
+          </select>
         </div>
         {d.data?.users.length ? (
           <div class="a-table-wrap">
@@ -63,12 +76,18 @@ export function Users() {
                     <td>
                       <strong>{u.name}</strong>
                       <span class="a-sub" dir="ltr">
-                        #{u.id} · {u.email || u.phone}
+                        #{u.id}
+                        {u.email || u.phone ? ` · ${u.email || u.phone}` : ''}
+                        {u.telegramId ? ` · ✈️ ${u.telegramUsername ? `@${u.telegramUsername}` : u.telegramId}` : ''}
                       </span>
                     </td>
                     <td>
                       <Badge tone={u.role === 'user' ? 'muted' : 'accent'}>{u.role}</Badge>
-                      {u.status === 'blocked' && <Badge tone="bad">{t('مسدود', 'Blocked')}</Badge>}
+                      {u.status === 'blocked' && !u.mergedInto && <Badge tone="bad">{t('مسدود', 'Blocked')}</Badge>}
+                      {u.mergedInto && <Badge tone="muted">{t(`ادغام در #${u.mergedInto}`, `Merged into #${u.mergedInto}`)}</Badge>}
+                      {u.authKind === 'telegram' && <Badge tone="accent">{t('تلگرام', 'Telegram')}</Badge>}
+                      {u.authKind !== 'telegram' && u.telegramId && <Badge tone="accent">{t('وب + تلگرام', 'Web + Telegram')}</Badge>}
+                      {u.botBlocked && <Badge tone="muted">{t('ربات را بسته', 'Blocked the bot')}</Badge>}
                     </td>
                     <td class="num">{usd(u.balanceCents)}</td>
                     <td class="num">{num(u.pointsBalance)}</td>
@@ -84,6 +103,19 @@ export function Users() {
                       {u.id !== me?.user.id && u.role !== 'owner' && (u.role === 'user' || isOwner) && (
                         <Btn small variant="ghost" busy={busy === `u:${u.id}`} onClick={() => update(u, { status: u.status === 'active' ? 'blocked' : 'active' }, u.status === 'active' ? t('مسدود شود', 'Block this user') : t('رفع مسدودی', 'Unblock this user'))}>
                           {u.status === 'active' ? t('مسدود', 'Block') : t('رفع مسدودی', 'Unblock')}
+                        </Btn>
+                      )}{' '}
+                      {isOwner && u.telegramId && u.authKind !== 'telegram' && (
+                        <Btn
+                          small
+                          variant="ghost"
+                          busy={busy === `tg:${u.id}`}
+                          onClick={() => {
+                            if (!confirm(t('اتصال تلگرام این کاربر قطع شود؟', 'Disconnect this user’s Telegram?'))) return;
+                            void run(`tg:${u.id}`, () => api.post(`/users/${u.id}/telegram-unlink`).then(() => d.reload()), t('قطع شد', 'Disconnected'));
+                          }}
+                        >
+                          {t('قطع تلگرام', 'Unlink Telegram')}
                         </Btn>
                       )}{' '}
                       {isOwner && u.role !== 'owner' && u.id !== me?.user.id && (

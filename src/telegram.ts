@@ -46,13 +46,7 @@ export interface TgWebApp {
     notificationOccurred: (type: 'error' | 'success' | 'warning') => void;
     selectionChanged: () => void;
   };
-  Serverless?: {
-    call: (
-      name: string,
-      input: Record<string, unknown>,
-      cb: (err: { message?: string; type?: string; parameters?: { code?: string } } | null, result?: unknown) => void
-    ) => void;
-  };
+
 }
 
 /** The raw WebApp object whenever the SDK script is present (even outside Telegram). */

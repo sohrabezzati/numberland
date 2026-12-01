@@ -1,25 +1,16 @@
 import {
   usdToCents,
   centsToUsdString,
-  checkAccess,
-  getApiConfig,
-  getMarkupPercent,
-  getStarsPerUsd,
   getUserLang,
   setUserLang,
-  getUserCurrency,
   setUserCurrency,
-  getAfnPerUsd,
-  getProSmmApiKey,
-  getWallet,
-  getDepositRequest,
-  resolveDepositRequest,
-  approveDepositAndCredit,
   setUserState,
   getUserState,
   clearUserState,
 } from '../lib/store.js';
-import { createProSmmClient } from '../lib/prosmm.js';
+import { apiGet, apiPost, getMe, qs, rememberTgUser, ServerApiError, apiErrorText } from '../lib/server_api.js';
+import { isMaintenance } from '../lib/maintenance.js';
+import { renderHome, errorScreenText } from '../lib/bot_home.js';
 import {
   runSmmMenuAction,
   runSmmPlatformServicesAction,
@@ -28,6 +19,7 @@ import {
   runPlaceSmmOrderAction,
   runSmmOrdersListAction,
   runCheckSmmOrderAction,
+  runSmmManageAction,
 } from '../lib/smm_actions.js';
 import {
   runDigitalMenuAction,
@@ -37,7 +29,6 @@ import {
   runDigitalOrdersListAction,
   runCheckDigitalOrderAction,
 } from '../lib/digital_actions.js';
-import { createProviderClient, applyMarkup } from '../lib/provider.js';
 import {
   buildTopUpAmountKeyboard,
   buildPaymentMethodsKeyboard,
@@ -61,10 +52,9 @@ import {
   buildMainMenuKeyboard,
   buildCountrySelectionKeyboard,
   buildServiceSelectionKeyboard,
-  getWelcomeMessage,
   getHelpMessage,
+  refreshMiniAppUrl,
 } from '../lib/ui.js';
-import { notifyDepositApproved, notifyDepositRejected } from '../lib/deposit_notify.js';
 import { t, getLanguageInfo } from '../lib/i18n.js';
 import {
   runWalletAction,
@@ -72,9 +62,6 @@ import {
   runStarsMenuAction,
   runSendStarsInvoiceAction,
   runCryptoDepositPromptAction,
-  runPlatformStatsAction,
-  runAdminUsersAction,
-  runBalanceAction,
   runCountryServicesAction,
   runServiceCountriesAction,
   runBuyNumberAction,
@@ -85,6 +72,28 @@ import {
 
 export default async function (cb) {
   if (!cb) return;
+  rememberTgUser(cb.from);
+
+  if (await isMaintenance()) {
+    const mLang = await getUserLang(null, cb.from?.language_code);
+    await safeAnswerCallback(cb.id, t(mLang, 'bot_maintenance'), true);
+    return;
+  }
+
+  const lang = await getUserLang(cb.from?.id, cb.from?.language_code);
+  try {
+    await handleCallback(cb, lang);
+  } catch (err) {
+    if (!(err instanceof ServerApiError)) throw err;
+    // Restricted account, unreachable server, or a refused request: tell the user, don't retry.
+    await safeAnswerCallback(cb.id, apiErrorText(err, lang, t).slice(0, 190), true).catch(() => {});
+    if (err.code === 'RESTRICTED' && cb.message?.chat?.id) {
+      await sendHtml(cb.message.chat.id, errorScreenText(err, lang)).catch(() => {});
+    }
+  }
+}
+
+async function handleCallback(cb, lang) {
 
   const userId = cb.from?.id;
   const firstName = cb.from?.first_name || '';
@@ -92,13 +101,8 @@ export default async function (cb) {
   const messageId = cb.message?.message_id;
   const data = cb.data || '';
 
-  const access = await checkAccess(userId);
-  const lang = await getUserLang(userId, cb.from?.language_code);
-
-  if (!access.authorized) {
-    await safeAnswerCallback(cb.id, t(lang, 'bot_toast_restricted'), true);
-    return;
-  }
+  // There is no admin in the bot; the server enforces restricted accounts (403 RESTRICTED).
+  await refreshMiniAppUrl(userId);
 
   if (!chatId || !messageId || data === 'noop') {
     await safeAnswerCallback(cb.id);
@@ -116,55 +120,31 @@ export default async function (cb) {
     const saved = await setUserLang(userId, newCode);
     const info = getLanguageInfo(saved);
     await safeAnswerCallback(cb.id, `${info.flag} ${info.native}`);
-    const [{ apiKey }, wallet, currency, afnRate] = await Promise.all([
-      getApiConfig(),
-      getWallet(userId),
-      getUserCurrency(userId),
-      getAfnPerUsd(),
-    ]);
-    await editHtml(
-      chatId,
-      messageId,
-      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, saved, wallet.pointsBalance, currency, afnRate),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, saved, currency, afnRate)
-    );
+    const home = await renderHome(userId, firstName, saved);
+    await editHtml(chatId, messageId, home.text, home.keyboard);
     return;
   }
 
   if (data.startsWith('setcur:')) {
     const [, curCode, target] = data.split(':');
     const saved = await setUserCurrency(userId, curCode);
-    const afnRate = await getAfnPerUsd();
-    await safeAnswerCallback(cb.id, saved === 'AFN' ? `🇦🇫 AFG ($1 = ${afnRate})` : '🇺🇸 USD ($)');
     if (target === 'smm') {
+      await safeAnswerCallback(cb.id, saved === 'AFN' ? '🇦🇫 AFG' : '🇺🇸 USD ($)');
       await runSmmMenuAction(chatId, userId, messageId, lang);
       return;
     }
-    const [{ apiKey }, wallet] = await Promise.all([getApiConfig(), getWallet(userId)]);
-    await editHtml(
-      chatId,
-      messageId,
-      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance, saved, afnRate),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang, saved, afnRate)
-    );
+    const home = await renderHome(userId, firstName, lang);
+    const afnRate = home.me?.config?.afnPerUsd;
+    await safeAnswerCallback(cb.id, saved === 'AFN' ? `🇦🇫 AFG${afnRate ? ` ($1 = ${afnRate})` : ''}` : '🇺🇸 USD ($)');
+    await editHtml(chatId, messageId, home.text, home.keyboard);
     return;
   }
 
   if (data === 'menu:main') {
     if (userId) await clearUserState(userId);
     await safeAnswerCallback(cb.id);
-    const [{ apiKey }, wallet, currency, afnRate] = await Promise.all([
-      getApiConfig(),
-      getWallet(userId),
-      getUserCurrency(userId),
-      getAfnPerUsd(),
-    ]);
-    await editHtml(
-      chatId,
-      messageId,
-      getWelcomeMessage(firstName, Boolean(apiKey), wallet.balanceCents, lang, wallet.pointsBalance, currency, afnRate),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang, currency, afnRate)
-    );
+    const home = await renderHome(userId, firstName, lang);
+    await editHtml(chatId, messageId, home.text, home.keyboard);
     return;
   }
 
@@ -287,7 +267,8 @@ export default async function (cb) {
   }
 
   if (data.startsWith('smm:svc:')) {
-    const serviceId = Number(data.slice('smm:svc:'.length));
+    const rawSvc = data.slice('smm:svc:'.length);
+    const serviceId = /^\d+$/.test(rawSvc) ? Number(rawSvc) : rawSvc;
     await safeAnswerCallback(cb.id);
     await runSmmServiceDetailAction({ chatId, userId, serviceId, editMessageId: messageId, lang });
     return;
@@ -304,7 +285,7 @@ export default async function (cb) {
     await runSmmCheckoutAction({
       chatId,
       userId,
-      serviceId: Number(svcStr),
+      serviceId: /^\d+$/.test(svcStr) ? Number(svcStr) : svcStr,
       link: st.link,
       quantity: Number(qtyStr),
       editMessageId: messageId,
@@ -342,51 +323,23 @@ export default async function (cb) {
 
   if (data.startsWith('smm:chk:')) {
     const orderId = data.slice('smm:chk:'.length);
-    const res = await runCheckSmmOrderAction(chatId, userId, orderId, messageId, lang, access.isOwner);
+    const res = await runCheckSmmOrderAction(chatId, userId, orderId, messageId, lang, false);
     await safeAnswerCallback(cb.id, res ? t(lang, 'bot_toast_status', { status: res.status }) : t(lang, 'bot_toast_error'));
     return;
   }
 
-  if (data.startsWith('smm:refill:')) {
-    const orderId = data.slice('smm:refill:'.length);
-    const apiKey = await getProSmmApiKey();
-    if (!apiKey) {
-      await safeAnswerCallback(cb.id, t(lang, 'bot_toast_smm_unavailable'), true);
-      return;
-    }
-    try {
-      const res = await createProSmmClient(apiKey).createRefill(orderId);
-      await safeAnswerCallback(
-        cb.id,
-        res.ok ? t(lang, 'bot_toast_refill', { id: res.refillId }) : res.error || t(lang, 'bot_toast_refill_failed'),
-        !res.ok
-      );
-    } catch (err) {
-      await safeAnswerCallback(cb.id, err.message || t(lang, 'bot_toast_error'), true);
-    }
-    return;
-  }
-
-  if (data.startsWith('smm:cancel:')) {
-    const orderId = data.slice('smm:cancel:'.length);
-    const apiKey = await getProSmmApiKey();
-    if (!apiKey) {
-      await safeAnswerCallback(cb.id, t(lang, 'bot_toast_smm_unavailable'), true);
-      return;
-    }
-    try {
-      const res = await createProSmmClient(apiKey).cancelOrder(orderId);
-      await safeAnswerCallback(
-        cb.id,
-        res.ok ? t(lang, 'bot_toast_cancel_requested') : res.error || t(lang, 'bot_toast_cancel_failed'),
-        !res.ok
-      );
-      if (res.ok) {
-        await runCheckSmmOrderAction(chatId, userId, orderId, messageId, lang, access.isOwner);
-      }
-    } catch (err) {
-      await safeAnswerCallback(cb.id, err.message || t(lang, 'bot_toast_error'), true);
-    }
+  if (data.startsWith('smm:refill:') || data.startsWith('smm:cancel:')) {
+    const isRefill = data.startsWith('smm:refill:');
+    const providerOrderId = data.slice(isRefill ? 'smm:refill:'.length : 'smm:cancel:'.length);
+    const res = await runSmmManageAction({
+      chatId,
+      userId,
+      providerOrderId,
+      action: isRefill ? 'refill' : 'cancel',
+      editMessageId: messageId,
+      lang,
+    });
+    await safeAnswerCallback(cb.id, res.text, !res.ok);
     return;
   }
 
@@ -423,7 +376,7 @@ export default async function (cb) {
     if (userId) await clearUserState(userId);
     await safeAnswerCallback(cb.id);
     if (amountCents < 100) return;
-    const starsPerUsd = await getStarsPerUsd();
+    const me = await getMe(userId);
     await editHtml(
       chatId,
       messageId,
@@ -434,7 +387,12 @@ export default async function (cb) {
         '',
         t(lang, 'bot_paymethod_hint'),
       ].join('\n'),
-      buildPaymentMethodsKeyboard({ amountCents, starsPerUsd, lang })
+      buildPaymentMethodsKeyboard({
+        amountCents,
+        starsPerUsd: Number(me.config?.starsPerUsd) || 50,
+        methods: me.config?.methods || null,
+        lang,
+      })
     );
     return;
   }
@@ -464,18 +422,13 @@ export default async function (cb) {
   if (data.startsWith('chkout:')) {
     const [, serviceCode, countryId] = data.split(':');
     await safeAnswerCallback(cb.id, t(lang, 'bot_toast_checking_price'));
-    const { apiKey, baseUrl } = await getApiConfig();
-    if (!apiKey) {
-      await editHtml(chatId, messageId, t(lang, 'bot_gateway_not_configured'));
-      return;
-    }
-    const client = createProviderClient(apiKey, baseUrl);
-    const markupPercent = await getMarkupPercent();
-    const starsPerUsd = await getStarsPerUsd();
-    const priceRes = await client.getPrices(serviceCode, countryId);
-    const live = priceRes.ok ? priceRes.byCountry.get(String(countryId)) : null;
+    const [prices, me] = await Promise.all([
+      apiGet(userId, `/api/numbers/prices${qs({ serviceCode, countryId })}`),
+      getMe(userId),
+    ]);
+    const live = (prices?.countries || []).find((c) => String(c.id) === String(countryId));
 
-    if (!live || !Number.isFinite(live.basePrice)) {
+    if (!live || live.retailPrice === null || live.retailPrice === undefined || !(live.phones > 0)) {
       await editHtml(
         chatId,
         messageId,
@@ -485,8 +438,8 @@ export default async function (cb) {
       return;
     }
 
-    const retailPrice = applyMarkup(live.basePrice, markupPercent);
-    const retailCents = Math.max(1, usdToCents(retailPrice));
+    const retailCents = Math.max(1, usdToCents(Number(live.retailPrice)));
+    const starsPerUsd = Number(me.config?.starsPerUsd) || 50;
 
     await runServiceCheckoutAction({
       chatId,
@@ -527,15 +480,13 @@ export default async function (cb) {
   }
 
   if (data.startsWith('canceldep:')) {
-    const depId = Number(data.slice('canceldep:'.length)) || 0;
+    // Unpaid deposit orders expire on the server by themselves; just leave the payment flow.
     if (userId) await clearUserState(userId);
-    // Ownership guard: callback_data is client-controlled, so only the deposit's owner may cancel it.
-    if (depId && userId) await resolveDepositRequest(depId, 'expired', { userId });
     await safeAnswerCallback(cb.id, t(lang, 'bot_toast_order_cancelled'));
     await sendHtml(
       chatId,
       t(lang, 'bot_pay_order_cancelled'),
-      buildMainMenuKeyboard(access.isOwner, null, lang)
+      buildMainMenuKeyboard(false, null, lang)
     );
     return;
   }
@@ -562,101 +513,10 @@ export default async function (cb) {
     return;
   }
 
-  // Owner 1-tap approval / rejection for Binance & Crypto deposits
-  if (data.startsWith('dep:approve:') || data.startsWith('dep:reject:')) {
-    if (!access.isOwner) {
-      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_owner_only'), true);
-      return;
-    }
-    const isApprove = data.startsWith('dep:approve:');
-    const depId = Number(data.split(':')[2]);
-    const dep = await getDepositRequest(depId);
-    if (!dep) {
-      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_dep_not_found'), true);
-      return;
-    }
-    let updatedWallet = null;
-    if (isApprove) {
-      const approval = await approveDepositAndCredit(dep, { note: `Binance/Crypto Deposit #${dep.id}` });
-      if (!approval.ok) {
-        await safeAnswerCallback(
-          cb.id,
-          approval.reason === 'duplicate_tx'
-            ? t(lang, 'admin_toast_dup_tx')
-            : t(lang, 'admin_toast_already', { status: dep.status }),
-          true
-        );
-        return;
-      }
-      updatedWallet = approval.wallet;
-    } else {
-      const resolved = await resolveDepositRequest(depId, 'rejected');
-      if (!resolved) {
-        await safeAnswerCallback(cb.id, t(lang, 'admin_toast_already', { status: dep.status }), true);
-        return;
-      }
-    }
-
-    if (isApprove) {
-      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_dep_approved'));
-      await editHtml(
-        chatId,
-        messageId,
-        t(lang, 'admin_dep_approved_msg', {
-          id: dep.id,
-          user: dep.userId,
-          amt: escapeHtml(centsToUsdString(dep.amountCents)),
-          bal: escapeHtml(centsToUsdString(updatedWallet.balanceCents)),
-        })
-      );
-      await notifyDepositApproved(dep, updatedWallet);
-    } else {
-      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_dep_rejected'));
-      await editHtml(
-        chatId,
-        messageId,
-        t(lang, 'admin_dep_rejected_msg', {
-          id: dep.id,
-          user: dep.userId,
-          amt: escapeHtml(centsToUsdString(dep.amountCents)),
-        })
-      );
-      await notifyDepositRejected(dep);
-    }
-    return;
-  }
-
-  if (data === 'act:stats') {
-    if (!access.isOwner) {
-      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_owner_only'), true);
-      return;
-    }
-    await safeAnswerCallback(cb.id);
-    const wallet = await getWallet(userId);
-    await runPlatformStatsAction(chatId, messageId, lang, wallet.balanceCents);
-    return;
-  }
-
-  if (data.startsWith('act:users:')) {
-    if (!access.isOwner) {
-      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_owner_only'), true);
-      return;
-    }
-    const page = Number(data.slice('act:users:'.length)) || 0;
-    await safeAnswerCallback(cb.id);
-    await runAdminUsersAction(chatId, page, messageId, lang);
-    return;
-  }
-
   if (data === 'menu:help') {
     await safeAnswerCallback(cb.id);
-    const wallet = await getWallet(userId);
-    await editHtml(
-      chatId,
-      messageId,
-      getHelpMessage(access.isOwner, lang),
-      buildMainMenuKeyboard(access.isOwner, wallet.balanceCents, lang)
-    );
+    const home = await renderHome(userId, firstName, lang);
+    await editHtml(chatId, messageId, getHelpMessage(false, lang), home.keyboard || buildMainMenuKeyboard(false, null, lang));
     return;
   }
 
@@ -836,17 +696,6 @@ export default async function (cb) {
     return;
   }
 
-  if (data === 'act:balance') {
-    if (!access.isOwner) {
-      await safeAnswerCallback(cb.id, t(lang, 'admin_toast_owner_only'), true);
-      return;
-    }
-    await safeAnswerCallback(cb.id);
-    const wallet = await getWallet(userId);
-    await runBalanceAction(chatId, messageId, lang, wallet.balanceCents);
-    return;
-  }
-
   if (data.startsWith('buy:') || data.startsWith('buyp:')) {
     const isPoints = data.startsWith('buyp:');
     const [, serviceCode, countryId] = data.split(':');
@@ -865,7 +714,7 @@ export default async function (cb) {
 
   if (data.startsWith('chk:')) {
     const activationId = data.slice(4);
-    const res = await runCheckStatusAction(chatId, userId, activationId, messageId, lang, access.isOwner);
+    const res = await runCheckStatusAction(chatId, userId, activationId, messageId, lang, false);
     const toast = !res
       ? t(lang, 'bot_toast_error')
       : res.state === 'OK'
@@ -880,7 +729,7 @@ export default async function (cb) {
   if (data.startsWith('set:')) {
     const [, activationId, statusStr] = data.split(':');
     const statusNum = Number(statusStr);
-    const res = await runSetStatusAction(chatId, userId, activationId, statusNum, messageId, lang, access.isOwner);
+    const res = await runSetStatusAction(chatId, userId, activationId, statusNum, messageId, lang, false);
     if (res && res.ok) {
       await safeAnswerCallback(cb.id, '✅');
     } else {

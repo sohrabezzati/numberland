@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
-import { type AuthUser, requireAuth } from '../lib/auth.js';
+import { type AuthChannel, type AuthUser, channelSource, requireAuth } from '../lib/auth.js';
 import {
   getAllConfig,
   calculateRequiredPoints,
@@ -27,7 +27,7 @@ import {
   titleSnapshot,
 } from '../catalog/read.js';
 
-type Env = { Variables: { user: AuthUser } };
+type Env = { Variables: { user: AuthUser; authChannel: AuthChannel } };
 export const smmRoutes = new Hono<Env>();
 
 /** SMM-panel client for the vendor that owns an item/order (ProSMM for legacy rows). */
@@ -233,8 +233,8 @@ smmRoutes.post('/buy', requireAuth, async (c) => {
         `INSERT OR IGNORE INTO smm_orders
          (provider_order_id, service_id, service_name_en, service_name_fa, category_en, category_fa, link, quantity, user_id, status,
           wholesale_cents, retail_cents, commission_cents, payment_method, points_spent, refill_allowed, cancel_allowed,
-          catalog_item_id, title_i18n_json, vendor_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          catalog_item_id, title_i18n_json, vendor_id, source)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         providerOrderId, vendorServiceId, nameEn, nameFa, groupEn, groupFa, link, quantity, user.id,
         wholesaleCents,
@@ -244,7 +244,7 @@ smmRoutes.post('/buy', requireAuth, async (c) => {
         paymentMethod === 'points' ? requiredPoints : 0,
         attrs.refill ? 1 : 0,
         attrs.cancel ? 1 : 0,
-        Number(item.id), titleI18n, String(item.vendor_id),
+        Number(item.id), titleI18n, String(item.vendor_id), channelSource(c.get('authChannel')),
       );
     } catch (err) {
       console.error('[smm] order placed but not recorded', providerOrderId, err);
@@ -278,7 +278,7 @@ smmRoutes.post('/status', requireAuth, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const providerOrderId = String(body.providerOrderId || '').trim();
   const order = db.prepare('SELECT * FROM smm_orders WHERE provider_order_id = ?').get(providerOrderId) as Record<string, unknown> | undefined;
-  if (!order || (Number(order.user_id) !== user.id && user.role === 'user')) {
+  if (!order || Number(order.user_id) !== user.id) {
     return c.json({ error: 'Order not found.' }, 404);
   }
 
@@ -326,7 +326,7 @@ smmRoutes.post('/manage', requireAuth, async (c) => {
   const providerOrderId = String(body.providerOrderId || '').trim();
   const action = String(body.action || '').toLowerCase();
   const order = db.prepare('SELECT * FROM smm_orders WHERE provider_order_id = ?').get(providerOrderId) as Record<string, unknown> | undefined;
-  if (!order || (Number(order.user_id) !== user.id && user.role === 'user')) {
+  if (!order || Number(order.user_id) !== user.id) {
     return c.json({ error: 'Order not found.' }, 404);
   }
 

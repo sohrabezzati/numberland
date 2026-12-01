@@ -14,6 +14,10 @@ export interface User {
   currency: CurrencyCode;
   emailVerified: boolean;
   createdAt: number;
+  telegramId?: number | null;
+  telegramUsername?: string | null;
+  authKind?: 'password' | 'google' | 'telegram';
+  hasPassword?: boolean;
 }
 
 export interface Wallet {

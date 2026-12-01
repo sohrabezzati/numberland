@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
-import { type AuthUser, requireAuth, rateLimit } from '../lib/auth.js';
+import { type AuthChannel, type AuthUser, requireAuth, rateLimit } from '../lib/auth.js';
 import {
   ensureWallet,
   getAllConfig,
@@ -17,6 +17,7 @@ import {
   findService,
   findCountry,
 } from '../lib/catalog.js';
+import { getBotToken } from '../lib/telegram.js';
 
 /** Purchase-time title snapshot in every locale (null for orders placed before the catalog). */
 function parseTitle(v: unknown): Record<string, string> | null {
@@ -29,7 +30,7 @@ function parseTitle(v: unknown): Record<string, string> | null {
   }
 }
 
-type Env = { Variables: { user: AuthUser } };
+type Env = { Variables: { user: AuthUser; authChannel: AuthChannel } };
 export const customerRoutes = new Hono<Env>();
 
 customerRoutes.get('/bootstrap', requireAuth, (c) => {
@@ -172,10 +173,10 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
       pointsPerUsd: cfg.pointsPerUsd,
       pointTransactions,
     },
-    popularServices: POPULAR_SERVICES,
-    popularCountries: POPULAR_COUNTRIES,
-    services: ALL_SERVICES,
-    countries: ALL_COUNTRIES,
+    // The bot keeps its own static catalog; skip the large lists for bot calls.
+    ...(c.get('authChannel') === 'bot'
+      ? {}
+      : { popularServices: POPULAR_SERVICES, popularCountries: POPULAR_COUNTRIES, services: ALL_SERVICES, countries: ALL_COUNTRIES }),
     catalogStats: {
       servicesCount: ALL_SERVICES.length,
       countriesCount: ALL_COUNTRIES.length,
@@ -194,7 +195,10 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
         binance: Boolean(cfg.binanceUid),
         usdt_bep20: Boolean(cfg.usdtBep20),
         usdc_bep20: Boolean(cfg.usdcBep20),
+        // Stars only make sense inside Telegram (Mini App / bot) and need the bot token.
+        stars: c.get('authChannel') !== 'web' && Boolean(getBotToken()),
       },
+      starsPerUsd: cfg.starsPerUsd,
     },
   });
 });

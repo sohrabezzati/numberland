@@ -272,7 +272,7 @@ export const digitalOrders = table(
 
 /**
  * Read-only snapshot of the unified catalog, pulled from the self-hosted server
- * (GET /api/catalog/export, bearer token) by lib/catalog_pull.js. The server is the source of
+ * (GET /api/catalog/export) by the removed lib/catalog_pull.js — UNUSED since the bot moved to the main API. The server is the source of
  * truth: never edit these rows by hand. Prices are retail (markup already applied server-side).
  */
 export const catalogSnapshot = table(
