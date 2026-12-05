@@ -33,6 +33,19 @@ export function pickText(i18n: I18n | undefined, lang: string, field: string, so
   return i18n?.[lang]?.[field] || i18n?.en?.[field] || String(source ?? '');
 }
 
+/** AI-written product copy (tagline, detailed description, benefit bullets) in one language. */
+export function productCopy(i18n: I18n | undefined, lang: string, row: Record<string, unknown>) {
+  const highlights = pickText(i18n, lang, 'highlights', '')
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  return {
+    tagline: pickText(i18n, lang, 'tagline', '') || null,
+    description: pickText(i18n, lang, 'description', String(row.source_description || '')) || null,
+    highlights,
+  };
+}
+
 export function normLang(lang: unknown): string {
   const l = String(lang || 'fa').toLowerCase().slice(0, 5);
   return getPlatformLocales().includes(l) ? l : 'en';

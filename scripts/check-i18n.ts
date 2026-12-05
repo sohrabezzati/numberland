@@ -2,7 +2,7 @@
  * i18n parity check for both dictionaries:
  *  - src/i18n/index.ts      (Mini App, DICT)
  *  - tgcloud/lib/i18n.js    (bot, MESSAGES + lib/locales/*.js)
- * Fails when a key is missing in any of fa/en/ar/ru/tr, when {placeholders} differ from English,
+ * Fails when a key is missing in fa or en, when {placeholders} differ from English,
  * or when a non-English entry is an untranslated copy of a long English sentence.
  * Usage: npx tsx scripts/check-i18n.ts
  */
@@ -10,7 +10,7 @@ import { DICT } from '../src/i18n/index';
 // @ts-ignore — plain ESM module from the tgcloud isolate (no types)
 import { ALL_MESSAGES } from '../tgcloud/lib/i18n.js';
 
-const LANGS = ['fa', 'en', 'ar', 'ru', 'tr'] as const;
+const LANGS = ['fa', 'en'] as const;
 const problems: string[] = [];
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
@@ -41,4 +41,4 @@ if (problems.length) {
   console.error(`\ni18n check failed: ${problems.length} problem(s).`);
   process.exit(1);
 }
-console.log(`i18n check passed: ${a} Mini App keys, ${b} bot keys × 5 languages.`);
+console.log(`i18n check passed: ${a} Mini App keys, ${b} bot keys × ${LANGS.length} languages.`);

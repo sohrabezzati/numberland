@@ -23,11 +23,11 @@ export function LandingPage() {
   const { user, lang, theme, toggleTheme, navigate } = useStore();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const rtl = lang === 'fa' || lang === 'ar';
-  // Persian and Arabic pages use their own digits and thousands separator; a leading "+" reads as "more than".
+  const rtl = lang === 'fa';
+  // Persian pages use their own digits and thousands separator; a leading "+" reads as "more than".
   const num = (v: string) => {
     if (!rtl) return v;
-    const digits = lang === 'fa' ? '۰۱۲۳۴۵۶۷۸۹' : '٠١٢٣٤٥٦٧٨٩';
+    const digits = '۰۱۲۳۴۵۶۷۸۹';
     const s = v.endsWith('+') ? `+${v.slice(0, -1)}` : v;
     return s.replace(/\d/g, (d) => digits[Number(d)]).replace(/,/g, '٬');
   };
@@ -35,34 +35,34 @@ export function LandingPage() {
   const metrics = [
     {
       val: num('3,000+'),
-      lbl: L(lang, { fa: 'خدمت برای شبکه‌های اجتماعی', en: 'Social media services', ar: 'خدمة للشبكات الاجتماعية', ru: 'услуг для соцсетей', tr: 'sosyal medya hizmeti' }),
+      lbl: L(lang, { fa: 'خدمت برای شبکه‌های اجتماعی', en: 'Social media services' }),
     },
     {
       val: num('198'),
-      lbl: L(lang, { fa: 'کشور برای شماره مجازی', en: 'Countries for virtual numbers', ar: 'دولة للأرقام الافتراضية', ru: 'стран для виртуальных номеров', tr: 'ülkede sanal numara' }),
+      lbl: L(lang, { fa: 'کشور برای شماره مجازی', en: 'Countries for virtual numbers' }),
     },
     {
       val: num('68+'),
-      lbl: L(lang, { fa: 'محصول دیجیتال با تحویل فوری', en: 'Digital products, delivered instantly', ar: 'منتجاً رقمياً بتسليم فوري', ru: 'цифровых товаров с моментальной выдачей', tr: 'anında teslim edilen dijital ürün' }),
+      lbl: L(lang, { fa: 'محصول دیجیتال با تحویل فوری', en: 'Digital products, delivered instantly' }),
     },
     {
       val: num('24/7'),
-      lbl: L(lang, { fa: 'تحویل خودکار، شبانه‌روزی', en: 'Automatic delivery, around the clock', ar: 'تسليم تلقائي على مدار الساعة', ru: 'автоматическая выдача круглосуточно', tr: 'günün her saati otomatik teslimat' }),
+      lbl: L(lang, { fa: 'تحویل خودکار، شبانه‌روزی', en: 'Automatic delivery, around the clock' }),
     },
   ];
 
   const trust = [
     {
       icon: <LockIcon size={15} />,
-      txt: L(lang, { fa: 'نیازی به نصب برنامه نیست', en: 'Nothing to install', ar: 'لا حاجة لتثبيت أي تطبيق', ru: 'Ничего не нужно устанавливать', tr: 'Kurulum gerekmez' }),
+      txt: L(lang, { fa: 'نیازی به نصب برنامه نیست', en: 'Nothing to install' }),
     },
     {
       icon: <ShieldIcon size={15} />,
-      txt: L(lang, { fa: 'اگر سفارش انجام نشود، پولت برمی‌گردد', en: 'Your money back if an order fails', ar: 'نعيد أموالك إذا لم يُنفَّذ الطلب', ru: 'Вернём деньги, если заказ не выполнен', tr: 'Sipariş tamamlanmazsa paran iade edilir' }),
+      txt: L(lang, { fa: 'اگر سفارش انجام نشود، پولت برمی‌گردد', en: 'Your money back if an order fails' }),
     },
     {
       icon: <WalletIcon size={15} />,
-      txt: L(lang, { fa: 'با دعوت دوستان امتیاز رایگان بگیر', en: 'Free points for inviting friends', ar: 'نقاط مجانية عند دعوة أصدقائك', ru: 'Бесплатные баллы за приглашённых друзей', tr: 'Arkadaşını davet et, ücretsiz puan kazan' }),
+      txt: L(lang, { fa: 'با دعوت دوستان امتیاز رایگان بگیر', en: 'Free points for inviting friends' }),
     },
   ];
 
@@ -70,90 +70,66 @@ export function LandingPage() {
     {
       art: 'account',
       accent: 'sky',
-      title: L(lang, { fa: 'حساب بساز', en: 'Create your account', ar: 'أنشئ حسابك', ru: 'Создайте аккаунт', tr: 'Hesabını oluştur' }),
+      title: L(lang, { fa: 'حساب بساز', en: 'Create your account' }),
       desc: L(lang, {
         fa: 'با حساب گوگل یا ایمیلت در کمتر از یک دقیقه ثبت‌نام کن؛ روی موبایل یا کامپیوتر.',
         en: 'Sign up with Google or your email in under a minute, on your phone or your computer.',
-        ar: 'سجّل بحساب جوجل أو ببريدك الإلكتروني في أقل من دقيقة، من الجوال أو الكمبيوتر.',
-        ru: 'Зарегистрируйтесь через Google или по электронной почте меньше чем за минуту — с телефона или компьютера.',
-        tr: 'Google hesabınla ya da e-postanla bir dakikadan kısa sürede kaydol; telefondan da bilgisayardan da.',
       }),
     },
     {
       art: 'wallet',
       accent: 'emerald',
-      title: L(lang, { fa: 'کیف پولت را شارژ کن', en: 'Top up your wallet', ar: 'اشحن محفظتك', ru: 'Пополните кошелёк', tr: 'Cüzdanına bakiye yükle' }),
+      title: L(lang, { fa: 'کیف پولت را شارژ کن', en: 'Top up your wallet' }),
       desc: L(lang, {
         fa: 'با حساب‌پی، بایننس‌پی یا ارز دیجیتال پرداخت کن؛ یا با دعوت دوستان و کد هدیه امتیاز رایگان جمع کن.',
         en: 'Pay with HesabPay, Binance Pay or crypto, or collect free points from invites and gift codes.',
-        ar: 'ادفع عبر حساب باي أو باينانس باي أو العملات الرقمية، أو اجمع نقاطاً مجانية من دعوة الأصدقاء وأكواد الهدايا.',
-        ru: 'Оплатите через HesabPay, Binance Pay или криптовалютой — или соберите бесплатные баллы за приглашения и подарочные коды.',
-        tr: 'HesabPay, Binance Pay ya da kriptoyla öde veya davetler ve hediye kodlarıyla ücretsiz puan topla.',
       }),
     },
     {
       art: 'delivery',
       accent: 'violet',
-      title: L(lang, { fa: 'سفارش بده، فوری تحویل بگیر', en: 'Order and receive it instantly', ar: 'اطلب واستلم فوراً', ru: 'Закажите и получите сразу', tr: 'Sipariş ver, anında al' }),
+      title: L(lang, { fa: 'سفارش بده، فوری تحویل بگیر', en: 'Order and receive it instantly' }),
       desc: L(lang, {
         fa: 'کد پیامک، اطلاعات ورود حساب یا روند پیشرفت سفارشت، همین که آماده شود در پنل نمایش داده می‌شود.',
         en: 'Your SMS code, account login or order progress appears in your panel the moment it’s ready.',
-        ar: 'يظهر رمز الرسالة أو بيانات دخول الحساب أو تقدّم طلبك في لوحتك فور جاهزيته.',
-        ru: 'Код из СМС, данные для входа или ход выполнения заказа появятся в панели, как только они будут готовы.',
-        tr: 'SMS kodun, hesap giriş bilgilerin ya da sipariş durumun hazır olur olmaz panelinde görünür.',
       }),
     },
   ];
 
   const faqs = [
     {
-      q: L(lang, { fa: 'کیف پول گلیم را چطور شارژ کنم؟', en: 'How do I top up my Gelim wallet?', ar: 'كيف أشحن محفظتي في گلیم؟', ru: 'Как пополнить кошелёк Gelim?', tr: 'Gelim cüzdanıma nasıl bakiye yüklerim?' }),
+      q: L(lang, { fa: 'کیف پول گلیم را چطور شارژ کنم؟', en: 'How do I top up my Gelim wallet?' }),
       a: L(lang, {
         fa: 'در بخش کیف پول یکی از این روش‌ها را انتخاب کن: حساب‌پی، بایننس‌پی، یا تتر و یواس‌دی‌سی روی شبکهٔ بایننس اسمارت‌چین. داخل تلگرام با استارز تلگرام هم می‌توانی پرداخت کنی. بعد از ثبت شناسهٔ تراکنش، پرداخت خودکار بررسی و به موجودی‌ات اضافه می‌شود.',
         en: 'Open Wallet and pick HesabPay, Binance Pay, or USDT/USDC on BNB Smart Chain (BEP20). Inside Telegram you can also pay with Telegram Stars. Once you submit the transaction ID, we check the payment and add it to your balance automatically.',
-        ar: 'من قسم المحفظة اختر حساب باي أو باينانس باي أو تيثر ويو إس دي سي على شبكة بي إن بي الذكية. وداخل تيليجرام يمكنك الدفع بنجوم تيليجرام أيضاً. بعد إرسال رقم المعاملة نتحقق من الدفعة ونضيفها إلى رصيدك تلقائياً.',
-        ru: 'Откройте «Кошелёк» и выберите HesabPay, Binance Pay или USDT/USDC в сети BNB Smart Chain (BEP20). В Telegram можно оплатить и звёздами Telegram. После отправки номера транзакции мы проверим платёж и автоматически зачислим его на баланс.',
-        tr: 'Cüzdan bölümünü aç; HesabPay, Binance Pay ya da BNB Smart Chain (BEP20) ağında USDT/USDC seç. Telegram içinde Telegram Yıldızları ile de ödeyebilirsin. İşlem numarasını gönderdiğinde ödemeyi kontrol eder, bakiyene otomatik ekleriz.',
       }),
     },
     {
-      q: L(lang, { fa: 'بدون شارژ کیف پول هم می‌توانم سفارش بدهم؟', en: 'Can I order without topping up?', ar: 'هل يمكنني الطلب دون شحن المحفظة؟', ru: 'Можно ли заказывать без пополнения?', tr: 'Bakiye yüklemeden sipariş verebilir miyim?' }),
+      q: L(lang, { fa: 'بدون شارژ کیف پول هم می‌توانم سفارش بدهم؟', en: 'Can I order without topping up?' }),
       a: L(lang, {
         fa: 'بله. با فرستادن لینک دعوت برای دوستانت یا واردکردن کد هدیه امتیاز جمع کن و شماره مجازی یا خدمات شبکه‌های اجتماعی را با همان امتیاز بخر.',
         en: 'Yes. Collect points by sharing your invite link or redeeming gift codes, then use them to pay for virtual numbers or social media services.',
-        ar: 'نعم. اجمع النقاط بمشاركة رابط الدعوة مع أصدقائك أو بإدخال أكواد الهدايا، ثم ادفع بها ثمن الأرقام الافتراضية أو خدمات الشبكات الاجتماعية.',
-        ru: 'Да. Копите баллы, делясь пригласительной ссылкой или активируя подарочные коды, и оплачивайте ими виртуальные номера и услуги для соцсетей.',
-        tr: 'Evet. Davet bağlantını paylaşarak ya da hediye kodu kullanarak puan topla; sanal numara ve sosyal medya hizmetlerini bu puanlarla öde.',
       }),
     },
     {
-      q: L(lang, { fa: 'اگر پیامکی به شماره مجازی نیاید چه می‌شود؟', en: 'What if the virtual number never gets an SMS?', ar: 'ماذا لو لم تصل رسالة إلى الرقم الافتراضي؟', ru: 'Что делать, если на номер не пришло СМС?', tr: 'Sanal numaraya SMS gelmezse ne olur?' }),
+      q: L(lang, { fa: 'اگر پیامکی به شماره مجازی نیاید چه می‌شود؟', en: 'What if the virtual number never gets an SMS?' }),
       a: L(lang, {
         fa: 'تا وقتی کدی نرسیده، می‌توانی شماره را از بخش سفارش‌ها لغو کنی؛ پول یا امتیازت همان لحظه برمی‌گردد.',
         en: 'As long as no code has arrived, you can cancel the number from Orders and your money or points come back right away.',
-        ar: 'ما دام الرمز لم يصل، يمكنك إلغاء الرقم من صفحة الطلبات، ويعود رصيدك أو نقاطك فوراً.',
-        ru: 'Пока код не пришёл, номер можно отменить в разделе «Заказы» — деньги или баллы сразу вернутся.',
-        tr: 'Kod gelmediği sürece numarayı Siparişler bölümünden iptal edebilirsin; paran ya da puanın hemen geri yüklenir.',
       }),
     },
     {
-      q: L(lang, { fa: 'اگر سفارشم انجام نشود، پولم چه می‌شود؟', en: 'What happens to my money if an order fails?', ar: 'ماذا يحدث لأموالي إذا لم يُنفَّذ الطلب؟', ru: 'Что будет с деньгами, если заказ не выполнится?', tr: 'Sipariş tamamlanmazsa param ne olur?' }),
+      q: L(lang, { fa: 'اگر سفارشم انجام نشود، پولم چه می‌شود؟', en: 'What happens to my money if an order fails?' }),
       a: L(lang, {
         fa: 'اگر سفارش انجام نشود، مبلغ خودکار به کیف پولت برمی‌گردد. اگر سفارش شبکه‌های اجتماعی فقط بخشی انجام شود، هزینهٔ بخش انجام‌نشده را پس می‌گیری.',
         en: 'If an order can’t be completed, the money goes straight back to your wallet. If a social media order is only partly delivered, you get back the cost of the undelivered part.',
-        ar: 'إذا لم يُنفَّذ الطلب، يعود المبلغ إلى محفظتك تلقائياً. وإذا نُفِّذ طلب الشبكات الاجتماعية جزئياً، نعيد إليك قيمة الجزء غير المنفَّذ.',
-        ru: 'Если заказ не удалось выполнить, деньги автоматически вернутся на кошелёк. Если заказ для соцсетей выполнен частично, вы получите обратно стоимость невыполненной части.',
-        tr: 'Sipariş tamamlanamazsa tutar otomatik olarak cüzdanına döner. Sosyal medya siparişi kısmen teslim edilirse, teslim edilmeyen kısmın ücreti iade edilir.',
       }),
     },
     {
-      q: L(lang, { fa: 'خدمات «به‌زودی» کی فعال می‌شوند؟', en: 'When will the “Soon” services open?', ar: 'متى تتوفر الخدمات الموسومة «قريباً»؟', ru: 'Когда заработают сервисы с пометкой «Скоро»?', tr: '“Yakında” hizmetleri ne zaman açılacak?' }),
+      q: L(lang, { fa: 'خدمات «به‌زودی» کی فعال می‌شوند؟', en: 'When will the “Soon” services open?' }),
       a: L(lang, {
         fa: 'در حال آماده‌کردن اشتراک‌های ویژه و شارژ سیم‌کارت هستیم. روزی که فعال شوند، در پنل خبرت می‌کنیم.',
         en: 'We’re finishing the setup for premium subscriptions and SIM top-ups. You’ll get a notification in your panel the day they go live.',
-        ar: 'نعمل على تجهيز الاشتراكات المميزة وشحن الشرائح، وسنخبرك بإشعار في لوحتك يوم إطلاقها.',
-        ru: 'Мы заканчиваем подключение премиум-подписок и пополнения сим-карт. В день запуска вы получите уведомление в панели.',
-        tr: 'Premium abonelikleri ve SIM kontör yüklemeyi hazırlamayı bitiriyoruz. Yayına girdikleri gün panelinde bildirim alacaksın.',
       }),
     },
   ];
@@ -187,16 +163,10 @@ export function LandingPage() {
       title: L(lang, {
         fa: 'گلیم | شماره مجازی، رشد شبکه‌های اجتماعی و حساب‌های دیجیتال',
         en: 'Gelim — Virtual Numbers, Social Growth & Digital Accounts',
-        ar: 'گلیم — أرقام افتراضية ونمو اجتماعي وحسابات رقمية',
-        ru: 'Gelim — виртуальные номера, продвижение и цифровые аккаунты',
-        tr: 'Gelim — Sanal Numara, Sosyal Medya ve Dijital Hesaplar',
       }),
       description: L(lang, {
         fa: 'گلیمی به وسعت دنیای دیجیتال: شماره مجازی در ۱۹۸ کشور، رشد شبکه‌های اجتماعی و تحویل فوری حساب‌های ویژه. پرداخت با حساب‌پی یا ارز دیجیتال.',
         en: 'A Gelim as wide as the digital world: virtual numbers in 198 countries, social media growth and instant premium accounts. Pay with HesabPay or crypto.',
-        ar: 'گلیم بسعة العالم الرقمي: أرقام افتراضية في ١٩٨ دولة، ونمو على الشبكات الاجتماعية، وحسابات مميزة بتسليم فوري. ادفع عبر حساب باي أو بالعملات الرقمية.',
-        ru: 'Gelim размером с цифровой мир: виртуальные номера в 198 странах, продвижение в соцсетях и премиум-аккаунты сразу. Оплата через HesabPay или криптой.',
-        tr: 'Dijital dünya kadar geniş bir Gelim: 198 ülkede sanal numara, sosyal medya büyümesi ve anında teslim premium hesaplar. HesabPay veya kriptoyla öde.',
       }),
     });
   }, [lang]);
@@ -214,12 +184,12 @@ export function LandingPage() {
   const services = [...SERVICE_REGISTRY].sort((a, b) => Number(a.soon) - Number(b.soon));
 
   const botUrl = 'https://t.me/YekTapbot';
-  const telegramLabel = L(lang, { fa: 'ربات تلگرام', en: 'Telegram bot', ar: 'بوت تيليجرام', ru: 'Бот в Telegram', tr: 'Telegram botu' });
+  const telegramLabel = L(lang, { fa: 'ربات تلگرام', en: 'Telegram bot' });
 
   return (
     <div class="landing-page" ref={rootRef}>
       <a class="landing-skip" href="#main">
-        {L(lang, { fa: 'رفتن به محتوا', en: 'Skip to content', ar: 'انتقل إلى المحتوى', ru: 'К содержимому', tr: 'İçeriğe geç' })}
+        {L(lang, { fa: 'رفتن به محتوا', en: 'Skip to content' })}
       </a>
       <div class="lp-wash" aria-hidden="true" />
 
@@ -239,7 +209,7 @@ export function LandingPage() {
           </a>
 
           <div class="lp-header-actions">
-            <nav class="lp-nav" aria-label={L(lang, { fa: 'بخش‌های صفحه', en: 'Page sections', ar: 'أقسام الصفحة', ru: 'Разделы страницы', tr: 'Sayfa bölümleri' })}>
+            <nav class="lp-nav" aria-label={L(lang, { fa: 'بخش‌های صفحه', en: 'Page sections' })}>
               <a href="#services">{tr(lang, 'services_nav')}</a>
               <a href="#faq">{tr(lang, 'faq_nav')}</a>
             </nav>
@@ -247,7 +217,7 @@ export function LandingPage() {
             <button
               type="button"
               class="lp-icon-btn"
-              aria-label={theme === 'dark' ? L(lang, { fa: 'حالت روشن', en: 'Light mode', ar: 'الوضع الفاتح', ru: 'Светлая тема', tr: 'Açık tema' }) : L(lang, { fa: 'حالت تیره', en: 'Dark mode', ar: 'الوضع الداكن', ru: 'Тёмная тема', tr: 'Koyu tema' })}
+              aria-label={theme === 'dark' ? L(lang, { fa: 'حالت روشن', en: 'Light mode' }) : L(lang, { fa: 'حالت تیره', en: 'Dark mode' })}
               onClick={toggleTheme}
             >
               {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}
@@ -300,7 +270,7 @@ export function LandingPage() {
         </section>
 
         {/* ---------- Numbers ---------- */}
-        <section class="lp-wrap" aria-label={L(lang, { fa: 'گلیم در یک نگاه', en: 'Gelim at a glance', ar: 'گلیم في لمحة', ru: 'Gelim в цифрах', tr: 'Bir bakışta Gelim' })} data-reveal>
+        <section class="lp-wrap" aria-label={L(lang, { fa: 'گلیم در یک نگاه', en: 'Gelim at a glance' })} data-reveal>
           <dl class="lp-stats">
             {metrics.map((m) => (
               <div key={m.val} class="lp-stat">
@@ -371,9 +341,6 @@ export function LandingPage() {
               {tightPunct(L(lang, {
                 fa: 'از ثبت‌نام تا اولین سفارش، در چند دقیقه.',
                 en: 'From sign-up to first order in minutes.',
-                ar: 'من التسجيل إلى أول طلب في دقائق.',
-                ru: 'От регистрации до первого заказа — за пару минут.',
-                tr: 'Kayıttan ilk siparişe birkaç dakikada.',
               }))}
             </h2>
           </div>
@@ -398,7 +365,7 @@ export function LandingPage() {
           <div class="lp-head" data-reveal>
             <p class="lp-kicker">{tr(lang, 'faq_nav')}</p>
             <h2 id="landing-faq-title">
-              {L(lang, { fa: 'پیش از شروع، این‌ها را بدان', en: 'Good to know before you start', ar: 'ما يفيدك معرفته قبل البدء', ru: 'Что полезно знать заранее', tr: 'Başlamadan önce bilmen gerekenler' })}
+              {L(lang, { fa: 'پیش از شروع، این‌ها را بدان', en: 'Good to know before you start' })}
             </h2>
           </div>
           <div class="lp-faq" data-reveal>
@@ -440,16 +407,13 @@ export function LandingPage() {
             <div class="lp-contact-id">
               <h2>
                 {user
-                  ? L(lang, { fa: 'از همان‌جا که بودی ادامه بده', en: 'Pick up where you left off', ar: 'تابع من حيث توقفت', ru: 'Продолжайте с того места, где остановились', tr: 'Kaldığın yerden devam et' })
+                  ? L(lang, { fa: 'از همان‌جا که بودی ادامه بده', en: 'Pick up where you left off' })
                   : tr(lang, 'slogan_wide')}
               </h2>
               <p>
                 {L(lang, {
                   fa: 'حساب رایگان در کمتر از یک دقیقه ساخته می‌شود؛ هر وقت آماده بودی کیف پولت را شارژ کن.',
                   en: 'Your free account takes less than a minute. Top up whenever you’re ready.',
-                  ar: 'حسابك المجاني جاهز في أقل من دقيقة، واشحن محفظتك متى شئت.',
-                  ru: 'Бесплатный аккаунт — меньше чем за минуту. Пополняйте кошелёк, когда будете готовы.',
-                  tr: 'Ücretsiz hesabın bir dakikadan kısa sürede hazır. Bakiyeni hazır olduğunda yükle.',
                 })}
               </p>
             </div>

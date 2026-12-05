@@ -1,7 +1,7 @@
 import type { VendorAdapter } from '../types.js';
 import { prosmmAdapter, smmV2Adapter } from './smm.js';
 import { prodsellerAdapter } from './digital.js';
-import { secondNumberAdapter } from './numbers.js';
+import { heroSmsAdapter } from './numbers.js';
 
 /**
  * Adapter registry. To support a new supplier type, implement VendorAdapter and add it here;
@@ -12,7 +12,7 @@ export const ADAPTERS: Record<string, VendorAdapter> = {
   [prosmmAdapter.id]: prosmmAdapter,
   [smmV2Adapter.id]: smmV2Adapter,
   [prodsellerAdapter.id]: prodsellerAdapter,
-  [secondNumberAdapter.id]: secondNumberAdapter,
+  [heroSmsAdapter.id]: heroSmsAdapter,
 };
 
 export function getAdapter(id: string): VendorAdapter | null {

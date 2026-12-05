@@ -120,16 +120,15 @@ html[data-theme='dark'] .lp-icon-btn { background: transparent; }
   padding-inline: 18px;
   border: none;
   border-radius: 14px;
-  background: #0b141d;
-  color: #fff;
+  background: var(--solid-fill);
+  color: var(--ink-solid-text);
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 2px 0 #000, 0 10px 20px -10px rgba(11, 20, 29, 0.5);
+  box-shadow: var(--shadow-ink);
   transition: background var(--dur) ease;
 }
-.lp-header-cta:hover { background: #19384d; }
-html[data-theme='dark'] .lp-header-cta { background: #fff; color: #0b141d; box-shadow: 0 2px 0 #94a3b8; }
+.lp-header-cta:hover { background: var(--solid-fill-hover); }
 
 /* ---------- Hero ---------- */
 .lp-hero {
@@ -164,7 +163,6 @@ html[data-theme='dark'] .lp-eyebrow { color: var(--lp-muted); }
 .lp-hero-title > span { display: block; }
 .lp-hero-accent { color: var(--lp-accent-display); }
 [dir='rtl'] .lp-hero-title { letter-spacing: 0; line-height: 1.42; font-size: clamp(2.6rem, 6vw, 5rem); }
-html[lang='ru'] .lp-hero-title { letter-spacing: -0.02em; font-size: clamp(2.2rem, 4.3vw, 3.9rem); }
 
 .lp-hero-lead {
   margin: 0 auto 34px;
@@ -195,11 +193,11 @@ html[lang='ru'] .lp-hero-title { letter-spacing: -0.02em; font-size: clamp(2.2re
 .lp-cta:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; }
 .lp-cta.is-primary {
   border: 1px solid var(--ink-solid);
-  background: var(--ink-solid);
+  background: var(--solid-fill);
   color: var(--ink-solid-text);
-  box-shadow: 0 2px 0 var(--ink-solid-base), 0 14px 28px -14px rgba(11, 20, 29, 0.55);
+  box-shadow: var(--shadow-ink);
 }
-.lp-cta.is-primary:hover { background: var(--ink-solid-hover); border-color: var(--ink-solid-hover); }
+.lp-cta.is-primary:hover { background: var(--solid-fill-hover); border-color: var(--ink-solid-hover); }
 .lp-cta.is-primary svg { transition: transform var(--dur) var(--ease-out); }
 .lp-cta.is-primary:hover svg { transform: translateX(3px); }
 [dir='rtl'] .lp-cta.is-primary:hover svg { transform: scaleX(-1) translateX(3px); }
@@ -366,13 +364,12 @@ html[data-theme='dark'] .lp-cta.is-secondary { border-color: var(--hairline-stro
   block-size: 40px;
   margin-block-end: 18px;
   border-radius: 13px;
-  background: #0b141d;
-  color: #fff;
+  background: var(--solid-fill);
+  color: var(--ink-solid-text);
   font-size: 16px;
   font-weight: var(--lp-heavy);
-  box-shadow: 0 2px 0 #000;
+  box-shadow: var(--shadow-ink-sm);
 }
-html[data-theme='dark'] .lp-step-num { background: #fff; color: #0b141d; box-shadow: 0 2px 0 #94a3b8; }
 .lp-step h3 { margin: 0 0 8px; font-size: 18px; font-weight: var(--lp-heavy); }
 .lp-step p { margin: 0; font-size: 14px; line-height: 1.85; color: var(--lp-muted); }
 
@@ -451,9 +448,8 @@ html[data-theme='dark'] .lp-faq-item { box-shadow: 0 2px 0 rgba(2, 6, 23, 0.9); 
 }
 html[data-theme='dark'] .lp-contact-link { box-shadow: 0 2px 0 rgba(2, 6, 23, 0.9); }
 .lp-contact-link:hover { border-color: var(--hairline-strong); }
-.lp-contact-link.is-primary { background: #0b141d; border-color: #0b141d; color: #fff; box-shadow: 0 2px 0 #000; }
-.lp-contact-link.is-primary:hover { background: #19384d; }
-html[data-theme='dark'] .lp-contact-link.is-primary { background: #fff; border-color: #fff; color: #0b141d; }
+.lp-contact-link.is-primary { background: var(--solid-fill); border-color: var(--ink-solid); color: var(--ink-solid-text); box-shadow: var(--shadow-ink); }
+.lp-contact-link.is-primary:hover { background: var(--solid-fill-hover); }
 
 .lp-footer-bottom {
   display: flex;
@@ -692,14 +688,14 @@ html[data-theme='dark'] .lp-contact-link.is-primary { background: #fff; border-c
   margin-block-start: 6px;
   border: 0;
   border-radius: 16px;
-  background: var(--ink-solid);
+  background: var(--solid-fill);
   color: var(--ink-solid-text);
   font-size: 15px;
   font-weight: var(--fw-bold);
-  box-shadow: 0 2px 0 var(--ink-solid-base), 0 12px 24px -12px rgba(11, 20, 29, 0.55);
+  box-shadow: var(--shadow-ink);
   transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
-.auth-submit:hover:not(:disabled) { background: var(--ink-solid-hover); }
+.auth-submit:hover:not(:disabled) { background: var(--solid-fill-hover); }
 .auth-submit:active:not(:disabled) { transform: translateY(1px); }
 .auth-submit:disabled { opacity: 0.75; cursor: progress; }
 

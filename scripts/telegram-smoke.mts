@@ -68,7 +68,7 @@ const refId = Number(db.prepare("INSERT INTO users (email, name, password_hash, 
 db.prepare('INSERT INTO wallets (user_id) VALUES (?)').run(refId);
 const s1 = await req('POST', '/api/auth/telegram', { initData: initData(alice, { start_param: 'ref_REFCODE1' }) });
 check('Mini App sign-in creates account', s1.status === 200 && s1.data.isNew === true && /^[0-9a-f]{64}$/.test(s1.data.token), s1.data);
-check('new Telegram account takes language from Telegram', s1.data.user?.lang === 'ru', s1.data.user);
+check('new Telegram account with an unsupported language falls back to English', s1.data.user?.lang === 'en', s1.data.user);
 check('referral from start_param recorded', !!db.prepare('SELECT 1 FROM referrals WHERE referrer_user_id = ?').get(refId));
 const s2 = await req('POST', '/api/auth/telegram', { initData: initData(alice) });
 check('second sign-in reuses the account', s2.data.isNew === false && s2.data.user.id === s1.data.user.id);

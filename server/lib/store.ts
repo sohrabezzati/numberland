@@ -1,5 +1,5 @@
 import { db, runInTx } from '../db/index.js';
-import { DEFAULT_BASE_URL, DEFAULT_MARKUP_PERCENT } from './secondnumber.js';
+import { DEFAULT_BASE_URL, DEFAULT_MARKUP_PERCENT } from './herosms.js';
 import { SECRET_SETTING_KEYS, decryptSecret, encryptSecret, isEncrypted } from './secrets.js';
 
 export const DEFAULT_AFN_PER_USD = 70;

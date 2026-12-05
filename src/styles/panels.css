@@ -142,9 +142,9 @@ html[dir='rtl'] .page-header h1 { letter-spacing: 0; line-height: 1.5; }
 }
 .seg-btn:hover { color: var(--ink); }
 .seg-btn.active {
-  background: var(--ink-solid);
+  background: var(--solid-fill);
   color: var(--ink-solid-text);
-  box-shadow: 0 2px 0 var(--ink-solid-base);
+  box-shadow: var(--shadow-ink-sm);
 }
 
 .chip-strip {
@@ -170,10 +170,10 @@ html[dir='rtl'] .page-header h1 { letter-spacing: 0; line-height: 1.5; }
 }
 .chip-btn:hover { border-color: var(--hairline-strong); color: var(--ink); }
 .chip-btn.active {
-  background: var(--ink-solid);
+  background: var(--solid-fill);
   border-color: var(--ink-solid);
   color: var(--ink-solid-text);
-  box-shadow: 0 2px 0 var(--ink-solid-base);
+  box-shadow: var(--shadow-ink-sm);
 }
 
 /* Inputs & Buttons */
@@ -228,9 +228,9 @@ html[dir='rtl'] .page-header h1 { letter-spacing: 0; line-height: 1.5; }
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-primary,
-.btn-navy { background: var(--ink-solid); color: var(--ink-solid-text); box-shadow: 0 2px 0 var(--ink-solid-base), 0 10px 20px -10px rgba(11, 20, 29, 0.5); }
+.btn-navy { background: var(--solid-fill); color: var(--ink-solid-text); box-shadow: var(--shadow-ink); }
 .btn-primary:hover:not(:disabled),
-.btn-navy:hover:not(:disabled) { background: var(--ink-solid-hover); }
+.btn-navy:hover:not(:disabled) { background: var(--solid-fill-hover); }
 .btn-emerald { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(5, 150, 105, 0.28); }
 .btn-soft { background: var(--surface-2); color: var(--ink); border-color: var(--hairline); }
 .btn-soft:hover:not(:disabled) { background: var(--surface); border-color: var(--hairline-strong); }

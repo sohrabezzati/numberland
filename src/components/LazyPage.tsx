@@ -12,20 +12,17 @@ function LazyError() {
         <span class="status-icon warning">
           <AlertIcon size={26} />
         </span>
-        <h2>{L(lang, { fa: 'این صفحه باز نشد', en: 'This page didn’t load', ar: 'تعذّر تحميل هذه الصفحة', ru: 'Страница не загрузилась', tr: 'Bu sayfa yüklenemedi' })}</h2>
+        <h2>{L(lang, { fa: 'این صفحه باز نشد', en: 'This page didn’t load' })}</h2>
         <p>
           {L(lang, {
             fa: 'اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
             en: 'Check your connection and try again.',
-            ar: 'تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.',
-            ru: 'Проверьте подключение к интернету и попробуйте снова.',
-            tr: 'Bağlantınızı kontrol edip tekrar deneyin.',
           })}
         </p>
         <div class="actions">
           <button type="button" class="btn btn-navy btn-block" onClick={() => window.location.reload()}>
             <RefreshIcon size={15} />
-            {L(lang, { fa: 'تلاش دوباره', en: 'Try again', ar: 'إعادة المحاولة', ru: 'Повторить', tr: 'Tekrar dene' })}
+            {L(lang, { fa: 'تلاش دوباره', en: 'Try again' })}
           </button>
         </div>
       </div>
@@ -38,7 +35,7 @@ function LazySkeleton() {
   return (
     <div class="page-skeleton" aria-busy="true">
       <span class="sr-only" role="status">
-        {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })}
+        {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…' })}
       </span>
       <div class="skeleton skeleton-title" />
       <div class="skeleton skeleton-text skeleton-text-short" />

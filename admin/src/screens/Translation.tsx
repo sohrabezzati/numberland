@@ -74,7 +74,7 @@ export function Translation() {
     <>
       <PageHead
         title={t('ترجمه هوشمند', 'AI translation')}
-        sub={t('ترجمه خودکار محصولات به فارسی، انگلیسی، عربی، روسی و ترکی با Gemini', 'Automatic product translation into Persian, English, Arabic, Russian and Turkish with Gemini')}
+        sub={t('ترجمه خودکار محصولات به فارسی و انگلیسی با Gemini', 'Automatic product translation into Persian and English with Gemini')}
         actions={
           <Btn busy={busy === 'now'} disabled={!st.data?.active} onClick={() => void run('now', () => api.post<{ claimed: number }>('/ai/process-now').then((r) => { void queue.reload(); return r; }), t('اجرا شد', 'Processed'))}>
             {t('پردازش فوری صف', 'Process queue now')}
@@ -265,7 +265,7 @@ export function Translation() {
       {term && (
         <TermModal
           term={term}
-          locales={st.data?.locales || ['fa', 'en', 'ar', 'ru', 'tr']}
+          locales={st.data?.locales || ['fa', 'en']}
           onClose={() => setTerm(null)}
           onSaved={() => {
             setTerm(null);

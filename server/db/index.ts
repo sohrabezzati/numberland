@@ -54,7 +54,7 @@ seedSettingIfMissing('stars_per_usd', '50');
 // reboot. Secrets are always stored encrypted (see lib/secrets.ts).
 const ENV_KEY_SEEDS: Array<[string, string | undefined]> = [
   ['prosmm_api_key', process.env.PROSMM_API_KEY],
-  ['provider_api_key', process.env.SECONDNUMBER_API_KEY],
+  ['provider_api_key', process.env.HEROSMS_API_KEY],
   ['prodseller_api_key', process.env.PRODSELLER_API_KEY],
   ['hesabpay_api_key', process.env.HESABPAY_API_KEY],
   ['gemini_api_key', process.env.GEMINI_API_KEY],

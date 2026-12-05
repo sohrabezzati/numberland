@@ -148,14 +148,15 @@
   min-block-size: 44px;
   padding-inline: 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--hairline);
-  background: var(--surface);
+  border: 1px solid var(--control-edge);
+  background: var(--control-surface);
+  box-shadow: var(--shadow-control);
   font-size: 13px;
   font-weight: 700;
   color: var(--ink-2);
   cursor: pointer;
 }
-:is(.smm-page, .digi-page) .cm-toggle input { inline-size: 18px; block-size: 18px; accent-color: var(--sky-500); margin: 0; }
+:is(.smm-page, .digi-page) .cm-toggle input { inline-size: 18px; block-size: 18px; accent-color: var(--ink-solid); margin: 0; }
 :is(.smm-page, .digi-page) .cm-icon-action { min-block-size: 44px; }
 
 /* Forms */
@@ -596,11 +597,11 @@
 .wallet-page .cm-hero-sub { font-size: 12.5px; color: var(--ink-3); line-height: 1.6; }
 .wallet-page .cm-hero-btn { margin-block-start: 10px; min-block-size: 44px; }
 .wallet-page .balance-hero .cm-hero-btn {
-  background: var(--ink-solid);
+  background: var(--solid-fill);
   color: var(--ink-solid-text);
-  box-shadow: 0 2px 0 var(--ink-solid-base);
+  box-shadow: var(--shadow-ink-sm);
 }
-.wallet-page .balance-hero .cm-hero-btn:hover { background: var(--ink-solid-hover); }
+.wallet-page .balance-hero .cm-hero-btn:hover { background: var(--solid-fill-hover); }
 .wallet-page .cm-hero-card.is-points .cm-hero-label { color: var(--emerald); }
 .wallet-page .cm-hero-card.is-points .cm-hero-value { font-size: 24px; color: var(--ink); }
 .wallet-page .cm-hero-card.is-points .cm-hero-sub { color: var(--ink-3); }
@@ -649,7 +650,7 @@
   text-align: start;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
 }
-.wallet-page .cm-method:not(:disabled):hover { border-color: var(--sky-500); background: var(--sky-50); }
+.wallet-page .cm-method:not(:disabled):hover { border-color: var(--control-edge-hover); }
 .wallet-page .cm-method:not(:disabled):active { transform: scale(0.99); }
 .wallet-page .cm-method:disabled { cursor: not-allowed; }
 .wallet-page .cm-method.is-off { background: var(--surface-2); }
@@ -771,4 +772,21 @@
 @media (max-width: 360px) {
   .wallet-page .cm-method-meta { display: none; }
   .wallet-page .cm-due-btn { inline-size: 100%; }
+}
+
+/* Filter row on phones: search takes the full row; toggle + refresh share the next one. */
+@media (max-width: 560px) {
+  :is(.smm-page, .digi-page) .cm-filters.is-inline .cm-search { flex-basis: 100%; }
+  :is(.smm-page, .digi-page) .cm-filters.is-inline .cm-toggle { flex: 1 1 auto; justify-content: center; }
+}
+
+/* Product logos in SMM cards / detail. */
+.smm-page .cm-svc-card { align-items: flex-start; }
+.smm-page .cm-svc-logo { margin-block-start: 2px; }
+.smm-page .cm-svc-card .cm-svc-main { flex: 1 1 220px; }
+.smm-page .cm-svc-head { display: flex; align-items: center; gap: 12px; margin-block: 10px 4px; }
+.smm-page .cm-svc-head .cm-svc-title { margin: 0; }
+@media (max-width: 520px) {
+  .smm-page .cm-svc-card { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .smm-page .cm-svc-card > :not(.cm-svc-logo):not(.cm-svc-main) { grid-column: 1 / -1; }
 }

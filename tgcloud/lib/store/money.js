@@ -35,7 +35,7 @@ export function formatMoneyUsd(usd, currency = 'USD', afnPerUsd = DEFAULT_AFN_PE
   if (cur === 'AFN') {
     const rate = Number.isFinite(Number(afnPerUsd)) && Number(afnPerUsd) > 0 ? Number(afnPerUsd) : DEFAULT_AFN_PER_USD;
     const afn = num * rate;
-    const unit = lang === 'fa' || lang === 'ar' ? 'افغانی' : 'AFG';
+    const unit = lang === 'fa' ? 'افغانی' : 'AFG';
     if (afn === 0) return `0 ${unit}`;
     if (afn < 10) return `${afn.toFixed(1)} ${unit}`;
     return `${Math.round(afn).toLocaleString()} ${unit}`;

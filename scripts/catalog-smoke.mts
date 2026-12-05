@@ -140,7 +140,8 @@ setSetting('gemini_api_key', 'test-key');
 setSetting('ai_rpm', '6000');
 let geminiCalls = 0;
 let mode: 'good' | 'leak' | 'numbers' | 'malformed' = 'good';
-const LOC: Record<string, string> = { fa: 'سرویس', en: 'Service', ar: 'خدمة', ru: 'Услуга', tr: 'Hizmet' };
+const LOC: Record<string, string> = { fa: 'سرویس', en: 'Service' };
+const PAD: Record<string, string> = { fa: ' اینستاگرام فالوور', en: '' };
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (url: string, init: RequestInit) => {
   if (!String(url).includes('generativelanguage')) return realFetch(url, init);
@@ -154,12 +155,18 @@ globalThis.fetch = (async (url: string, init: RequestInit) => {
     const t: Record<string, Record<string, string>> = {};
     for (const l of Object.keys(LOC)) {
       t[l] = {};
-      for (const [f, src] of Object.entries<string>(it.fields)) {
+      for (const [f, src] of Object.entries<string>(it.translate || {})) {
         const nums = (src.match(/\d+(?:\.\d+)?/g) || []).join(' ');
         let out = `${LOC[l]} ${f} ${nums}`.trim();
-        if (mode === 'leak' && l === 'ru') out += ' ProSMM';
-        if (mode === 'numbers' && l === 'tr') out = out.replace(/\d+/g, '7');
-        t[l][f] = out + (l === 'fa' || l === 'ar' ? ' اینستاگرام فالوور' : '');
+        if (mode === 'leak' && l === 'en') out += ' ProSMM';
+        if (mode === 'numbers' && l === 'en') out = out.replace(/\d+/g, '7');
+        t[l][f] = out + PAD[l];
+      }
+      // Written copy: grounded in facts, no invented numbers.
+      for (const f of it.write || []) {
+        const line = `${LOC[l]} ${f} copy${PAD[l]}`;
+        t[l][f] =
+          f === 'tagline' ? line : f === 'highlights' ? [line, `${line} two`, `${line} three`].join('\n') : Array(8).fill(line).join('. ');
       }
     }
     return { id: it.id, t, ...(it.chooseCategory ? { category_slug: 'smm-tiktok' } : {}) };
@@ -174,9 +181,9 @@ db.prepare("UPDATE translation_jobs SET next_attempt_at = 0").run();
 let pass = await runTranslationPass();
 const st = (vid: string) => item(vid).translation_state;
 check('worker translated pending jobs via Gemini', geminiCalls > 0 && pass.translated > 0, { pass, geminiCalls });
-check('item translation complete in 5 locales', st('1') === 'complete', st('1'));
+check('item translation complete in fa+en', st('1') === 'complete', st('1'));
 const trCount = Number((db.prepare("SELECT COUNT(*) n FROM catalog_translations WHERE entity_type='item' AND entity_id=? AND origin='ai'").get(String(item('1').id)) as any).n);
-check('5 locales × 2 fields written', trCount === 10, trCount);
+check('2 locales × 5 fields written (title, group, tagline, description, highlights)', trCount === 10, trCount);
 const ai = db.prepare("SELECT * FROM ai_usage").get() as any;
 check('AI usage recorded', ai && ai.requests >= 1 && ai.input_tokens >= 100, ai);
 
@@ -246,7 +253,8 @@ let page1 = await get('?limit=2');
 let page2 = await get(`?limit=2&since=${page1.body.cursor}`);
 check('export page 1 has 2 + hasMore', page1.body.items.length === 2 && page1.body.hasMore, page1.body.items.length);
 check('export cursor advances without overlap', page2.body.items.length > 0 && !page2.body.items.some((x: any) => page1.body.items.some((y: any) => y.id === x.id)));
-check('export rows carry 5 locales', Object.keys(page1.body.items[0].i18n).length === 5, Object.keys(page1.body.items[0].i18n));
+check('export rows carry fa+en', Object.keys(page1.body.items[0].i18n).join(',') === 'fa,en', Object.keys(page1.body.items[0].i18n));
+check('export rows carry written copy', Boolean(page1.body.items[0].i18n.fa.description && page1.body.items[0].i18n.en.highlights), page1.body.items[0].i18n.en);
 globalThis.fetch = realFetch;
 
 fs.rmSync(tmp, { recursive: true, force: true });

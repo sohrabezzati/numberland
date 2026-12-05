@@ -5,10 +5,10 @@ import { addNotification, ensureWallet, processReferralOnRegister } from './stor
 import { audit } from './audit.js';
 import { displayName, type TgUser } from './telegram.js';
 
-const LANGS = new Set(['fa', 'en', 'ar', 'ru', 'tr']);
+/** Only Persian and English are supported; Dari/Pashto map to Persian, everything else to English. */
 const langOf = (code?: string | null) => {
-  const l = String(code || '').toLowerCase().slice(0, 2);
-  return LANGS.has(l) ? l : 'en';
+  const l = String(code || '').trim().toLowerCase();
+  return l.startsWith('fa') || l.startsWith('ps') || l === 'prs' ? 'fa' : 'en';
 };
 
 export function findUserIdByTelegram(telegramId: number): number | null {

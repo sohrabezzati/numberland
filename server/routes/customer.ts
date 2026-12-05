@@ -18,6 +18,7 @@ import {
   findCountry,
 } from '../lib/catalog.js';
 import { getBotToken } from '../lib/telegram.js';
+import { orderView } from '../services/numbers.js';
 
 /** Purchase-time title snapshot in every locale (null for orders placed before the catalog). */
 function parseTitle(v: unknown): Record<string, string> | null {
@@ -62,27 +63,9 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
     .prepare('SELECT COUNT(*) AS cnt, COALESCE(SUM(points_awarded), 0) AS pts FROM referrals WHERE referrer_user_id = ?')
     .get(user.id) as { cnt: number; pts: number };
 
-  const orders = ordersRows.map((o) => {
-    const svc = findService(String(o.service_code));
-    const ctry = findCountry(String(o.country_id));
-    return {
-      id: Number(o.id),
-      activationId: String(o.activation_id),
-      phoneNumber: String(o.phone_number),
-      serviceCode: String(o.service_code),
-      serviceName: svc ? svc.name : String(o.service_code),
-      countryId: String(o.country_id),
-      countryName: ctry ? ctry.name : `Country #${o.country_id}`,
-      countryFlag: ctry ? ctry.flag : '',
-      status: String(o.status),
-      smsCode: o.sms_code ? String(o.sms_code) : null,
-      retailCents: Number(o.retail_cents || 0),
-      paymentMethod: String(o.payment_method || 'wallet'),
-      pointsSpent: Number(o.points_spent || 0),
-      refunded: Boolean(o.refunded),
-      createdAt: Number(o.created_at || 0),
-    };
-  });
+  const orders = ordersRows
+    .filter((o) => o.status !== 'REPLACED')
+    .map((o) => ({ id: Number(o.id), ...orderView(o) }));
 
   const smmOrders = smmRows.map((o) => ({
     id: Number(o.id),
@@ -206,7 +189,7 @@ customerRoutes.get('/bootstrap', requireAuth, (c) => {
 customerRoutes.post('/prefs', requireAuth, async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
-  const lang = ['en', 'fa', 'ar', 'ru', 'tr'].includes(String(body.lang || '')) ? String(body.lang) : user.lang;
+  const lang = ['en', 'fa'].includes(String(body.lang || '')) ? String(body.lang) : user.lang;
   const currency = body.currency === 'USD' ? 'USD' : body.currency === 'AFN' || body.currency === 'AFG' ? 'AFN' : user.currency;
 
   db.prepare('UPDATE users SET lang = ?, currency = ? WHERE id = ?').run(lang, currency, user.id);

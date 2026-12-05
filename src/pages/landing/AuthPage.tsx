@@ -81,14 +81,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   // Localised head; auth screens are noindex so search traffic lands on the landing page.
   useEffect(() => {
     const page = isLogin
-      ? L(lang, { fa: 'ورود', en: 'Sign in', ar: 'تسجيل الدخول', ru: 'Вход', tr: 'Giriş' })
-      : L(lang, { fa: 'ثبت‌نام', en: 'Sign up', ar: 'إنشاء حساب', ru: 'Регистрация', tr: 'Kayıt' });
+      ? L(lang, { fa: 'ورود', en: 'Sign in' })
+      : L(lang, { fa: 'ثبت‌نام', en: 'Sign up' });
     const description = L(lang, {
       fa: 'وارد حساب گلیم شو یا در کمتر از یک دقیقه حساب رایگان بساز.',
       en: 'Sign in to Gelim or create a free account in under a minute.',
-      ar: 'سجّل الدخول إلى گلیم أو أنشئ حسابًا مجانيًا في أقل من دقيقة.',
-      ru: 'Войдите в Gelim или создайте бесплатный аккаунт меньше чем за минуту.',
-      tr: 'Gelim’e giriş yap ya da bir dakikadan kısa sürede ücretsiz hesap oluştur.',
     });
     setPageMeta(lang, { title: `${page} · ${tr(lang, 'brand')}`, description, index: false });
     return () => setPageMeta(lang, { title: document.title, index: true });
@@ -97,16 +94,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     googleOff: L(lang, {
       fa: 'ورود با گوگل هنوز فعال نشده است. فعلاً با ایمیل ادامه بده.',
       en: 'Google sign-in isn’t switched on yet. Please continue with email for now.',
-      ar: 'تسجيل الدخول عبر جوجل غير مفعّل بعد. تابع بالبريد الإلكتروني حاليًا.',
-      ru: 'Вход через Google пока не включён. Пока используйте email.',
-      tr: 'Google ile giriş henüz açık değil. Şimdilik e-postayla devam et.',
     }),
     googleFail: L(lang, {
       fa: 'ورود با گوگل انجام نشد. دوباره امتحان کن.',
       en: 'Google sign-in didn’t complete. Please try again.',
-      ar: 'لم يكتمل تسجيل الدخول عبر جوجل. حاول مرة أخرى.',
-      ru: 'Не удалось войти через Google. Попробуйте ещё раз.',
-      tr: 'Google ile giriş tamamlanamadı. Tekrar dene.',
     }),
   };
 
@@ -115,8 +106,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     await refreshBootstrap();
     showToast(
       created
-        ? L(lang, { fa: 'حسابت ساخته شد', en: 'Your account is ready', ar: 'تم إنشاء حسابك', ru: 'Аккаунт создан', tr: 'Hesabın hazır' })
-        : L(lang, { fa: `خوش برگشتی، ${user.name}`, en: `Welcome back, ${user.name}`, ar: `مرحبًا بعودتك، ${user.name}`, ru: `С возвращением, ${user.name}`, tr: `Tekrar hoş geldin, ${user.name}` }),
+        ? L(lang, { fa: 'حسابت ساخته شد', en: 'Your account is ready' })
+        : L(lang, { fa: `خوش برگشتی، ${user.name}`, en: `Welcome back, ${user.name}` }),
     );
     navigate('/panel');
   };
@@ -197,9 +188,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const busy = loading !== null;
 
   const perks = [
-    L(lang, { fa: 'تحویل آنی', en: 'Instant delivery', ar: 'تسليم فوري', ru: 'Мгновенная выдача', tr: 'Anında teslimat' }),
-    L(lang, { fa: 'بازگشت خودکار وجه', en: 'Automatic refunds', ar: 'استرداد تلقائي', ru: 'Автовозврат', tr: 'Otomatik iade' }),
-    L(lang, { fa: 'قیمت به افغانی و دلار', en: 'Prices in afghani & USD', ar: 'أسعار بالأفغاني والدولار', ru: 'Цены в афгани и долларах', tr: 'Afgani ve dolar fiyatları' }),
+    L(lang, { fa: 'تحویل آنی', en: 'Instant delivery' }),
+    L(lang, { fa: 'بازگشت خودکار وجه', en: 'Automatic refunds' }),
+    L(lang, { fa: 'قیمت به افغانی و دلار', en: 'Prices in afghani & USD' }),
   ];
 
   return (
@@ -224,29 +215,29 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </span>
             <h1>
               {isLogin
-                ? L(lang, { fa: 'خوش برگشتی', en: 'Welcome back', ar: 'مرحبًا بعودتك', ru: 'С возвращением', tr: 'Tekrar hoş geldin' })
-                : L(lang, { fa: 'حساب گلیم بساز', en: 'Create your Gelim account', ar: `أنشئ حسابك في ${tr(lang, 'brand')}`, ru: 'Создайте аккаунт Gelim', tr: 'Gelim hesabını oluştur' })}
+                ? L(lang, { fa: 'خوش برگشتی', en: 'Welcome back' })
+                : L(lang, { fa: 'حساب گلیم بساز', en: 'Create your Gelim account' })}
             </h1>
             <p>
               {isLogin
-                ? L(lang, { fa: 'برای ادامه وارد حسابت شو.', en: 'Sign in to pick up where you left off.', ar: 'سجّل الدخول للمتابعة.', ru: 'Войдите, чтобы продолжить.', tr: 'Devam etmek için giriş yap.' })
-                : L(lang, { fa: 'رایگان است و کمتر از یک دقیقه طول می‌کشد.', en: 'Free, and it takes less than a minute.', ar: 'مجاني ويستغرق أقل من دقيقة.', ru: 'Бесплатно и меньше чем за минуту.', tr: 'Ücretsiz ve bir dakikadan kısa sürer.' })}
+                ? L(lang, { fa: 'برای ادامه وارد حسابت شو.', en: 'Sign in to pick up where you left off.' })
+                : L(lang, { fa: 'رایگان است و کمتر از یک دقیقه طول می‌کشد.', en: 'Free, and it takes less than a minute.' })}
             </p>
           </div>
 
           <button type="button" class="auth-google" onClick={continueWithGoogle} disabled={busy} aria-busy={loading === 'google'}>
             {loading === 'google' ? <span class="auth-spinner" aria-hidden="true" /> : <GoogleIcon size={20} />}
-            <span>{L(lang, { fa: 'ادامه با گوگل', en: 'Continue with Google', ar: 'المتابعة باستخدام جوجل', ru: 'Продолжить с Google', tr: 'Google ile devam et' })}</span>
+            <span>{L(lang, { fa: 'ادامه با گوگل', en: 'Continue with Google' })}</span>
           </button>
 
           <div class="auth-divider" role="separator">
-            <span>{L(lang, { fa: 'یا با ایمیل', en: 'or with email', ar: 'أو بالبريد الإلكتروني', ru: 'или по email', tr: 'veya e-postayla' })}</span>
+            <span>{L(lang, { fa: 'یا با ایمیل', en: 'or with email' })}</span>
           </div>
 
           <form onSubmit={submit} noValidate={false}>
             {!isLogin && (
               <div class="auth-field">
-                <label for={fid('name')}>{L(lang, { fa: 'نام', en: 'Name', ar: 'الاسم', ru: 'Имя', tr: 'Ad' })}</label>
+                <label for={fid('name')}>{L(lang, { fa: 'نام', en: 'Name' })}</label>
                 <div class="auth-input">
                   <UserIcon size={17} />
                   <input
@@ -255,7 +246,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     minLength={2}
                     maxLength={60}
                     autoComplete="name"
-                    placeholder={L(lang, { fa: 'مثلاً احمد رحیمی', en: 'e.g. Alex Morgan', ar: 'مثلاً أحمد علي', ru: 'например, Алексей', tr: 'örn. Ahmet Yılmaz' })}
+                    placeholder={L(lang, { fa: 'مثلاً احمد رحیمی', en: 'e.g. Alex Morgan' })}
                     value={name}
                     onInput={(e) => setName((e.target as HTMLInputElement).value)}
                   />
@@ -264,7 +255,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             )}
 
             <div class="auth-field">
-              <label for={fid('email')}>{L(lang, { fa: 'ایمیل', en: 'Email', ar: 'البريد الإلكتروني', ru: 'Email', tr: 'E-posta' })}</label>
+              <label for={fid('email')}>{L(lang, { fa: 'ایمیل', en: 'Email' })}</label>
               <div class="auth-input">
                 <MailIcon size={17} />
                 <input
@@ -283,7 +274,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </div>
 
             <div class="auth-field">
-              <label for={fid('password')}>{L(lang, { fa: 'رمز عبور', en: 'Password', ar: 'كلمة المرور', ru: 'Пароль', tr: 'Şifre' })}</label>
+              <label for={fid('password')}>{L(lang, { fa: 'رمز عبور', en: 'Password' })}</label>
               <div class="auth-input">
                 <LockIcon size={17} />
                 <input
@@ -293,7 +284,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   required
                   minLength={isLogin ? undefined : 6}
                   autoComplete={isLogin ? 'current-password' : 'new-password'}
-                  placeholder={isLogin ? '' : L(lang, { fa: 'حداقل ۶ نویسه', en: 'At least 6 characters', ar: '6 أحرف على الأقل', ru: 'Не менее 6 символов', tr: 'En az 6 karakter' })}
+                  placeholder={isLogin ? '' : L(lang, { fa: 'حداقل ۶ نویسه', en: 'At least 6 characters' })}
                   value={password}
                   onInput={(e) => setPassword((e.target as HTMLInputElement).value)}
                 />
@@ -303,8 +294,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   aria-pressed={showPw}
                   aria-label={
                     showPw
-                      ? L(lang, { fa: 'پنهان کردن رمز', en: 'Hide password', ar: 'إخفاء كلمة المرور', ru: 'Скрыть пароль', tr: 'Şifreyi gizle' })
-                      : L(lang, { fa: 'نمایش رمز', en: 'Show password', ar: 'إظهار كلمة المرور', ru: 'Показать пароль', tr: 'Şifreyi göster' })
+                      ? L(lang, { fa: 'پنهان کردن رمز', en: 'Hide password' })
+                      : L(lang, { fa: 'نمایش رمز', en: 'Show password' })
                   }
                   onClick={() => setShowPw(!showPw)}
                 >
@@ -316,7 +307,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {!isLogin &&
               (showRef ? (
                 <div class="auth-field">
-                  <label for={fid('ref')}>{L(lang, { fa: 'کد دعوت', en: 'Referral code', ar: 'رمز الدعوة', ru: 'Реферальный код', tr: 'Davet kodu' })}</label>
+                  <label for={fid('ref')}>{L(lang, { fa: 'کد دعوت', en: 'Referral code' })}</label>
                   <div class="auth-input">
                     <GiftIcon size={17} />
                     <input
@@ -335,7 +326,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               ) : (
                 <button type="button" class="auth-ref-toggle" onClick={() => setShowRef(true)}>
                   <GiftIcon size={15} />
-                  <span>{L(lang, { fa: 'کد دعوت داری؟', en: 'Have a referral code?', ar: 'لديك رمز دعوة؟', ru: 'Есть реферальный код?', tr: 'Davet kodun var mı?' })}</span>
+                  <span>{L(lang, { fa: 'کد دعوت داری؟', en: 'Have a referral code?' })}</span>
                 </button>
               ))}
 
@@ -350,7 +341,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 <span class="auth-spinner is-light" aria-hidden="true" />
               ) : (
                 <>
-                  <span>{isLogin ? tr(lang, 'sign_in') : L(lang, { fa: 'ساخت حساب', en: 'Create account', ar: 'إنشاء الحساب', ru: 'Создать аккаунт', tr: 'Hesap oluştur' })}</span>
+                  <span>{isLogin ? tr(lang, 'sign_in') : L(lang, { fa: 'ساخت حساب', en: 'Create account' })}</span>
                   <ArrowEndIcon size={16} />
                 </>
               )}
@@ -359,10 +350,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
           <p class="auth-switch">
             {isLogin
-              ? L(lang, { fa: 'حساب نداری؟', en: 'New to Gelim?', ar: `جديد على ${tr(lang, 'brand')}؟`, ru: 'Впервые в Gelim?', tr: 'Gelim’de yeni misin?' })
-              : L(lang, { fa: 'قبلاً حساب ساخته‌ای؟', en: 'Already have an account?', ar: 'لديك حساب بالفعل؟', ru: 'Уже есть аккаунт?', tr: 'Zaten hesabın var mı?' })}{' '}
+              ? L(lang, { fa: 'حساب نداری؟', en: 'New to Gelim?' })
+              : L(lang, { fa: 'قبلاً حساب ساخته‌ای؟', en: 'Already have an account?' })}{' '}
             <button type="button" class="auth-link" onClick={() => switchTo(isLogin ? 'register' : 'login')}>
-              {isLogin ? L(lang, { fa: 'حساب بساز', en: 'Create one', ar: 'أنشئ حسابًا', ru: 'Создать', tr: 'Hesap oluştur' }) : tr(lang, 'sign_in')}
+              {isLogin ? L(lang, { fa: 'حساب بساز', en: 'Create one' }) : tr(lang, 'sign_in')}
             </button>
           </p>
         </div>

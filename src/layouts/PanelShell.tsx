@@ -74,16 +74,16 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
   // lives in the top bar so every page stays reachable on phones.
   const mobileTabs = [
     { path: '/panel', label: tr(lang, 'nav_home'), icon: <HomeIcon size={20} /> },
-    { path: '/panel/social', label: L(lang, { fa: 'اجتماعی', en: 'Social', ar: 'التواصل', ru: 'Соцсети', tr: 'Sosyal' }), icon: <MegaphoneIcon size={20} /> },
-    { path: '/panel/numbers', label: L(lang, { fa: 'شماره', en: 'Numbers', ar: 'الأرقام', ru: 'Номера', tr: 'Numaralar' }), icon: <PhoneIcon size={20} /> },
+    { path: '/panel/social', label: L(lang, { fa: 'اجتماعی', en: 'Social' }), icon: <MegaphoneIcon size={20} /> },
+    { path: '/panel/numbers', label: L(lang, { fa: 'شماره', en: 'Numbers' }), icon: <PhoneIcon size={20} /> },
     { path: '/panel/orders', label: tr(lang, 'nav_orders'), icon: <PackageIcon size={20} /> },
     { path: '/panel/wallet', label: tr(lang, 'nav_wallet'), icon: <WalletIcon size={20} /> },
   ];
 
   const themeLabel =
     theme === 'dark'
-      ? L(lang, { fa: 'روشن کردن پوسته', en: 'Switch to light mode', ar: 'التبديل إلى الوضع الفاتح', ru: 'Включить светлую тему', tr: 'Açık temaya geç' })
-      : L(lang, { fa: 'تیره کردن پوسته', en: 'Switch to dark mode', ar: 'التبديل إلى الوضع الداكن', ru: 'Включить тёмную тему', tr: 'Koyu temaya geç' });
+      ? L(lang, { fa: 'روشن کردن پوسته', en: 'Switch to light mode' })
+      : L(lang, { fa: 'تیره کردن پوسته', en: 'Switch to dark mode' });
 
   return (
     <div class="panel-shell">
@@ -96,7 +96,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
           </span>
         </button>
 
-        <nav class="sidebar-nav" aria-label={L(lang, { fa: 'منوی اصلی', en: 'Main navigation', ar: 'القائمة الرئيسية', ru: 'Главное меню', tr: 'Ana menü' })}>
+        <nav class="sidebar-nav" aria-label={L(lang, { fa: 'منوی اصلی', en: 'Main navigation' })}>
           {navItems.map((item) => {
             const on = isRoute(item.path);
             return (
@@ -151,7 +151,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
             <button
               type="button"
               class="pill-control cur-switch hide-sm"
-              aria-label={L(lang, { fa: 'تغییر واحد پول', en: 'Switch currency', ar: 'تغيير العملة', ru: 'Сменить валюту', tr: 'Para birimini değiştir' })}
+              aria-label={L(lang, { fa: 'تغییر واحد پول', en: 'Switch currency' })}
               onClick={toggleCurrency}
             >
               <span class={`cur-opt ${currency === 'AFN' ? 'active' : ''}`}>AFG</span>
@@ -161,7 +161,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
             <Select
               variant="pill"
               class="pill-control hide-sm"
-              ariaLabel={L(lang, { fa: 'زبان', en: 'Language', ar: 'اللغة', ru: 'Язык', tr: 'Dil' })}
+              ariaLabel={L(lang, { fa: 'زبان', en: 'Language' })}
               value={lang}
               onChange={(v) => setLang(v as LangCode)}
               options={LANGUAGES.map((l) => ({ value: l.code, label: l.native, lang: l.code, dir: l.rtl ? 'rtl' : 'ltr' }))}
@@ -205,7 +205,7 @@ export function PanelShell({ children }: { children: ComponentChildren }) {
         <main class="panel-content">{children}</main>
       </div>
 
-      <nav class="mobile-bottom-nav" aria-label={L(lang, { fa: 'منوی پایین', en: 'Tab bar', ar: 'شريط التنقل', ru: 'Панель вкладок', tr: 'Sekme çubuğu' })}>
+      <nav class="mobile-bottom-nav" aria-label={L(lang, { fa: 'منوی پایین', en: 'Tab bar' })}>
         {mobileTabs.map((tab) => {
           const on = isRoute(tab.path);
           return (

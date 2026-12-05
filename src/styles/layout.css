@@ -241,7 +241,7 @@ button.sidebar-footer:hover { box-shadow: var(--shadow-card-hover); }
   letter-spacing: 0.02em;
   transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
-.cur-opt.active { background: var(--ink-solid); color: var(--ink-solid-text); }
+.cur-opt.active { background: var(--solid-fill); color: var(--ink-solid-text); }
 
 .icon-btn {
   position: relative;
@@ -374,7 +374,7 @@ button.sidebar-footer:hover { box-shadow: var(--shadow-card-hover); }
   }
   .mobile-nav-btn:active .mobile-nav-ico { transform: scale(0.92); }
   .mobile-nav-btn.active { color: var(--ink); font-weight: var(--fw-bold); }
-  .mobile-nav-btn.active .mobile-nav-ico { background: var(--ink-solid); color: var(--ink-solid-text); box-shadow: 0 2px 0 var(--ink-solid-base); }
+  .mobile-nav-btn.active .mobile-nav-ico { background: var(--solid-fill); color: var(--ink-solid-text); box-shadow: var(--shadow-ink-sm); }
 }
 
 @media (max-width: 400px) {

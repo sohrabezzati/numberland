@@ -3,8 +3,8 @@ export type ItemStatus = 'draft' | 'published' | 'out_of_stock' | 'archived';
 
 /** Translatable text fields per entity type. Order matters only for prompts/UI. */
 export const TEXT_FIELDS = {
-  smm: ['title', 'group'],
-  digital: ['title', 'description', 'instructions'],
+  smm: ['title', 'group', 'tagline', 'description', 'highlights'],
+  digital: ['title', 'tagline', 'description', 'highlights', 'instructions'],
   number_service: ['name'],
   category: ['name'],
 } as const;

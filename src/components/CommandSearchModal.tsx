@@ -215,9 +215,6 @@ export function CommandSearchModal() {
               aria-label={L(lang, {
                 fa: 'پاک کردن جستجو',
                 en: 'Clear search',
-                ar: 'مسح البحث',
-                ru: 'Очистить поиск',
-                tr: 'Aramayı temizle',
               })}
               onClick={() => {
                 setQuery('');
@@ -232,9 +229,6 @@ export function CommandSearchModal() {
             {L(lang, {
               fa: 'بستن',
               en: 'Close',
-              ar: 'إغلاق',
-              ru: 'Закрыть',
-              tr: 'Kapat',
             })}
           </button>
         </div>
@@ -247,9 +241,6 @@ export function CommandSearchModal() {
                 L(lang, {
                   fa: 'دسترسی سریع',
                   en: 'Jump to',
-                  ar: 'انتقال سريع',
-                  ru: 'Быстрый переход',
-                  tr: 'Hızlı erişim',
                 }),
               )}
               {pages.map((p) =>
@@ -276,9 +267,6 @@ export function CommandSearchModal() {
                 L(lang, {
                   fa: 'خدمات',
                   en: 'Services',
-                  ar: 'الخدمات',
-                  ru: 'Сервисы',
-                  tr: 'Hizmetler',
                 }),
               )}
               {categories.map((svc) =>
@@ -308,18 +296,12 @@ export function CommandSearchModal() {
                 {L(lang, {
                   fa: 'نتیجه‌ای پیدا نشد',
                   en: 'No matches found',
-                  ar: 'لا توجد نتائج مطابقة',
-                  ru: 'Ничего не найдено',
-                  tr: 'Sonuç bulunamadı',
                 })}
               </p>
               <p class="empty-state-text">
                 {L(lang, {
                   fa: 'املای کلمه را بررسی کنید یا نام یک اپ یا سرویس را امتحان کنید:',
                   en: 'Check the spelling, or try an app or service name:',
-                  ar: 'تحقّق من الإملاء أو جرّب اسم تطبيق أو خدمة:',
-                  ru: 'Проверьте написание или попробуйте название приложения или сервиса:',
-                  tr: 'Yazımı kontrol edin veya bir uygulama ya da hizmet adı deneyin:',
                 })}
               </p>
               <div class="cmd-empty-suggestions">
@@ -349,9 +331,6 @@ export function CommandSearchModal() {
                 L(lang, {
                   fa: 'جستجو در',
                   en: 'Search in',
-                  ar: 'ابحث في',
-                  ru: 'Искать в',
-                  tr: 'Şurada ara',
                 }),
               )}
               {option(
@@ -365,17 +344,11 @@ export function CommandSearchModal() {
                       {L(lang, {
                         fa: 'خدمات شبکه‌های اجتماعی برای «',
                         en: 'Social media services for “',
-                        ar: 'خدمات التواصل الاجتماعي لـ «',
-                        ru: 'Услуги для соцсетей по запросу «',
-                        tr: 'Sosyal medya hizmetlerinde “',
                       })}
                       <bdi>{query.trim()}</bdi>
                       {L(lang, {
                         fa: '»',
                         en: '”',
-                        ar: '»',
-                        ru: '»',
-                        tr: '” ara',
                       })}
                     </span>
                   </span>
@@ -396,16 +369,10 @@ export function CommandSearchModal() {
                   ? L(lang, {
                       fa: 'شماره مجازی برای',
                       en: 'Virtual numbers for',
-                      ar: 'أرقام افتراضية لـ',
-                      ru: 'Виртуальные номера для',
-                      tr: 'Sanal numara',
                     })
                   : L(lang, {
                       fa: 'پرطرفدارترین‌ها برای شماره مجازی',
                       en: 'Popular for virtual numbers',
-                      ar: 'الأكثر طلبًا للأرقام الافتراضية',
-                      ru: 'Популярное для виртуальных номеров',
-                      tr: 'Sanal numarada popüler',
                     }),
               )}
               <div class="cmd-apps">
@@ -441,9 +408,6 @@ export function CommandSearchModal() {
             {L(lang, {
               fa: 'جابه‌جایی',
               en: 'Navigate',
-              ar: 'تنقّل',
-              ru: 'Выбор',
-              tr: 'Gezin',
             })}
           </span>
           <span>
@@ -451,9 +415,6 @@ export function CommandSearchModal() {
             {L(lang, {
               fa: 'باز کردن',
               en: 'Open',
-              ar: 'فتح',
-              ru: 'Открыть',
-              tr: 'Aç',
             })}
           </span>
           <span>
@@ -461,9 +422,6 @@ export function CommandSearchModal() {
             {L(lang, {
               fa: 'بستن',
               en: 'Close',
-              ar: 'إغلاق',
-              ru: 'Закрыть',
-              tr: 'Kapat',
             })}
           </span>
         </div>

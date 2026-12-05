@@ -72,24 +72,24 @@ export function HeroStage({ lang, num }: { lang: LangCode; num: (v: string) => s
           <span class="hs-wallet-id">
             <BrandMark size={26} />
             <span>
-              <strong>{t({ fa: 'کیف پول گلیم', en: 'Gelim Wallet', ar: 'محفظة گلیم', ru: 'Кошелёк Gelim', tr: 'Gelim Cüzdan' })}</strong>
-              <small>{t({ fa: 'یک موجودی برای همه‌چیز', en: 'One balance for everything', ar: 'رصيد واحد لكل شيء', ru: 'Один баланс для всего', tr: 'Her şey için tek bakiye' })}</small>
+              <strong>{t({ fa: 'کیف پول گلیم', en: 'Gelim Wallet' })}</strong>
+              <small>{t({ fa: 'یک موجودی برای همه‌چیز', en: 'One balance for everything' })}</small>
             </span>
           </span>
           <span class="hs-toggle">
             <span class="hs-toggle-pill" />
-            <span class="hs-toggle-opt is-afn">{t({ fa: 'افغانی', en: 'AFG', ar: 'أفغاني', ru: 'AFG', tr: 'AFG' })}</span>
-            <span class="hs-toggle-opt is-usd">{t({ fa: 'دلار', en: 'USD', ar: 'دولار', ru: 'USD', tr: 'USD' })}</span>
+            <span class="hs-toggle-opt is-afn">{t({ fa: 'افغانی', en: 'AFG' })}</span>
+            <span class="hs-toggle-opt is-usd">{t({ fa: 'دلار', en: 'USD' })}</span>
           </span>
         </div>
 
         <div class="hs-balance">
-          <small>{t({ fa: 'موجودی قابل استفاده', en: 'Available balance', ar: 'الرصيد المتاح', ru: 'Доступный баланс', tr: 'Kullanılabilir bakiye' })}</small>
+          <small>{t({ fa: 'موجودی قابل استفاده', en: 'Available balance' })}</small>
           <div class="hs-balance-row">
             {money(176.4)}
             <span class="hs-rate">
               <span class="hs-live" />
-              <bdi>{t({ fa: `هر دلار ${num(String(RATE))} افغانی`, en: `$1 = ${RATE} AFG`, ar: `الدولار = ${num(String(RATE))} أفغاني`, ru: `$1 = ${RATE} AFG`, tr: `$1 = ${RATE} AFG` })}</bdi>
+              <bdi>{t({ fa: `هر دلار ${num(String(RATE))} افغانی`, en: `$1 = ${RATE} AFG` })}</bdi>
             </span>
           </div>
           <svg class="hs-spark" viewBox="0 0 300 44" preserveAspectRatio="none">
@@ -108,24 +108,24 @@ export function HeroStage({ lang, num }: { lang: LangCode; num: (v: string) => s
           <li>
             <span class="hs-ledger-ico accent-emerald"><ServiceArt id="wallet" size={20} /></span>
             <span class="hs-ledger-txt">
-              <strong>{t({ fa: 'شارژ با حساب‌پی', en: 'HesabPay top-up', ar: 'شحن عبر حساب باي', ru: 'Пополнение HesabPay', tr: 'HesabPay yükleme' })}</strong>
-              <small>{t({ fa: 'تأیید خودکار', en: 'Auto-confirmed', ar: 'تأكيد تلقائي', ru: 'Зачислено автоматически', tr: 'Otomatik onaylandı' })}</small>
+              <strong>{t({ fa: 'شارژ با حساب‌پی', en: 'HesabPay top-up' })}</strong>
+              <small>{t({ fa: 'تأیید خودکار', en: 'Auto-confirmed' })}</small>
             </span>
             <span class="hs-amt is-in">{money(49.47, '+')}</span>
           </li>
           <li>
             <span class="hs-ledger-ico accent-sky"><ServiceArt id="numbers" size={20} /></span>
             <span class="hs-ledger-txt">
-              <strong>{t({ fa: 'شماره مجازی تلگرام', en: 'Telegram number', ar: 'رقم تيليجرام', ru: 'Номер для Telegram', tr: 'Telegram numarası' })}</strong>
-              <small>{t({ fa: 'آلمان · کد دریافت شد', en: 'Germany · code received', ar: 'ألمانيا · وصل الرمز', ru: 'Германия · код получен', tr: 'Almanya · kod alındı' })}</small>
+              <strong>{t({ fa: 'شماره مجازی تلگرام', en: 'Telegram number' })}</strong>
+              <small>{t({ fa: 'آلمان · کد دریافت شد', en: 'Germany · code received' })}</small>
             </span>
             <span class="hs-amt">{money(0.6, '−')}</span>
           </li>
           <li>
             <span class="hs-ledger-ico accent-violet"><ServiceArt id="social" size={20} /></span>
             <span class="hs-ledger-txt">
-              <strong>{t({ fa: '۱٬۰۰۰ دنبال‌کنندهٔ اینستاگرام', en: '1,000 Instagram followers', ar: '١٬٠٠٠ متابع إنستغرام', ru: '1 000 подписчиков Instagram', tr: '1.000 Instagram takipçisi' })}</strong>
-              <small>{t({ fa: 'در حال اجرا · ۶۸٪', en: 'In progress · 68%', ar: 'قيد التنفيذ · ٦٨٪', ru: 'Выполняется · 68%', tr: 'Sürüyor · %68' })}</small>
+              <strong>{t({ fa: '۱٬۰۰۰ دنبال‌کنندهٔ اینستاگرام', en: '1,000 Instagram followers' })}</strong>
+              <small>{t({ fa: 'در حال اجرا · ۶۸٪', en: 'In progress · 68%' })}</small>
             </span>
             <span class="hs-amt">{money(4.4, '−')}</span>
           </li>
@@ -137,10 +137,10 @@ export function HeroStage({ lang, num }: { lang: LangCode; num: (v: string) => s
         <div class="hs-otp-head">
           <span class="hs-otp-app"><PlatformIcon id="telegram" size={14} /></span>
           <span class="hs-otp-title">
-            <strong>{t({ fa: 'تلگرام', en: 'Telegram', ar: 'تيليجرام', ru: 'Telegram', tr: 'Telegram' })}</strong>
+            <strong>{t({ fa: 'تلگرام', en: 'Telegram' })}</strong>
             <small><bdi dir="ltr">+49 151 ••• 2047</bdi></small>
           </span>
-          <span class="hs-now">{t({ fa: 'همین حالا', en: 'now', ar: 'الآن', ru: 'сейчас', tr: 'şimdi' })}</span>
+          <span class="hs-now">{t({ fa: 'همین حالا', en: 'now' })}</span>
         </div>
         <div class="hs-otp-code" dir="ltr">
           {['4', '8', '2', '1', '3'].map((d, i) => (
@@ -149,7 +149,7 @@ export function HeroStage({ lang, num }: { lang: LangCode; num: (v: string) => s
         </div>
         <div class="hs-otp-foot">
           <CheckIcon size={13} />
-          <span>{t({ fa: 'کد در ۴ ثانیه رسید', en: 'Code arrived in 4s', ar: 'وصل الرمز خلال ٤ ثوانٍ', ru: 'Код пришёл за 4 с', tr: 'Kod 4 sn’de geldi' })}</span>
+          <span>{t({ fa: 'کد در ۴ ثانیه رسید', en: 'Code arrived in 4s' })}</span>
         </div>
       </div>
 
@@ -157,8 +157,8 @@ export function HeroStage({ lang, num }: { lang: LangCode; num: (v: string) => s
       <div class="hs-card hs-deliver">
         <span class="hs-deliver-ico accent-emerald"><ServiceArt id="digital_accounts" size={26} /></span>
         <span class="hs-deliver-txt">
-          <strong>{t({ fa: 'چت‌جی‌پی‌تی پلاس', en: 'ChatGPT Plus', ar: 'تشات جي بي تي بلس', ru: 'ChatGPT Plus', tr: 'ChatGPT Plus' })}</strong>
-          <small>{t({ fa: 'تحویل فوری', en: 'Delivered instantly', ar: 'تم التسليم فورًا', ru: 'Выдан мгновенно', tr: 'Anında teslim' })}</small>
+          <strong>{t({ fa: 'چت‌جی‌پی‌تی پلاس', en: 'ChatGPT Plus' })}</strong>
+          <small>{t({ fa: 'تحویل فوری', en: 'Delivered instantly' })}</small>
           <code dir="ltr">••••  ••••  4821</code>
         </span>
         <span class="hs-tick"><CheckIcon size={12} /></span>
@@ -168,9 +168,9 @@ export function HeroStage({ lang, num }: { lang: LangCode; num: (v: string) => s
       <div class="hs-card hs-growth">
         <div class="hs-growth-head">
           <span class="hs-growth-ico"><PlatformIcon id="instagram" size={14} /></span>
-          <small>{t({ fa: 'دنبال‌کننده', en: 'Followers', ar: 'المتابعون', ru: 'Подписчики', tr: 'Takipçi' })}</small>
+          <small>{t({ fa: 'دنبال‌کننده', en: 'Followers' })}</small>
         </div>
-        <strong><bdi>{t({ fa: '+۲٫۴ هزار', en: '+2.4k', ar: '+٢٫٤ ألف', ru: '+2,4 тыс.', tr: '+2,4 B' })}</bdi></strong>
+        <strong><bdi>{t({ fa: '+۲٫۴ هزار', en: '+2.4k' })}</bdi></strong>
         <div class="hs-bars">
           {[28, 36, 32, 48, 44, 62, 58, 78, 100].map((h, i) => (
             <span key={i} style={{ '--h': `${h}%`, '--i': i } as Record<string, string | number>} />
@@ -181,7 +181,7 @@ export function HeroStage({ lang, num }: { lang: LangCode; num: (v: string) => s
       {/* ---------- Guarantee chip ---------- */}
       <div class="hs-chip">
         <ShieldIcon size={14} />
-        <span>{t({ fa: 'سفارش ناموفق = بازگشت خودکار پول', en: 'Failed order = automatic refund', ar: 'طلب فاشل = استرداد تلقائي', ru: 'Не выполнен — деньги вернутся', tr: 'Başarısız sipariş = otomatik iade' })}</span>
+        <span>{t({ fa: 'سفارش ناموفق = بازگشت خودکار پول', en: 'Failed order = automatic refund' })}</span>
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ import { Promos } from './screens/Promos';
 import { Broadcast } from './screens/Broadcast';
 import { Settings } from './screens/Settings';
 import { Audit } from './screens/Audit';
+import { Numbers } from './screens/Numbers';
 
 interface NavItem {
   path: string;
@@ -36,6 +37,7 @@ const NAV: Array<{ group: [string, string]; items: NavItem[] }> = [
     items: [
       { path: '/catalog', fa: 'محصولات', en: 'Products', icon: 'M4 6h16M4 12h16M4 18h10', view: Catalog },
       { path: '/categories', fa: 'دسته‌بندی‌ها', en: 'Categories', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', view: Categories },
+      { path: '/numbers', fa: 'شماره‌های مجازی', en: 'Virtual numbers', icon: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m4 16h2', view: Numbers },
       { path: '/vendors', fa: 'تأمین‌کنندگان', en: 'Vendors & sync', icon: 'M4 7h16l-2 13H6zM8 7V5a4 4 0 0 1 8 0v2', view: Vendors },
       { path: '/translation', fa: 'ترجمه هوشمند', en: 'AI translation', icon: 'M4 5h9M8.5 3v2m3 0c-1 4-4 7-7.5 8.5M6 9c1.5 2 3.5 3.5 6 4.5M13 21l4-10 4 10m-6.5-3h5', view: Translation },
     ],

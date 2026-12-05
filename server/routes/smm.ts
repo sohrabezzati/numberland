@@ -21,6 +21,7 @@ import {
   itemRetail,
   listCategories,
   loadTranslations,
+  productCopy,
   normLang,
   pickText,
   queryItems,
@@ -51,6 +52,7 @@ function smmView(row: Record<string, unknown>, i18n: Record<string, Record<strin
     serviceId: Number(row.vendor_item_id),
     platform: String(row.category_slug || 'smm-other').replace(/^smm-/, ''),
     title: pickText(i18n, lang, 'title', String(row.source_title)),
+    ...productCopy(i18n, lang, row),
     groupLabel: pickText(i18n, lang, 'group', String(row.source_group || '')),
     group: String(row.source_group || ''),
     categoryEn: String(row.source_group || ''),
@@ -79,7 +81,7 @@ smmRoutes.get('/catalog', requireAuth, async (c) => {
 
   const cats = listCategories('smm', lang);
   const platforms = [
-    { id: 'all', label: pickText({ fa: { n: 'همه' }, en: { n: 'All' }, ar: { n: 'الكل' }, ru: { n: 'Все' }, tr: { n: 'Tümü' } }, lang, 'n', 'All'), labelEn: 'All', labelFa: 'همه' },
+    { id: 'all', label: pickText({ fa: { n: 'همه' }, en: { n: 'All' } }, lang, 'n', 'All'), labelEn: 'All', labelFa: 'همه' },
     ...cats.map((ct) => ({
       id: ct.slug.replace(/^smm-/, ''),
       label: ct.label,

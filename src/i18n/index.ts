@@ -3,9 +3,6 @@ import type { CurrencyCode, LangCode } from '../types';
 export const LANGUAGES: Array<{ code: LangCode; badge: string; native: string; rtl: boolean }> = [
   { code: 'fa', badge: 'فا', native: 'فارسی', rtl: true },
   { code: 'en', badge: 'EN', native: 'English', rtl: false },
-  { code: 'ar', badge: 'عر', native: 'العربية', rtl: true },
-  { code: 'ru', badge: 'RU', native: 'Русский', rtl: false },
-  { code: 'tr', badge: 'TR', native: 'Türkçe', rtl: false },
 ];
 
 export const DICT: Record<LangCode, Record<string, string>> = {
@@ -131,189 +128,6 @@ export const DICT: Record<LangCode, Record<string, string>> = {
     save: 'Save Changes',
     refresh: 'Refresh',
   },
-  ar: {
-    brand: 'گلیم',
-    brand_sub: 'لوحة الخدمات الرقمية',
-    tagline: 'خذ راحتك، گلیم بيتك',
-    slogan_wide: 'گلیم بسعة العالم الرقمي',
-    open_panel: 'افتح اللوحة',
-    services_nav: 'الخدمات',
-    how_nav: 'كيف يعمل',
-    faq_nav: 'الأسئلة الشائعة',
-    hero_eyebrow: 'على قدّ لحافك مدّ رجليك',
-    hero_h1: 'مع گلیم، صار لحافك بسعة العالم الرقمي.',
-    hero_p: 'احصل على رموز التحقق خلال ثوانٍ، ونمِّ حساباتك على تيليجرام وإنستغرام، واشترك في تشات جي بي تي بلس وغيره من الحسابات المميزة — كل ذلك من محفظة واحدة. اشحن عبر حساب باي أو العملات الرقمية، وشاهد الأسعار بالأفغاني أو بالدولار.',
-    hero_cta_primary: 'افتح لوحة الويب',
-    hero_cta_secondary: 'أنشئ حساباً مجاناً',
-    discover_more: 'استكشف خدمات گلیم',
-    showcase_eyebrow: 'الخدمات',
-    showcase_h2: 'خمس خدمات، محفظة واحدة.',
-    showcase_sub: 'ثلاث منها متاحة الآن، والاشتراكات المميزة وشحن الشرائح قادمة قريباً.',
-    view_service: 'عرض الخدمة',
-    soon: 'قريباً',
-    live_now: 'متاح الآن',
-    nav_home: 'الرئيسية',
-    nav_services: 'الخدمات',
-    nav_orders: 'الطلبات',
-    nav_wallet: 'المحفظة',
-    nav_profile: 'حسابي',
-    search_ph: 'ابحث عن خدمة، مثل أعضاء تيليجرام…',
-    greeting: 'أهلاً، {name}',
-    home_sub: 'ماذا تحتاج اليوم؟',
-    topup_balance: 'شحن الرصيد',
-    invite_earn: 'ادعُ أصدقاءك · {pts} نقطة',
-    recent_orders: 'أحدث الطلبات',
-    view_all: 'عرض الكل',
-    no_orders_yet: 'لا توجد طلبات بعد. ستظهر أول عملية شراء لك هنا.',
-    copy_code: 'نسخ الرمز',
-    redeem_now: 'تفعيل الرمز',
-    promo_placeholder: 'رمز الهدية أو الخصم',
-    social_title: 'الشبكات الاجتماعية',
-    social_sub: 'متابعون وأعضاء ومشاهدات وإعجابات — مع تتبّع لحظي وتعويض النقص.',
-    vn_title: 'أرقام افتراضية',
-    vn_sub: 'فعِّل أي تطبيق خلال ثوانٍ — أسعار ومخزون محدّث في 198 دولة.',
-    digital_title: 'الحسابات الرقمية',
-    digital_sub: 'حسابات الذكاء الاصطناعي وخدمات في بي إن والتصميم والبث والإنتاجية — تسليم فوري.',
-    tab_order: 'طلب جديد',
-    tab_orders: 'طلباتي',
-    tab_manual: 'شراء يدوي',
-    tab_smart: 'شراء ذكي',
-    all_categories: 'كل الفئات',
-    per_1k: 'لكل 1,000',
-    btn_order: 'اطلب الآن',
-    pay_wallet: 'ادفع من المحفظة',
-    pay_points: 'ادفع بنقاط الدعوة',
-    pts: 'نقطة',
-    balance: 'الرصيد',
-    logout: 'تسجيل الخروج',
-    sign_in: 'تسجيل الدخول',
-    auth_cta: 'الدخول أو التسجيل',
-    sign_up: 'إنشاء حساب',
-    save: 'حفظ التغييرات',
-    refresh: 'تحديث',
-  },
-  ru: {
-    brand: 'Gelim',
-    brand_sub: 'Панель цифровых сервисов',
-    tagline: 'Располагайтесь — это ваш Gelim',
-    slogan_wide: 'Gelim размером с цифровой мир',
-    open_panel: 'Открыть панель',
-    services_nav: 'Сервисы',
-    how_nav: 'Как это работает',
-    faq_nav: 'Частые вопросы',
-    hero_eyebrow: 'По одёжке протягивай ножки',
-    hero_h1: 'Теперь ваш Gelim — размером с цифровой мир.',
-    hero_p: 'Коды подтверждения за секунды, продвижение в Telegram и Instagram, ChatGPT Plus и другие премиум-аккаунты — всё из одного кошелька. Пополняйте через HesabPay или криптовалютой и смотрите цены в афгани или долларах.',
-    hero_cta_primary: 'Открыть веб-панель',
-    hero_cta_secondary: 'Создать аккаунт бесплатно',
-    discover_more: 'Смотреть сервисы Gelim',
-    showcase_eyebrow: 'Сервисы',
-    showcase_h2: 'Пять сервисов. Один кошелёк.',
-    showcase_sub: 'Три уже работают. Премиум-подписки и пополнение сим-карт — на подходе.',
-    view_service: 'Открыть сервис',
-    soon: 'Скоро',
-    live_now: 'Доступно',
-    nav_home: 'Главная',
-    nav_services: 'Сервисы',
-    nav_orders: 'Заказы',
-    nav_wallet: 'Кошелёк',
-    nav_profile: 'Профиль',
-    search_ph: 'Поиск: например, участники Telegram…',
-    greeting: 'Привет, {name}',
-    home_sub: 'Что вам нужно сегодня?',
-    topup_balance: 'Пополнить',
-    invite_earn: 'Пригласите друзей · баллов: {pts}',
-    recent_orders: 'Последние заказы',
-    view_all: 'Смотреть все',
-    no_orders_yet: 'Заказов пока нет. Здесь появится ваша первая покупка.',
-    copy_code: 'Скопировать код',
-    redeem_now: 'Активировать',
-    promo_placeholder: 'Подарочный код или промокод',
-    social_title: 'Соцсети',
-    social_sub: 'Подписчики, участники, просмотры и лайки — с отслеживанием и докруткой.',
-    vn_title: 'Виртуальные номера',
-    vn_sub: 'Подтверждайте любые приложения за секунды — актуальные цены и наличие в 198 странах.',
-    digital_title: 'Цифровые аккаунты',
-    digital_sub: 'ИИ, VPN, дизайн, стриминг и рабочие сервисы — мгновенная выдача.',
-    tab_order: 'Новый заказ',
-    tab_orders: 'Мои заказы',
-    tab_manual: 'Вручную',
-    tab_smart: 'Умный подбор',
-    all_categories: 'Все категории',
-    per_1k: 'за 1 000',
-    btn_order: 'Заказать',
-    pay_wallet: 'Оплатить с баланса',
-    pay_points: 'Оплатить баллами',
-    pts: 'баллов',
-    balance: 'Баланс',
-    logout: 'Выйти',
-    sign_in: 'Войти',
-    auth_cta: 'Вход / Регистрация',
-    sign_up: 'Создать аккаунт',
-    save: 'Сохранить',
-    refresh: 'Обновить',
-  },
-  tr: {
-    brand: 'Gelim',
-    brand_sub: 'Dijital Hizmet Paneli',
-    tagline: 'Rahatına bak, Gelim senin',
-    slogan_wide: 'Dijital dünya kadar geniş bir Gelim',
-    open_panel: 'Paneli Aç',
-    services_nav: 'Hizmetler',
-    how_nav: 'Nasıl Çalışır',
-    faq_nav: 'SSS',
-    hero_eyebrow: 'Ayağını yorganına göre uzat',
-    hero_h1: 'Artık Gelim’in, dijital dünya kadar geniş.',
-    hero_p: 'Doğrulama kodlarını saniyeler içinde al, Telegram ve Instagram hesaplarını büyüt, ChatGPT Plus ve diğer premium hesapları satın al — hepsi tek cüzdandan. HesabPay ya da kriptoyla bakiye yükle; fiyatları afgani veya dolar olarak gör.',
-    hero_cta_primary: 'Web Panelini Aç',
-    hero_cta_secondary: 'Ücretsiz Hesap Oluştur',
-    discover_more: 'Gelim hizmetlerini keşfet',
-    showcase_eyebrow: 'Hizmetler',
-    showcase_h2: 'Beş hizmet. Tek cüzdan.',
-    showcase_sub: 'Üçü şu an aktif. Premium abonelikler ve SIM yükleme yolda.',
-    view_service: 'Hizmeti Gör',
-    soon: 'Yakında',
-    live_now: 'Aktif',
-    nav_home: 'Ana Sayfa',
-    nav_services: 'Hizmetler',
-    nav_orders: 'Siparişler',
-    nav_wallet: 'Cüzdan',
-    nav_profile: 'Profil',
-    search_ph: 'Hizmet ara, ör. Telegram üyesi…',
-    greeting: 'Merhaba, {name}',
-    home_sub: 'Bugün neye ihtiyacın var?',
-    topup_balance: 'Bakiye Yükle',
-    invite_earn: 'Arkadaşlarını davet et · {pts} puan',
-    recent_orders: 'Son Siparişler',
-    view_all: 'Tümünü Gör',
-    no_orders_yet: 'Henüz siparişin yok. İlk alışverişin burada görünecek.',
-    copy_code: 'Kodu Kopyala',
-    redeem_now: 'Kodu Kullan',
-    promo_placeholder: 'Hediye veya indirim kodu',
-    social_title: 'Sosyal Medya',
-    social_sub: 'Takipçi, üye, izlenme ve beğeni — canlı takip ve telafi desteğiyle.',
-    vn_title: 'Sanal Numaralar',
-    vn_sub: 'Her uygulamayı saniyeler içinde doğrula — 198 ülkede canlı fiyat ve stok.',
-    digital_title: 'Dijital Hesaplar',
-    digital_sub: 'Yapay zekâ, VPN, tasarım, yayın ve verimlilik hesapları — anında teslim.',
-    tab_order: 'Yeni Sipariş',
-    tab_orders: 'Siparişlerim',
-    tab_manual: 'Manuel Alım',
-    tab_smart: 'Akıllı Alım',
-    all_categories: 'Tüm Kategoriler',
-    per_1k: '1.000 başına',
-    btn_order: 'Sipariş Ver',
-    pay_wallet: 'Cüzdanla Öde',
-    pay_points: 'Puanla Öde',
-    pts: 'puan',
-    balance: 'Bakiye',
-    logout: 'Çıkış Yap',
-    sign_in: 'Giriş Yap',
-    auth_cta: 'Giriş / Kayıt',
-    sign_up: 'Hesap Oluştur',
-    save: 'Değişiklikleri Kaydet',
-    refresh: 'Yenile',
-  },
 };
 
 export function tr(lang: LangCode, key: string, vars?: Record<string, string | number>): string {
@@ -328,23 +142,23 @@ export function tr(lang: LangCode, key: string, vars?: Record<string, string | n
 }
 
 export function isRtl(lang: LangCode): boolean {
-  return lang === 'fa' || lang === 'ar';
+  return lang === 'fa';
 }
 
-/** Maps any language tag (Telegram `language_code`, saved prefs) to a supported LangCode. */
+/**
+ * Maps any language tag (Telegram `language_code`, saved prefs) to a supported LangCode.
+ * Only Persian and English are supported: Dari/Pashto map to Persian, everything else to English.
+ */
 export function normalizeLang(raw: string | null | undefined): LangCode {
   const v = String(raw || '').trim().toLowerCase();
   if (v.startsWith('fa') || v.startsWith('ps') || v === 'prs' || v === 'dari') return 'fa';
-  if (v.startsWith('ar')) return 'ar';
-  if (v.startsWith('ru')) return 'ru';
-  if (v.startsWith('tr')) return 'tr';
   return 'en';
 }
 
-/** All five UI languages, required — the type system enforces full coverage of one-off strings. */
-export type Localized = { fa: string; en: string; ar: string; ru: string; tr: string };
+/** Both UI languages, required — the type system enforces full coverage of one-off strings. */
+export type Localized = { fa: string; en: string };
 
-/** Inline translation for one-off UI strings: L(lang, { fa, en, ar, ru, tr }). */
+/** Inline translation for one-off UI strings: L(lang, { fa, en }). */
 export function L(lang: LangCode, strings: Localized): string {
   return strings[lang] ?? strings.en;
 }
@@ -379,7 +193,7 @@ export function formatMoneyUsd(usd: number, currency: CurrencyCode, afnPerUsd: n
   if (currency === 'AFN') {
     const rate = afnPerUsd > 0 ? afnPerUsd : 70;
     const afn = num * rate;
-    const unit = lang === 'fa' || lang === 'ar' ? 'افغانی' : 'AFG';
+    const unit = lang === 'fa' ? 'افغانی' : 'AFG';
     if (afn === 0) return `0 ${unit}`;
     if (afn < 10) return `${afn.toFixed(1)} ${unit}`;
     return `${fmtNum(Math.round(afn))} ${unit}`;
@@ -397,65 +211,62 @@ export interface LocalizedFeedback {
   action?: { label: string; path: string };
 }
 
-type Msg = { fa: string; en: string; ar: string; ru: string; tr: string };
+type Msg = { fa: string; en: string };
 type ErrRule = { codes: string[]; match?: string[]; msg: Msg; action?: { label: Msg; path: string } };
 
 const TOP_UP: { label: Msg; path: string } = {
-  label: { fa: 'افزایش موجودی', en: 'Top Up Wallet', ar: 'اشحن المحفظة', ru: 'Пополнить', tr: 'Bakiye Yükle' },
+  label: { fa: 'افزایش موجودی', en: 'Top Up Wallet' },
   path: '/panel/wallet',
 };
 
 // Backend EndpointError codes (tgcloud/endpoints/*) → user-facing text in every language.
 const ERROR_RULES: ErrRule[] = [
   { codes: ['INSUFFICIENT_BALANCE'], match: ['insufficient wallet balance'], action: TOP_UP,
-    msg: { fa: 'موجودی کیف پولت برای این سفارش کافی نیست. موجودی را افزایش بده و دوباره امتحان کن.', en: 'Not enough balance for this order. Top up your wallet and try again.', ar: 'رصيد محفظتك لا يكفي لهذا الطلب. اشحن المحفظة ثم حاول مجدداً.', ru: 'Недостаточно средств для этого заказа. Пополните кошелёк и повторите попытку.', tr: 'Bu sipariş için bakiyen yetersiz. Cüzdanına bakiye yükleyip tekrar dene.' } },
+    msg: { fa: 'موجودی کیف پولت برای این سفارش کافی نیست. موجودی را افزایش بده و دوباره امتحان کن.', en: 'Not enough balance for this order. Top up your wallet and try again.' } },
   { codes: ['INSUFFICIENT_POINTS'], match: ['insufficient referral points', 'insufficient points'],
-    action: { label: { fa: 'کسب امتیاز', en: 'Earn Points', ar: 'اكسب النقاط', ru: 'Заработать баллы', tr: 'Puan Kazan' }, path: '/panel/wallet' },
-    msg: { fa: 'امتیاز دعوتت برای این سفارش کافی نیست. دوستانت را دعوت کن تا امتیاز بیشتری بگیری.', en: 'Not enough referral points for this order. Invite friends to earn more.', ar: 'نقاط الدعوة لا تكفي لهذا الطلب. ادعُ أصدقاءك لتكسب المزيد.', ru: 'Недостаточно реферальных баллов. Пригласите друзей, чтобы получить больше.', tr: 'Bu sipariş için davet puanın yetersiz. Daha fazla kazanmak için arkadaşlarını davet et.' } },
+    action: { label: { fa: 'کسب امتیاز', en: 'Earn Points' }, path: '/panel/wallet' },
+    msg: { fa: 'امتیاز دعوتت برای این سفارش کافی نیست. دوستانت را دعوت کن تا امتیاز بیشتری بگیری.', en: 'Not enough referral points for this order. Invite friends to earn more.' } },
   { codes: ['OUT_OF_STOCK', 'NO_NUMBERS'], match: ['out of stock', 'no numbers currently available'],
-    msg: { fa: 'این مورد فعلاً موجود نیست. کمی بعد دوباره سر بزن یا گزینه دیگری انتخاب کن.', en: 'This item is out of stock right now. Check back soon or pick another option.', ar: 'هذا المنتج غير متوفر حالياً. عُد لاحقاً أو اختر خياراً آخر.', ru: 'Сейчас нет в наличии. Загляните позже или выберите другой вариант.', tr: 'Bu ürün şu an stokta yok. Biraz sonra tekrar bak ya da başka bir seçenek seç.' } },
+    msg: { fa: 'این مورد فعلاً موجود نیست. کمی بعد دوباره سر بزن یا گزینه دیگری انتخاب کن.', en: 'This item is out of stock right now. Check back soon or pick another option.' } },
   { codes: ['INVALID_EMAIL'], match: ['valid email'],
-    msg: { fa: 'آدرس ایمیل درست نیست. آن را بررسی کن و دوباره وارد کن.', en: 'That email doesn’t look right. Check it and try again.', ar: 'عنوان البريد الإلكتروني غير صحيح. تحقّق منه وحاول مجدداً.', ru: 'Похоже, email указан с ошибкой. Проверьте адрес.', tr: 'E-posta adresi geçersiz görünüyor. Kontrol edip tekrar dene.' } },
+    msg: { fa: 'آدرس ایمیل درست نیست. آن را بررسی کن و دوباره وارد کن.', en: 'That email doesn’t look right. Check it and try again.' } },
   { codes: ['NOT_CONFIGURED', 'NO_GATEWAY'], match: ['not configured'],
-    msg: { fa: 'این گزینه هنوز فعال نشده است. روش دیگری را امتحان کن یا به پشتیبانی پیام بده.', en: 'This option isn’t available yet. Try another method or contact support.', ar: 'هذا الخيار غير متاح بعد. جرّب طريقة أخرى أو تواصل مع الدعم.', ru: 'Эта опция пока недоступна. Выберите другой способ или напишите в поддержку.', tr: 'Bu seçenek henüz kullanılamıyor. Başka bir yöntem dene veya destekle iletişime geç.' } },
+    msg: { fa: 'این گزینه هنوز فعال نشده است. روش دیگری را امتحان کن یا به پشتیبانی پیام بده.', en: 'This option isn’t available yet. Try another method or contact support.' } },
   { codes: ['RESTRICTED'],
-    msg: { fa: 'حسابت محدود شده است. برای بررسی به پشتیبانی پیام بده.', en: 'Your account is restricted. Contact support to sort this out.', ar: 'حسابك مقيّد حالياً. تواصل مع الدعم لحل المشكلة.', ru: 'Ваш аккаунт ограничен. Напишите в поддержку, чтобы разобраться.', tr: 'Hesabın kısıtlandı. Çözüm için destekle iletişime geç.' } },
+    msg: { fa: 'حسابت محدود شده است. برای بررسی به پشتیبانی پیام بده.', en: 'Your account is restricted. Contact support to sort this out.' } },
   { codes: ['BUSY'],
-    msg: { fa: 'درخواست قبلی‌ات هنوز در حال انجام است. چند ثانیه صبر کن و دوباره امتحان کن.', en: 'Your previous request is still processing. Wait a few seconds and try again.', ar: 'طلبك السابق ما زال قيد المعالجة. انتظر بضع ثوانٍ ثم حاول مجدداً.', ru: 'Предыдущий запрос ещё обрабатывается. Подождите пару секунд и повторите.', tr: 'Önceki isteğin hâlâ işleniyor. Birkaç saniye bekleyip tekrar dene.' } },
+    msg: { fa: 'درخواست قبلی‌ات هنوز در حال انجام است. چند ثانیه صبر کن و دوباره امتحان کن.', en: 'Your previous request is still processing. Wait a few seconds and try again.' } },
   { codes: ['BAD_QUANTITY'],
-    msg: { fa: 'این تعداد مجاز نیست. عددی بین حداقل و حداکثر این سرویس وارد کن.', en: 'Enter a quantity between this service’s minimum and maximum.', ar: 'أدخل كمية بين الحد الأدنى والحد الأقصى لهذه الخدمة.', ru: 'Укажите количество в пределах минимума и максимума для этой услуги.', tr: 'Bu hizmetin minimum ve maksimum değerleri arasında bir miktar gir.' } },
+    msg: { fa: 'این تعداد مجاز نیست. عددی بین حداقل و حداکثر این سرویس وارد کن.', en: 'Enter a quantity between this service’s minimum and maximum.' } },
   { codes: ['DUPLICATE_TX'],
-    msg: { fa: 'این شناسه تراکنش قبلاً ثبت شده است. اگر فکر می‌کنی اشتباهی رخ داده، به پشتیبانی پیام بده.', en: 'This transaction ID has already been used. If you think that’s a mistake, contact support.', ar: 'معرّف المعاملة هذا مستخدم مسبقاً. إن كنت تعتقد أن هناك خطأ، تواصل مع الدعم.', ru: 'Этот ID транзакции уже использован. Если это ошибка, напишите в поддержку.', tr: 'Bu işlem kimliği daha önce kullanılmış. Bir hata olduğunu düşünüyorsan destekle iletişime geç.' } },
+    msg: { fa: 'این شناسه تراکنش قبلاً ثبت شده است. اگر فکر می‌کنی اشتباهی رخ داده، به پشتیبانی پیام بده.', en: 'This transaction ID has already been used. If you think that’s a mistake, contact support.' } },
   { codes: ['UNDERPAID'],
-    msg: { fa: 'مبلغ پرداخت‌شده کمتر از مبلغ سفارش است. برای تکمیل آن به پشتیبانی پیام بده.', en: 'You paid less than the order total. Contact support to complete it.', ar: 'المبلغ المدفوع أقل من قيمة الطلب. تواصل مع الدعم لإكماله.', ru: 'Оплаченная сумма меньше суммы заказа. Напишите в поддержку, чтобы завершить оплату.', tr: 'Ödediğin tutar sipariş tutarından az. Tamamlamak için destekle iletişime geç.' } },
+    msg: { fa: 'مبلغ پرداخت‌شده کمتر از مبلغ سفارش است. برای تکمیل آن به پشتیبانی پیام بده.', en: 'You paid less than the order total. Contact support to complete it.' } },
   { codes: ['UNDER_REVIEW'],
-    msg: { fa: 'پرداختت دریافت شد و در حال بررسی است. پس از تایید، مبلغ به کیف پولت اضافه می‌شود.', en: 'Payment received and under review. Your wallet will be credited once it’s confirmed.', ar: 'استلمنا دفعتك وهي قيد المراجعة. سيُضاف المبلغ إلى محفظتك فور التأكيد.', ru: 'Платёж получен и проверяется. Средства поступят на баланс после подтверждения.', tr: 'Ödemen alındı ve inceleniyor. Onaylanınca tutar cüzdanına eklenecek.' } },
+    msg: { fa: 'پرداختت دریافت شد و در حال بررسی است. پس از تایید، مبلغ به کیف پولت اضافه می‌شود.', en: 'Payment received and under review. Your wallet will be credited once it’s confirmed.' } },
   { codes: ['VERIFY_FAILED', 'RETRY'],
-    msg: { fa: 'تراکنش هنوز تایید نشده است. شناسه را بررسی کن و چند دقیقه بعد دوباره امتحان کن.', en: 'We couldn’t verify this payment yet. Double-check the ID and try again in a few minutes.', ar: 'لم نتمكن من التحقق من الدفعة بعد. راجع المعرّف وحاول مجدداً بعد دقائق.', ru: 'Платёж пока не подтверждён. Проверьте ID и повторите через несколько минут.', tr: 'Ödeme henüz doğrulanamadı. Kimliği kontrol edip birkaç dakika sonra tekrar dene.' } },
+    msg: { fa: 'تراکنش هنوز تایید نشده است. شناسه را بررسی کن و چند دقیقه بعد دوباره امتحان کن.', en: 'We couldn’t verify this payment yet. Double-check the ID and try again in a few minutes.' } },
   { codes: ['ALREADY_RESOLVED'],
-    msg: { fa: 'این پرداخت قبلاً پردازش شده است. نتیجه را در کیف پولت ببین.', en: 'This payment has already been processed. Check your wallet for the result.', ar: 'تمت معالجة هذه الدفعة مسبقاً. راجع محفظتك لمعرفة النتيجة.', ru: 'Этот платёж уже обработан. Результат — в вашем кошельке.', tr: 'Bu ödeme zaten işlendi. Sonucu cüzdanında görebilirsin.' } },
+    msg: { fa: 'این پرداخت قبلاً پردازش شده است. نتیجه را در کیف پولت ببین.', en: 'This payment has already been processed. Check your wallet for the result.' } },
   { codes: ['TOO_MANY_OPEN_ORDERS'],
-    msg: { fa: 'چند درخواست پرداخت باز داری. یکی را پرداخت کن یا حداکثر ۱۵ دقیقه صبر کن تا خودکار منقضی شوند.', en: 'You have too many unpaid payment requests. Pay one, or wait up to 15 minutes for them to expire.', ar: 'لديك طلبات دفع غير مدفوعة كثيرة. ادفع أحدها أو انتظر حتى 15 دقيقة لتنتهي صلاحيتها تلقائياً.', ru: 'Слишком много неоплаченных счетов. Оплатите один или подождите до 15 минут — они истекут автоматически.', tr: 'Çok fazla ödenmemiş ödeme talebin var. Birini öde ya da süresinin dolması için en fazla 15 dakika bekle.' } },
+    msg: { fa: 'چند درخواست پرداخت باز داری. یکی را پرداخت کن یا حداکثر ۱۵ دقیقه صبر کن تا خودکار منقضی شوند.', en: 'You have too many unpaid payment requests. Pay one, or wait up to 15 minutes for them to expire.' } },
   { codes: ['CODE_RECEIVED'],
-    msg: { fa: 'کد تایید این شماره رسیده است، بنابراین دیگر قابل لغو نیست.', en: 'The verification code has already arrived, so this number can no longer be cancelled.', ar: 'وصل رمز التحقق بالفعل، لذا لم يعد بالإمكان إلغاء هذا الرقم.', ru: 'Код уже получен, поэтому номер больше нельзя отменить.', tr: 'Doğrulama kodu zaten geldi; bu numara artık iptal edilemez.' } },
+    msg: { fa: 'کد تایید این شماره رسیده است، بنابراین دیگر قابل لغو نیست.', en: 'The verification code has already arrived, so this number can no longer be cancelled.' } },
   { codes: ['ALREADY_REDEEMED', 'INVALID_PROMO', 'PROMO_EXHAUSTED'], match: ['already redeemed', 'invalid or inactive promo', 'promo code'],
-    msg: { fa: 'این کد نامعتبر است، منقضی شده یا قبلاً استفاده شده است.', en: 'This code is invalid, expired or already used.', ar: 'هذا الرمز غير صالح أو منتهي الصلاحية أو مستخدم مسبقاً.', ru: 'Код недействителен, истёк или уже использован.', tr: 'Bu kod geçersiz, süresi dolmuş ya da zaten kullanılmış.' } },
+    msg: { fa: 'این کد نامعتبر است، منقضی شده یا قبلاً استفاده شده است.', en: 'This code is invalid, expired or already used.' } },
   { codes: ['GATEWAY_ERROR', 'PROVIDER_ERROR'],
-    msg: { fa: 'ارائه‌دهنده سرویس نتوانست درخواست را انجام دهد. اگر مبلغی کسر شده بود، بازگردانده شد. کمی بعد دوباره امتحان کن.', en: 'The provider couldn’t complete this request. Any charge has been refunded — please try again shortly.', ar: 'تعذّر على مزوّد الخدمة إتمام الطلب. أُعيد أي مبلغ مخصوم — حاول مجدداً بعد قليل.', ru: 'Поставщик не смог выполнить запрос. Списанные средства возвращены — попробуйте чуть позже.', tr: 'Sağlayıcı isteği tamamlayamadı. Kesilen tutar iade edildi — biraz sonra tekrar dene.' } },
+    msg: { fa: 'ارائه‌دهنده سرویس نتوانست درخواست را انجام دهد. اگر مبلغی کسر شده بود، بازگردانده شد. کمی بعد دوباره امتحان کن.', en: 'The provider couldn’t complete this request. Any charge has been refunded — please try again shortly.' } },
   { codes: ['NETWORK_ERROR'], match: ['network error', 'failed to fetch'],
-    msg: { fa: 'اتصال برقرار نشد. اینترنتت را بررسی کن و دوباره امتحان کن.', en: 'Connection problem. Check your internet and try again.', ar: 'تعذّر الاتصال. تحقّق من الإنترنت وحاول مجدداً.', ru: 'Нет соединения. Проверьте интернет и повторите попытку.', tr: 'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.' } },
+    msg: { fa: 'اتصال برقرار نشد. اینترنتت را بررسی کن و دوباره امتحان کن.', en: 'Connection problem. Check your internet and try again.' } },
   { codes: ['NOT_AVAILABLE_IN_TELEGRAM'],
-    msg: { fa: 'این گزینه داخل تلگرام در دسترس نیست. از پنل وب گلیم استفاده کن.', en: 'This option isn’t available inside Telegram. Use the Gelim web panel instead.', ar: 'هذا الخيار غير متاح داخل تيليجرام. استخدم لوحة گلیم على الويب.', ru: 'Эта функция недоступна в Telegram. Воспользуйтесь веб-панелью Gelim.', tr: 'Bu seçenek Telegram içinde kullanılamaz. Bunun yerine Gelim web panelini kullan.' } },
+    msg: { fa: 'این گزینه داخل تلگرام در دسترس نیست. از پنل وب گلیم استفاده کن.', en: 'This option isn’t available inside Telegram. Use the Gelim web panel instead.' } },
   { codes: [], match: ['invalid credentials'],
-    msg: { fa: 'ایمیل/شماره یا رمز عبور درست نیست.', en: 'Incorrect email/phone or password.', ar: 'البريد الإلكتروني/رقم الهاتف أو كلمة المرور غير صحيحة.', ru: 'Неверный email/телефон или пароль.', tr: 'E-posta/telefon veya şifre hatalı.' } },
+    msg: { fa: 'ایمیل/شماره یا رمز عبور درست نیست.', en: 'Incorrect email/phone or password.' } },
 ];
 
 const GENERIC_ERROR: Msg = {
   fa: 'مشکلی پیش آمد. لطفاً دوباره امتحان کن.',
   en: 'Something went wrong. Please try again.',
-  ar: 'حدث خطأ ما. حاول مجدداً.',
-  ru: 'Что-то пошло не так. Попробуйте ещё раз.',
-  tr: 'Bir şeyler ters gitti. Lütfen tekrar dene.',
 };
 
 export function localizeError(err: unknown, lang: LangCode): LocalizedFeedback {
@@ -494,33 +305,33 @@ export function countryName(flag: string | undefined, fallback: string, lang: La
   return name && name !== iso ? name : fallback;
 }
 
-/** Persian/Arabic names for the most-used apps; every other app keeps its brand spelling. */
-const APP_NAMES: Record<string, { fa: string; ar: string }> = {
-  telegram: { fa: 'تلگرام', ar: 'تيليجرام' },
-  whatsapp: { fa: 'واتساپ', ar: 'واتساب' },
-  google: { fa: 'گوگل', ar: 'جوجل' },
-  chatgpt: { fa: 'چت‌جی‌پی‌تی', ar: 'تشات جي بي تي' },
-  openai: { fa: 'اوپن‌ای‌آی', ar: 'أوبن إيه آي' },
-  instagram: { fa: 'اینستاگرام', ar: 'إنستغرام' },
-  'x (twitter)': { fa: 'ایکس (توییتر)', ar: 'إكس (تويتر)' },
-  twitter: { fa: 'توییتر', ar: 'تويتر' },
-  facebook: { fa: 'فیسبوک', ar: 'فيسبوك' },
-  discord: { fa: 'دیسکورد', ar: 'ديسكورد' },
-  microsoft: { fa: 'مایکروسافت', ar: 'مايكروسوفت' },
-  tiktok: { fa: 'تیک‌تاک', ar: 'تيك توك' },
-  amazon: { fa: 'آمازون', ar: 'أمازون' },
-  paypal: { fa: 'پی‌پال', ar: 'باي بال' },
-  snapchat: { fa: 'اسنپ‌چت', ar: 'سناب شات' },
-  youtube: { fa: 'یوتیوب', ar: 'يوتيوب' },
-  viber: { fa: 'وایبر', ar: 'فايبر' },
-  imo: { fa: 'ایمو', ar: 'إيمو' },
-  signal: { fa: 'سیگنال', ar: 'سيجنال' },
-  apple: { fa: 'اپل', ar: 'آبل' },
-  netflix: { fa: 'نتفلیکس', ar: 'نتفليكس' },
-  linkedin: { fa: 'لینکدین', ar: 'لينكدإن' },
-  binance: { fa: 'بایننس', ar: 'باينانس' },
+/** Persian names for the most-used apps; every other app keeps its brand spelling. */
+const APP_NAMES: Record<string, { fa: string }> = {
+  telegram: { fa: 'تلگرام' },
+  whatsapp: { fa: 'واتساپ' },
+  google: { fa: 'گوگل' },
+  chatgpt: { fa: 'چت‌جی‌پی‌تی' },
+  openai: { fa: 'اوپن‌ای‌آی' },
+  instagram: { fa: 'اینستاگرام' },
+  'x (twitter)': { fa: 'ایکس (توییتر)' },
+  twitter: { fa: 'توییتر' },
+  facebook: { fa: 'فیسبوک' },
+  discord: { fa: 'دیسکورد' },
+  microsoft: { fa: 'مایکروسافت' },
+  tiktok: { fa: 'تیک‌تاک' },
+  amazon: { fa: 'آمازون' },
+  paypal: { fa: 'پی‌پال' },
+  snapchat: { fa: 'اسنپ‌چت' },
+  youtube: { fa: 'یوتیوب' },
+  viber: { fa: 'وایبر' },
+  imo: { fa: 'ایمو' },
+  signal: { fa: 'سیگنال' },
+  apple: { fa: 'اپل' },
+  netflix: { fa: 'نتفلیکس' },
+  linkedin: { fa: 'لینکدین' },
+  binance: { fa: 'بایننس' },
 };
 export function appName(name: string, lang: LangCode): string {
-  if (lang !== 'fa' && lang !== 'ar') return name;
+  if (lang !== 'fa') return name;
   return APP_NAMES[name.trim().toLowerCase()]?.[lang] ?? name;
 }

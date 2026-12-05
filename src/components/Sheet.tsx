@@ -114,7 +114,7 @@ export function Sheet({ open, title, subtitle, onClose, children, footer }: Shee
             type="button"
             class="icon-btn"
             onClick={onClose}
-            aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })}
+            aria-label={L(lang, { fa: 'بستن', en: 'Close' })}
           >
             <CloseIcon size={16} />
           </button>

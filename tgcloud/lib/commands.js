@@ -33,54 +33,6 @@ const USER_COMMANDS_FA = [
   { command: 'help', description: 'راهنما و دستورها' },
 ];
 
-const USER_COMMANDS_AR = [
-  { command: 'start', description: 'القائمة الرئيسية وفتح گلیم' },
-  { command: 'buy', description: 'شراء رقم افتراضي' },
-  { command: 'smm', description: 'خدمات التواصل الاجتماعي (تيليجرام، إنستغرام، تيك توك)' },
-  { command: 'digital', description: 'الحسابات الرقمية (ChatGPT، VPN، Canva، CapCut)' },
-  { command: 'smmorders', description: 'طلبات التواصل الاجتماعي وحالتها' },
-  { command: 'orders', description: 'أرقامي ورموز SMS' },
-  { command: 'wallet', description: 'رصيد المحفظة والمعاملات' },
-  { command: 'topup', description: 'شحن المحفظة' },
-  { command: 'referral', description: 'ادعُ أصدقاءك واكسب النقاط' },
-  { command: 'currency', description: 'تغيير العملة (دولار / أفغاني)' },
-  { command: 'lang', description: 'تغيير اللغة' },
-  { command: 'paysupport', description: 'دعم المدفوعات والاسترداد' },
-  { command: 'help', description: 'المساعدة والأوامر' },
-];
-
-const USER_COMMANDS_RU = [
-  { command: 'start', description: 'Главное меню и Mini App Gelim' },
-  { command: 'buy', description: 'Купить виртуальный номер' },
-  { command: 'smm', description: 'Соцсети (Telegram, Instagram, TikTok, YouTube)' },
-  { command: 'digital', description: 'Цифровые аккаунты (ChatGPT, VPN, Canva, CapCut)' },
-  { command: 'smmorders', description: 'Мои заказы для соцсетей и статус' },
-  { command: 'orders', description: 'Мои номера и SMS-коды' },
-  { command: 'wallet', description: 'Баланс кошелька и история' },
-  { command: 'topup', description: 'Пополнить кошелёк' },
-  { command: 'referral', description: 'Приглашайте друзей и получайте баллы' },
-  { command: 'currency', description: 'Сменить валюту (USD / AFG)' },
-  { command: 'lang', description: 'Сменить язык' },
-  { command: 'paysupport', description: 'Поддержка по оплате и возвратам' },
-  { command: 'help', description: 'Помощь и команды' },
-];
-
-const USER_COMMANDS_TR = [
-  { command: 'start', description: 'Ana menü ve Gelim Mini App' },
-  { command: 'buy', description: 'Sanal numara satın al' },
-  { command: 'smm', description: 'Sosyal medya (Telegram, IG, TikTok, YT)' },
-  { command: 'digital', description: 'Dijital hesaplar (ChatGPT, VPN, Canva, CapCut)' },
-  { command: 'smmorders', description: 'Sosyal medya siparişlerim ve durumu' },
-  { command: 'orders', description: 'Numaralarım ve SMS kodları' },
-  { command: 'wallet', description: 'Cüzdan bakiyesi ve geçmiş' },
-  { command: 'topup', description: 'Cüzdana bakiye yükle' },
-  { command: 'referral', description: 'Arkadaşlarını davet et, puan kazan' },
-  { command: 'currency', description: 'Para birimini değiştir (USD / AFG)' },
-  { command: 'lang', description: 'Dili değiştir' },
-  { command: 'paysupport', description: 'Ödeme ve iade desteği' },
-  { command: 'help', description: 'Yardım ve komutlar' },
-];
-
 export async function syncBotCommands() {
   await api.setChatMenuButton({
     menu_button: { type: 'commands' },
@@ -88,9 +40,18 @@ export async function syncBotCommands() {
 
   await api.setMyCommands({ commands: USER_COMMANDS_EN });
   await api.setMyCommands({ commands: USER_COMMANDS_FA, language_code: 'fa' });
-  await api.setMyCommands({ commands: USER_COMMANDS_AR, language_code: 'ar' });
-  await api.setMyCommands({ commands: USER_COMMANDS_RU, language_code: 'ru' });
-  await api.setMyCommands({ commands: USER_COMMANDS_TR, language_code: 'tr' });
+  // Pashto (and Dari) speakers get the Persian UI, so they get the Persian command list too.
+  await api.setMyCommands({ commands: USER_COMMANDS_FA, language_code: 'ps' });
+
+  // Only Persian and English are supported. Remove the command lists earlier versions registered
+  // for Arabic, Russian and Turkish so those users fall back to the English default.
+  for (const code of ['ar', 'ru', 'tr']) {
+    try {
+      await api.deleteMyCommands({ language_code: code });
+    } catch (err) {
+      console.warn(`Removing ${code} commands skipped:`, err.message);
+    }
+  }
 
   // The bot has no admin commands anymore (everything is managed in the main admin console).
   // Remove the old owner-scoped command list so it doesn't linger in the owner's chat.
@@ -108,7 +69,7 @@ export async function syncBotCommands() {
   return {
     ok: true,
     menuButton: 'commands',
-    languages: ['default(en)', 'fa', 'ar', 'ru', 'tr'],
+    languages: ['default(en)', 'fa', 'ps'],
     userCommandCount: USER_COMMANDS_EN.length,
     ownerScopeCleared,
   };

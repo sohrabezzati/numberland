@@ -1,0 +1,201 @@
+/*
+ * Theme controls — the single source of truth for how every interactive control looks, so the
+ * app matches the landing page 1:1. Loaded last (src/main.tsx).
+ *
+ *   Primary   = ink button (landing "Enter panel" CTA): solid ink, 2px base line, soft drop.
+ *   Secondary = card button (landing secondary CTA): card surface, hairline edge, 2px base line.
+ *   Selected  = ink fill with base line (tabs, chips, segmented, nav) — never a different hue.
+ *   Semantic  = secondary shape, colored text (success / danger) — same depth, same radius.
+ */
+
+/* ---------- Buttons ---------- */
+.btn { border-radius: var(--radius-sm); font-weight: 800; }
+.btn-sm { border-radius: 12px; }
+.btn-lg { border-radius: 16px; }
+
+.btn-primary,
+.btn-navy {
+  border-color: var(--ink-solid);
+  background: var(--solid-fill);
+  color: var(--ink-solid-text);
+  box-shadow: var(--shadow-ink);
+}
+.btn-primary:hover:not(:disabled),
+.btn-navy:hover:not(:disabled) { background: var(--solid-fill-hover); border-color: var(--ink-solid-hover); }
+
+.btn-soft,
+.btn-emerald,
+.btn-danger {
+  border-color: var(--control-edge);
+  background: var(--control-surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-control);
+}
+.btn-soft:hover:not(:disabled),
+.btn-emerald:hover:not(:disabled),
+.btn-danger:hover:not(:disabled) { border-color: var(--control-edge-hover); background: var(--control-surface); }
+.btn-emerald { color: var(--emerald); }
+.btn-danger { color: var(--danger); }
+.btn-danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--danger) 35%, var(--control-edge)); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary:active:not(:disabled),
+.btn-navy:active:not(:disabled) { box-shadow: 0 1px 0 var(--ink-solid-base); }
+.btn-soft:active:not(:disabled),
+.btn-emerald:active:not(:disabled),
+.btn-danger:active:not(:disabled) { box-shadow: 0 1px 0 var(--card-base); }
+
+.btn-ghost { box-shadow: none; }
+
+/* ---------- Small controls: icon buttons, pills, copy, balance ---------- */
+.icon-btn,
+.pill-control,
+.balance-pill,
+.copy-btn {
+  border-color: var(--control-edge);
+  background: var(--control-surface);
+  box-shadow: var(--shadow-control);
+}
+.icon-btn:hover,
+.pill-control:hover,
+.balance-pill:hover,
+.copy-btn:hover { border-color: var(--control-edge-hover); background: var(--control-surface); }
+.copy-btn.is-copied { box-shadow: 0 2px 0 color-mix(in srgb, var(--success) 30%, var(--card-base)); }
+/* Active icon buttons (current page / open popover): tinted, not a heavy solid block. */
+.icon-btn.active { background: var(--sky-50); border-color: color-mix(in srgb, var(--sky-500) 40%, var(--control-edge)); color: var(--ink-solid); box-shadow: var(--shadow-control); }
+
+/* ---------- Chips (filters, quick picks) ---------- */
+.chip-btn {
+  border-color: var(--control-edge);
+  background: var(--control-surface);
+  color: var(--ink-2);
+  box-shadow: var(--shadow-control);
+}
+.chip-btn:hover { border-color: var(--control-edge-hover); color: var(--ink); }
+.chip-btn.active,
+.chip-btn.is-active {
+  border-color: var(--ink-solid);
+  background: var(--solid-fill);
+  color: var(--ink-solid-text);
+  box-shadow: var(--shadow-ink-sm);
+}
+
+/* ---------- Selected state everywhere = ink ---------- */
+.seg-btn.active,
+.cur-opt.active { background: var(--solid-fill); color: var(--ink-solid-text); box-shadow: var(--shadow-ink-sm); }
+.seg-btn.active .cm-count { background: color-mix(in srgb, var(--ink-solid-text) 18%, transparent) !important; color: var(--ink-solid-text) !important; }
+
+/* Native checkboxes / radios / ranges pick up the ink accent too. */
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] { accent-color: var(--ink-solid); }
+
+/* Mouse clicks never leave a focus ring; keyboard focus always shows one (accent ring). */
+:is(button, [role='tab'], a, label):focus:not(:focus-visible) { outline: none; }
+
+/* ---------- Inner scroll areas: no side scrollbar, soft edge shadows instead ----------
+ * Lists, menus, sheets and popovers scroll without a visible scrollbar (it looked like OS chrome
+ * inside our cards). Because the bar is hidden, every one of them shows a shadow at the edge that
+ * still has content — painted with background-attachment so it works in every browser/webview:
+ * the "covers" scroll with the content and hide each shadow at the matching end.
+ */
+.ui-select-list,
+.ui-select-sheet-list,
+.sheet-body,
+.sheet-panel > :not(.sheet-head):not(.sheet-grabber):not(.sheet-foot),
+.notif-list,
+.sidebar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.ui-select-list::-webkit-scrollbar,
+.ui-select-sheet-list::-webkit-scrollbar,
+.sheet-body::-webkit-scrollbar,
+.sheet-panel > :not(.sheet-head):not(.sheet-grabber):not(.sheet-foot)::-webkit-scrollbar,
+.notif-list::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar { display: none; }
+
+.ui-select-list,
+.ui-select-sheet-list,
+.notif-list,
+.sheet-panel > .sheet-body {
+  --scroll-bg: var(--surface-elevated, var(--surface));
+  background:
+    linear-gradient(var(--scroll-bg) 35%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--scroll-bg) 65%) bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(11 20 29 / 0.14), transparent) top / 100% 10px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(11 20 29 / 0.14), transparent) bottom / 100% 10px no-repeat scroll,
+    var(--scroll-bg);
+}
+html[data-theme='dark'] :is(.ui-select-list, .ui-select-sheet-list, .notif-list, .sheet-panel > .sheet-body) {
+  background:
+    linear-gradient(var(--scroll-bg) 35%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--scroll-bg) 65%) bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.5), transparent) top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.5), transparent) bottom / 100% 12px no-repeat scroll,
+    var(--scroll-bg);
+}
+
+/* Page scrollbar (desktop): thin and themed instead of the grey OS bar. */
+html { scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; }
+
+/* ---------- Product logos (src/components/ProductLogo.tsx) ---------- */
+.p-logo {
+  --p-size: 40px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--p-size);
+  block-size: var(--p-size);
+  border-radius: calc(var(--p-size) * 0.28);
+  overflow: hidden;
+  line-height: 1;
+  user-select: none;
+}
+.p-logo.is-image {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--hairline), 0 2px 0 var(--card-base);
+}
+.p-logo.is-image img { inline-size: 100%; block-size: 100%; object-fit: contain; padding: 12%; }
+.p-logo.is-letter {
+  font-size: calc(var(--p-size) * 0.44);
+  font-weight: 800;
+  color: oklch(0.42 0.13 var(--p-hue));
+  background: oklch(0.95 0.04 var(--p-hue));
+  box-shadow: inset 0 0 0 1px oklch(0.88 0.06 var(--p-hue));
+}
+html[data-theme='dark'] .p-logo.is-letter {
+  color: oklch(0.86 0.1 var(--p-hue));
+  background: oklch(0.32 0.06 var(--p-hue));
+  box-shadow: inset 0 0 0 1px oklch(0.4 0.07 var(--p-hue));
+}
+.p-logo.is-brand { color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 2px 0 rgb(0 0 0 / 0.12); }
+.p-logo.brand-telegram { background: linear-gradient(180deg, #37aee2, #1e96c8); }
+.p-logo.brand-whatsapp { background: linear-gradient(180deg, #2fd36f, #1fa855); }
+.p-logo.brand-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.p-logo.brand-youtube { background: linear-gradient(180deg, #ff3b30, #e00000); }
+.p-logo.brand-tiktok { background: #111; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 2px 0 0 #25f4ee inset, -2px 0 0 #fe2c55 inset; }
+.p-logo.brand-twitter { background: #111; }
+.p-logo.brand-facebook { background: linear-gradient(180deg, #2d88ff, #1877f2); }
+.p-logo.brand-google { background: #fff; box-shadow: inset 0 0 0 1px var(--hairline), 0 2px 0 var(--card-base); }
+
+/* ---------- No hidden sideways scrolling ----------
+ * Chip rows and tab bars used to scroll horizontally behind a hidden scrollbar, cutting the last
+ * option in half ("فیلم و…") with nothing telling users there was more. They now wrap onto new
+ * lines so every option is always visible and tappable.
+ */
+:is(.smm-page, .digi-page) .cm-chip-scroll,
+.page-numbers .cx-chip-scroll {
+  flex-wrap: wrap;
+  overflow: visible;
+  scroll-snap-type: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+:is(.smm-page, .digi-page) .cm-chip-scroll .chip-btn,
+.page-numbers .cx-chip-scroll .chip-btn { flex-shrink: 1; }
+.cx-page .cx-tabs { flex-wrap: wrap; overflow: visible; }
+.cx-page .cx-tabs > .cx-tab { flex: 1 1 auto; justify-content: center; }
+/* Logos inside chips: compact, aligned with the label. */
+.chip-btn > .p-logo { --p-size: 22px; margin-inline-start: -6px; border-radius: 7px; }
+.chip-btn.active > .p-logo,
+.chip-btn.is-active > .p-logo { box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85); }

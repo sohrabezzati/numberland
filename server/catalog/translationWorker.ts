@@ -5,8 +5,8 @@ import { categoryIdBySlug, categorySlugs } from './categorize.js';
 import { memoryHash } from './normalize.js';
 import { autoPublishPass, aiActive } from './scheduler.js';
 import { GeminiError, generateJson, geminiSettings, requestsToday } from './gemini/client.js';
-import { responseSchema, systemPrompt, userPrompt, type PromptItem } from './gemini/prompt.js';
-import { polish, validateField } from './gemini/validate.js';
+import { COMPOSED_FIELDS, responseSchema, systemPrompt, userPrompt, type PromptItem } from './gemini/prompt.js';
+import { polish, validateComposed, validateField } from './gemini/validate.js';
 
 const LOOP_MS = 10_000;
 const STALE_CLAIM_SEC = 300;
@@ -30,6 +30,34 @@ interface Work {
   /** locale → fields that must be written (not locked, not already current). */
   need: Map<string, Set<string>>;
   chooseCategory: boolean;
+  /** Fields the model authors from `facts` (product copy), not translates. */
+  composed: Set<string>;
+  facts: string;
+}
+
+const COMPOSED = new Set<string>(COMPOSED_FIELDS);
+
+/** Product facts the copywriter may use — source text and structured attributes only, no prices. */
+function itemFacts(r: Record<string, unknown>, type: 'smm' | 'digital'): string {
+  let attrs: Record<string, unknown> = {};
+  try {
+    attrs = JSON.parse(String(r.attrs_json || '{}'));
+  } catch {}
+  const lines = [
+    `Product type: ${type === 'smm' ? 'social-media growth service' : 'digital account / subscription'}`,
+    `Title: ${String(r.source_title || '').trim()}`,
+  ];
+  if (r.category_slug) lines.push(`Category: ${String(r.category_slug).replace(/^(smm|digital)-/, '')}`);
+  if (r.source_group) lines.push(`Group: ${String(r.source_group).trim()}`);
+  if (r.source_description) lines.push(`Vendor description: ${String(r.source_description).trim().slice(0, 2500)}`);
+  if (r.source_instructions) lines.push(`Delivery / usage instructions: ${String(r.source_instructions).trim().slice(0, 1500)}`);
+  if (type === 'smm') {
+    if (r.min_qty != null) lines.push(`Minimum order: ${r.min_qty}`);
+    if (r.max_qty != null) lines.push(`Maximum order: ${r.max_qty}`);
+    lines.push(`Refill supported: ${attrs.refill ? 'yes' : 'not stated'}`);
+    lines.push(`Cancellation supported: ${attrs.cancel ? 'yes' : 'not stated'}`);
+  }
+  return lines.join('\n');
 }
 
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -85,6 +113,8 @@ function loadWork(job: Job, locales: string[]): Work | null {
   let fields: Record<string, string> = {};
   let currentHash: string;
   let chooseCategory = false;
+  let facts = '';
+  let composed = new Set<string>();
 
   if (job.entity_type === 'item') {
     const r = db
@@ -97,10 +127,11 @@ function loadWork(job: Job, locales: string[]): Work | null {
     currentHash = String(r.source_hash);
     fields.title = String(r.source_title || '');
     if (type === 'smm' && r.source_group) fields.group = String(r.source_group);
-    if (type === 'digital') {
-      if (r.source_description) fields.description = String(r.source_description);
-      if (r.source_instructions) fields.instructions = String(r.source_instructions);
-    }
+    if (type === 'digital' && r.source_instructions) fields.instructions = String(r.source_instructions);
+    // Written copy: keyed on the facts so translation memory / staleness work per field.
+    facts = itemFacts(r, type);
+    for (const f of COMPOSED_FIELDS) fields[f] = facts;
+    composed = new Set(COMPOSED_FIELDS);
     const locked = String(r.locked_fields_json || '[]');
     chooseCategory = String(r.category_slug || '').endsWith('-other') && r.category_origin !== 'admin' && !locked.includes('"category"');
   } else if (job.entity_type === 'category') {
@@ -133,7 +164,7 @@ function loadWork(job: Job, locales: string[]): Work | null {
     }
   }
   if (need.size === 0 && !chooseCategory) return null;
-  return { job, type, fields, need, chooseCategory };
+  return { job, type, fields, need, chooseCategory, composed, facts };
 }
 
 /** Fills what we can from translation memory; returns true if anything is still needed. */
@@ -167,12 +198,9 @@ function writeTranslation(w: Work, locale: string, field: string, text: string, 
 export function refreshItemState(itemId: number, locales = getPlatformLocales()) {
   const r = db.prepare('SELECT * FROM catalog_items WHERE id = ?').get(itemId) as Record<string, unknown> | undefined;
   if (!r) return;
-  const fields = ['title'];
+  const fields = ['title', ...COMPOSED_FIELDS];
   if (r.service_type === 'smm' && r.source_group) fields.push('group');
-  if (r.service_type === 'digital') {
-    if (r.source_description) fields.push('description');
-    if (r.source_instructions) fields.push('instructions');
-  }
+  if (r.service_type === 'digital' && r.source_instructions) fields.push('instructions');
   const rows = db
     .prepare("SELECT locale, field, source_hash, origin, locked FROM catalog_translations WHERE entity_type = 'item' AND entity_id = ?")
     .all(String(itemId)) as { locale: string; field: string; source_hash: string | null; origin: string; locked: number }[];
@@ -198,7 +226,11 @@ async function translateBatch(works: Work[], locales: string[], model: string | 
   const fields = [...new Set(works.flatMap((w) => Object.keys(w.fields)))];
   const types = [...new Set(works.map((w) => w.type).filter((t) => t !== 'category'))] as Array<'smm' | 'digital'>;
   const allowed = works.some((w) => w.chooseCategory) ? types.flatMap((t) => categorySlugs(t)) : [];
-  const items: PromptItem[] = works.map((w) => ({ id: String(w.job.id), fields: w.fields, chooseCategory: w.chooseCategory }));
+  const items: PromptItem[] = works.map((w) => {
+    const translate = Object.fromEntries(Object.entries(w.fields).filter(([f]) => !w.composed.has(f)));
+    const write = [...w.composed].filter((f) => [...w.need.values()].some((fs) => fs.has(f)));
+    return { id: String(w.job.id), kind: w.type, fields: translate, write, facts: w.facts, chooseCategory: w.chooseCategory };
+  });
 
   let data: { items: ModelItem[] };
   let usedModel: string;
@@ -246,8 +278,9 @@ async function translateBatch(works: Work[], locales: string[], model: string | 
     const clean: Array<[string, string, string]> = [];
     for (const [l, fs] of w.need) {
       for (const f of fs) {
-        const text = polish(l, String(out.t?.[l]?.[f] ?? ''));
-        const p = validateField(l, f, w.fields[f], text);
+        const isComposed = w.composed.has(f) || COMPOSED.has(f) && w.type !== 'category';
+        const text = polish(l, String(out.t?.[l]?.[f] ?? ''), f === 'highlights');
+        const p = isComposed ? validateComposed(l, f, w.facts, text) : validateField(l, f, w.fields[f], text);
         if (p.length) problems.push(...p);
         else clean.push([l, f, text]);
       }

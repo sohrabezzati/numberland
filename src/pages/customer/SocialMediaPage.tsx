@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
+import { ProductCopy } from '../../components/ProductCopy';
 import { useStore } from '../../state/store';
 import { api } from '../../api/client';
 import type { LangCode, SmmServiceItem } from '../../types';
@@ -7,6 +8,7 @@ import { haptic } from '../../telegram';
 import { PlatformIcon, RefreshIcon, SearchIcon, CloseIcon } from '../../components/Icons';
 import { EmptyState, SkeletonCards, TONE_BADGE, fmtDateTime, type Tone } from './commerceUi';
 import { Select } from '../../components/Select';
+import { ProductLogo, guessBrand } from '../../components/ProductLogo';
 
 interface CatalogRes {
   platforms: Array<{ id: string; label?: string; labelEn: string; labelFa: string }>;
@@ -33,17 +35,17 @@ const FALLBACK_PLATFORMS: CatalogRes['platforms'] = [
 function smmStatus(raw: string, lang: LangCode): { label: string; tone: Tone } {
   const s = String(raw || '').toLowerCase().replace(/[\s_-]+/g, '');
   if (s === 'completed' || s === 'complete' || s === 'success')
-    return { label: L(lang, { fa: 'تکمیل‌شده', en: 'Completed', ar: 'مكتمل', ru: 'Выполнен', tr: 'Tamamlandı' }), tone: 'success' };
+    return { label: L(lang, { fa: 'تکمیل‌شده', en: 'Completed' }), tone: 'success' };
   if (s === 'partial')
-    return { label: L(lang, { fa: 'تکمیل ناقص', en: 'Partial', ar: 'مكتمل جزئيًا', ru: 'Частично', tr: 'Kısmen' }), tone: 'warning' };
+    return { label: L(lang, { fa: 'تکمیل ناقص', en: 'Partial' }), tone: 'warning' };
   if (s === 'canceled' || s === 'cancelled' || s === 'fail' || s === 'failed')
-    return { label: L(lang, { fa: 'لغوشده', en: 'Cancelled', ar: 'ملغى', ru: 'Отменён', tr: 'İptal edildi' }), tone: 'danger' };
+    return { label: L(lang, { fa: 'لغوشده', en: 'Cancelled' }), tone: 'danger' };
   if (s === 'refunded')
-    return { label: L(lang, { fa: 'بازپرداخت‌شده', en: 'Refunded', ar: 'تم الاسترداد', ru: 'Возвращён', tr: 'İade edildi' }), tone: 'neutral' };
+    return { label: L(lang, { fa: 'بازپرداخت‌شده', en: 'Refunded' }), tone: 'neutral' };
   if (s === 'inprogress' || s === 'processing')
-    return { label: L(lang, { fa: 'در حال انجام', en: 'In progress', ar: 'قيد التنفيذ', ru: 'Выполняется', tr: 'İşleniyor' }), tone: 'info' };
+    return { label: L(lang, { fa: 'در حال انجام', en: 'In progress' }), tone: 'info' };
   if (s === 'pending')
-    return { label: L(lang, { fa: 'در صف', en: 'Pending', ar: 'قيد الانتظار', ru: 'В очереди', tr: 'Beklemede' }), tone: 'info' };
+    return { label: L(lang, { fa: 'در صف', en: 'Pending' }), tone: 'info' };
   return { label: raw || '—', tone: 'neutral' };
 }
 
@@ -51,6 +53,7 @@ export function SocialMediaPage() {
   const { bootstrap, lang, currency, afnPerUsd, showToast, showError, refreshBootstrap } = useStore();
   // The catalog API only knows Persian and English; same value as before (fa → 'fa', others → 'en').
   const catalogLang = lang;
+  const brandOf = (s: SmmServiceItem) => guessBrand(s.platform, s.categoryEn, s.nameEn);
   const svcTitle = (s: SmmServiceItem) => s.title || pickFaEn(lang, s.nameFa, s.nameEn);
   const svcGroup = (s: SmmServiceItem) => s.groupLabel || pickFaEn(lang, s.categoryFa, s.categoryEn);
   const svcRef = (s: SmmServiceItem) => s.itemId ?? s.serviceId;
@@ -126,9 +129,6 @@ export function SocialMediaPage() {
   const linkError = L(lang, {
     fa: 'لینک پست یا کانال، یا نام کاربری (مثل ‎@username‎) را وارد کنید.',
     en: 'Enter a post or channel link, or a username like @username.',
-    ar: 'أدخل رابط المنشور أو القناة، أو اسم مستخدم مثل ‎@username‎.',
-    ru: 'Укажите ссылку на пост или канал либо имя пользователя, например @username.',
-    tr: 'Gönderi veya kanal bağlantısı ya da @kullaniciadi gibi bir kullanıcı adı girin.',
   });
 
   const placeOrder = async (paymentMethod: 'wallet' | 'points') => {
@@ -156,9 +156,6 @@ export function SocialMediaPage() {
         L(lang, {
           fa: `سفارش ‎#${res.providerOrderId}‎ ثبت شد`,
           en: `Order #${res.providerOrderId} placed`,
-          ar: `تم تقديم الطلب ‎#${res.providerOrderId}‎`,
-          ru: `Заказ #${res.providerOrderId} оформлен`,
-          tr: `#${res.providerOrderId} numaralı sipariş oluşturuldu`,
         }),
         'success'
       );
@@ -174,7 +171,7 @@ export function SocialMediaPage() {
     try {
       const res = await api.post<{ status: string }>('/api/smm/status', { providerOrderId });
       await refreshBootstrap();
-      showToast(`${L(lang, { fa: 'وضعیت', en: 'Status', ar: 'الحالة', ru: 'Статус', tr: 'Durum' })}: ${smmStatus(res.status, lang).label}`);
+      showToast(`${L(lang, { fa: 'وضعیت', en: 'Status' })}: ${smmStatus(res.status, lang).label}`);
     } catch (err: unknown) {
       showError(err);
     }
@@ -189,9 +186,6 @@ export function SocialMediaPage() {
         L(lang, {
           fa: 'درخواست لغو این سفارش ارسال شود؟',
           en: 'Request cancellation of this order?',
-          ar: 'هل تريد طلب إلغاء هذا الطلب؟',
-          ru: 'Запросить отмену этого заказа?',
-          tr: 'Bu siparişin iptalini talep etmek istiyor musun?',
         })
       )
     ) {
@@ -204,8 +198,8 @@ export function SocialMediaPage() {
       haptic('success');
       showToast(
         action === 'refill'
-          ? L(lang, { fa: 'درخواست جبران ریزش ثبت شد', en: 'Refill requested', ar: 'تم طلب إعادة التعبئة', ru: 'Докрутка запрошена', tr: 'Yenileme talep edildi' })
-          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancellation requested', ar: 'تم طلب الإلغاء', ru: 'Отмена запрошена', tr: 'İptal talep edildi' }),
+          ? L(lang, { fa: 'درخواست جبران ریزش ثبت شد', en: 'Refill requested' })
+          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancellation requested' }),
         'success'
       );
     } catch (err: unknown) {
@@ -238,7 +232,7 @@ export function SocialMediaPage() {
           <div class="cm-head-row">
             <button type="button" class="btn btn-soft btn-sm cm-back" onClick={() => setSelected(null)}>
               <span class="cm-back-arrow" aria-hidden="true">←</span>
-              <span>{L(lang, { fa: 'سرویس‌ها', en: 'Services', ar: 'الخدمات', ru: 'Услуги', tr: 'Hizmetler' })}</span>
+              <span>{L(lang, { fa: 'سرویس‌ها', en: 'Services' })}</span>
             </button>
             <div class="cm-head-text">
               <h1>{svcTitle(selected)}</h1>
@@ -254,22 +248,26 @@ export function SocialMediaPage() {
               <span class="badge badge-sky">{svcGroup(selected)}</span>
               {selected.refill && (
                 <span class="badge badge-live">
-                  {L(lang, { fa: 'با جبران ریزش', en: 'Refill included', ar: 'تشمل إعادة التعبئة', ru: 'С докруткой', tr: 'Yenileme dahil' })}
+                  {L(lang, { fa: 'با جبران ریزش', en: 'Refill included' })}
                 </span>
               )}
             </div>
-            <h2 class="cm-svc-title">{svcTitle(selected)}</h2>
+            <div class="cm-svc-head">
+              <ProductLogo name={svcTitle(selected)} brand={brandOf(selected)} size={52} />
+              <h2 class="cm-svc-title">{svcTitle(selected)}</h2>
+            </div>
+            <ProductCopy tagline={selected.tagline} description={selected.description} highlights={selected.highlights} />
             <dl class="cm-stats">
               <div class="cm-stat is-accent">
                 <dt>{tr(lang, 'per_1k')}</dt>
                 <dd class="cm-num" dir="auto">{money(selected.retailRatePer1000)}</dd>
               </div>
               <div class="cm-stat">
-                <dt>{L(lang, { fa: 'حداقل', en: 'Min', ar: 'الحد الأدنى', ru: 'Мин.', tr: 'En az' })}</dt>
+                <dt>{L(lang, { fa: 'حداقل', en: 'Min' })}</dt>
                 <dd class="cm-num" dir="ltr">{fmtNum(selected.minQty)}</dd>
               </div>
               <div class="cm-stat">
-                <dt>{L(lang, { fa: 'حداکثر', en: 'Max', ar: 'الحد الأقصى', ru: 'Макс.', tr: 'En fazla' })}</dt>
+                <dt>{L(lang, { fa: 'حداکثر', en: 'Max' })}</dt>
                 <dd class="cm-num" dir="ltr">{fmtNum(selected.maxQty)}</dd>
               </div>
             </dl>
@@ -277,19 +275,16 @@ export function SocialMediaPage() {
               {L(lang, {
                 fa: 'حساب یا پست باید عمومی باشد. تا تکمیل سفارش، نام کاربری را تغییر ندهید.',
                 en: 'Keep the account or post public, and don’t change the username until the order completes.',
-                ar: 'اجعل الحساب أو المنشور عامًا، ولا تغيّر اسم المستخدم حتى يكتمل الطلب.',
-                ru: 'Аккаунт или пост должны быть открытыми. Не меняйте имя пользователя до завершения заказа.',
-                tr: 'Hesap veya gönderi herkese açık olmalı; sipariş tamamlanana kadar kullanıcı adını değiştirme.',
               })}
             </p>
           </section>
 
           <section class="card">
-            <h2 class="cm-card-title">{L(lang, { fa: 'ثبت سفارش', en: 'Place order', ar: 'تقديم الطلب', ru: 'Оформить заказ', tr: 'Sipariş ver' })}</h2>
+            <h2 class="cm-card-title">{L(lang, { fa: 'ثبت سفارش', en: 'Place order' })}</h2>
             <div class="cm-form">
               <div class="field cm-field">
                 <label for="smm-link">
-                  {L(lang, { fa: 'لینک یا نام کاربری', en: 'Link or username', ar: 'الرابط أو اسم المستخدم', ru: 'Ссылка или имя пользователя', tr: 'Bağlantı veya kullanıcı adı' })}
+                  {L(lang, { fa: 'لینک یا نام کاربری', en: 'Link or username' })}
                 </label>
                 <input
                   id="smm-link"
@@ -312,16 +307,13 @@ export function SocialMediaPage() {
                     : L(lang, {
                         fa: 'لینک کامل پست، کانال یا صفحه را کپی و اینجا بچسبانید.',
                         en: 'Paste the full link to the post, channel or profile.',
-                        ar: 'الصق الرابط الكامل للمنشور أو القناة أو الصفحة.',
-                        ru: 'Вставьте полную ссылку на пост, канал или профиль.',
-                        tr: 'Gönderinin, kanalın veya profilin tam bağlantısını yapıştır.',
                       })}
                 </div>
               </div>
 
               <div class="field cm-field">
                 <label for="smm-qty">
-                  {L(lang, { fa: 'تعداد', en: 'Quantity', ar: 'الكمية', ru: 'Количество', tr: 'Miktar' })}
+                  {L(lang, { fa: 'تعداد', en: 'Quantity' })}
                 </label>
                 <input
                   id="smm-qty"
@@ -337,13 +329,13 @@ export function SocialMediaPage() {
                   onInput={(e) => setQty(Number((e.target as HTMLInputElement).value) || selected.minQty)}
                 />
                 <div id="smm-qty-msg" class={`cm-field-msg ${qtyOutOfRange ? 'is-error' : ''}`}>
-                  {L(lang, { fa: 'مجاز:', en: 'Allowed:', ar: 'المسموح:', ru: 'Допустимо:', tr: 'İzin verilen:' })}{' '}
+                  {L(lang, { fa: 'مجاز:', en: 'Allowed:' })}{' '}
                   <bdi class="cm-num" dir="ltr">
                     {fmtNum(selected.minQty)} – {fmtNum(selected.maxQty)}
                   </bdi>
                 </div>
                 {presets.length > 0 && (
-                  <div class="cm-presets" role="group" aria-label={L(lang, { fa: 'تعداد پیشنهادی', en: 'Quick amounts', ar: 'كميات سريعة', ru: 'Быстрый выбор', tr: 'Hızlı miktarlar' })}>
+                  <div class="cm-presets" role="group" aria-label={L(lang, { fa: 'تعداد پیشنهادی', en: 'Quick amounts' })}>
                     {presets.map((n) => (
                       <button
                         key={n}
@@ -364,14 +356,14 @@ export function SocialMediaPage() {
 
               <div class="cm-total" aria-live="polite">
                 <div>
-                  <div class="cm-total-label">{L(lang, { fa: 'مبلغ کل', en: 'Total', ar: 'الإجمالي', ru: 'Итого', tr: 'Toplam' })}</div>
+                  <div class="cm-total-label">{L(lang, { fa: 'مبلغ کل', en: 'Total' })}</div>
                   <div class="cm-total-value cm-num" dir="auto">{money(calcPriceUsd(selected, qty))}</div>
                   <div class="cm-total-sub">
                     <bdi class="cm-num" dir="ltr">{fmtNum(qty)}</bdi> × <bdi class="cm-num" dir="auto">{money(selected.retailRatePer1000)}</bdi> / 1,000
                   </div>
                 </div>
                 <div class="cm-total-alt">
-                  <div class="cm-total-label">{L(lang, { fa: 'یا با امتیاز', en: 'Or with points', ar: 'أو بالنقاط', ru: 'Или баллами', tr: 'Ya da puanla' })}</div>
+                  <div class="cm-total-label">{L(lang, { fa: 'یا با امتیاز', en: 'Or with points' })}</div>
                   <div class="cm-total-points cm-num" dir="auto">
                     {fmtNum(calcPoints(selected, qty))} {pts}
                   </div>
@@ -416,7 +408,7 @@ export function SocialMediaPage() {
 
       {tab === 'order' ? (
         <>
-          <div class="cm-chip-scroll" role="tablist" aria-label={L(lang, { fa: 'پلتفرم', en: 'Platform', ar: 'المنصة', ru: 'Платформа', tr: 'Platform' })}>
+          <div class="cm-chip-scroll" role="tablist" aria-label={L(lang, { fa: 'پلتفرم', en: 'Platform' })}>
             {platforms.map((p) => (
               <button
                 key={p.id}
@@ -443,13 +435,10 @@ export function SocialMediaPage() {
                 class="input"
                 type="search"
                 enterKeyHint="search"
-                aria-label={L(lang, { fa: 'جستجوی سرویس', en: 'Search services', ar: 'البحث عن خدمة', ru: 'Поиск услуг', tr: 'Hizmet ara' })}
+                aria-label={L(lang, { fa: 'جستجوی سرویس', en: 'Search services' })}
                 placeholder={L(lang, {
                   fa: 'جستجو: ممبر تلگرام، فالوور اینستاگرام…',
                   en: 'Search: Telegram members, Instagram followers…',
-                  ar: 'ابحث: أعضاء Telegram، متابعو Instagram…',
-                  ru: 'Поиск: подписчики Telegram, Instagram…',
-                  tr: 'Ara: Telegram üyeleri, Instagram takipçileri…',
                 })}
                 value={query}
                 onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
@@ -460,14 +449,14 @@ export function SocialMediaPage() {
             </div>
 
             <Select
-              ariaLabel={L(lang, { fa: 'دسته‌بندی', en: 'Category', ar: 'الفئة', ru: 'Категория', tr: 'Kategori' })}
+              ariaLabel={L(lang, { fa: 'دسته‌بندی', en: 'Category' })}
               value={categoryEn}
               onChange={(v) => {
                 setCategoryEn(v);
                 setPage(0);
               }}
               menuWidth={300}
-              title={L(lang, { fa: 'انتخاب دسته‌بندی', en: 'Choose a category', ar: 'اختر الفئة', ru: 'Выберите категорию', tr: 'Kategori seç' })}
+              title={L(lang, { fa: 'انتخاب دسته‌بندی', en: 'Choose a category' })}
               options={[
                 { value: '', label: tr(lang, 'all_categories') },
                 ...(catalog?.categories || []).map((c) => ({
@@ -482,32 +471,26 @@ export function SocialMediaPage() {
           {!loading && catalog && !catalog.configured && catalog.items.length === 0 ? (
             <EmptyState
               art="soon"
-              title={L(lang, { fa: 'این بخش به‌زودی فعال می‌شود', en: 'Coming online soon', ar: 'سيتوفر قريبًا', ru: 'Скоро заработает', tr: 'Çok yakında' })}
+              title={L(lang, { fa: 'این بخش به‌زودی فعال می‌شود', en: 'Coming online soon' })}
               body={L(lang, {
                 fa: 'فهرست سرویس‌های شبکه‌های اجتماعی هنوز آماده نیست. کمی بعد دوباره سر بزنید.',
                 en: 'The social media catalog isn’t ready yet. Please check back a little later.',
-                ar: 'كتالوج خدمات التواصل الاجتماعي غير جاهز بعد. يُرجى العودة لاحقًا.',
-                ru: 'Каталог услуг для соцсетей ещё готовится. Загляните чуть позже.',
-                tr: 'Sosyal medya kataloğu henüz hazır değil. Biraz sonra tekrar bak.',
               })}
               action={{ label: tr(lang, 'refresh'), onClick: () => loadCatalog() }}
             />
           ) : loading ? (
-            <SkeletonCards count={5} label={L(lang, { fa: 'در حال بارگذاری سرویس‌ها…', en: 'Loading services…', ar: 'جارٍ تحميل الخدمات…', ru: 'Загружаем услуги…', tr: 'Hizmetler yükleniyor…' })} />
+            <SkeletonCards count={5} label={L(lang, { fa: 'در حال بارگذاری سرویس‌ها…', en: 'Loading services…' })} />
           ) : catalog && catalog.items.length === 0 ? (
             <EmptyState
               art="search"
-              title={L(lang, { fa: 'سرویسی پیدا نشد', en: 'No services found', ar: 'لا توجد خدمات', ru: 'Ничего не найдено', tr: 'Hizmet bulunamadı' })}
+              title={L(lang, { fa: 'سرویسی پیدا نشد', en: 'No services found' })}
               body={L(lang, {
                 fa: 'عبارت دیگری را امتحان کنید یا فیلترها را پاک کنید.',
                 en: 'Try another search term or clear the filters.',
-                ar: 'جرّب كلمة بحث أخرى أو امسح عوامل التصفية.',
-                ru: 'Попробуйте другой запрос или сбросьте фильтры.',
-                tr: 'Başka bir arama dene ya da filtreleri temizle.',
               })}
               action={
                 hasFilters
-                  ? { label: L(lang, { fa: 'پاک کردن فیلترها', en: 'Clear filters', ar: 'مسح عوامل التصفية', ru: 'Сбросить фильтры', tr: 'Filtreleri temizle' }), onClick: resetFilters }
+                  ? { label: L(lang, { fa: 'پاک کردن فیلترها', en: 'Clear filters' }), onClick: resetFilters }
                   : undefined
               }
             />
@@ -516,21 +499,23 @@ export function SocialMediaPage() {
               <div class="cm-svc-list">
                 {(catalog?.items || []).map((svc) => (
                   <article key={svcRef(svc)} class="card cm-svc-card">
+                    <ProductLogo name={svcTitle(svc)} brand={brandOf(svc)} size={44} class="cm-svc-logo" />
                     <div class="cm-svc-main">
                       <div class="cm-badges">
                         <span class="badge badge-muted cm-num" dir="ltr">#{svcRef(svc)}</span>
                         <span class="badge badge-sky">{svcGroup(svc)}</span>
-                        {svc.refill && <span class="badge badge-live">{L(lang, { fa: 'جبران ریزش', en: 'Refill', ar: 'إعادة تعبئة', ru: 'Докрутка', tr: 'Yenileme' })}</span>}
+                        {svc.refill && <span class="badge badge-live">{L(lang, { fa: 'جبران ریزش', en: 'Refill' })}</span>}
                       </div>
                       <h3 class="cm-svc-name">{svcTitle(svc)}</h3>
+                      {svc.tagline && <p class="cm-svc-tagline" dir="auto">{svc.tagline}</p>}
                       <div class="cm-svc-limits">
                         <span>
-                          {L(lang, { fa: 'حداقل', en: 'Min', ar: 'الأدنى', ru: 'Мин.', tr: 'En az' })}{' '}
+                          {L(lang, { fa: 'حداقل', en: 'Min' })}{' '}
                           <bdi class="cm-num" dir="ltr">{fmtNum(svc.minQty)}</bdi>
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>
-                          {L(lang, { fa: 'حداکثر', en: 'Max', ar: 'الأقصى', ru: 'Макс.', tr: 'En fazla' })}{' '}
+                          {L(lang, { fa: 'حداکثر', en: 'Max' })}{' '}
                           <bdi class="cm-num" dir="ltr">{fmtNum(svc.maxQty)}</bdi>
                         </span>
                       </div>
@@ -552,20 +537,20 @@ export function SocialMediaPage() {
               </div>
 
               {catalog && catalog.totalPages > 1 && (
-                <nav class="cm-pager" aria-label={L(lang, { fa: 'صفحه‌ها', en: 'Pages', ar: 'الصفحات', ru: 'Страницы', tr: 'Sayfalar' })}>
+                <nav class="cm-pager" aria-label={L(lang, { fa: 'صفحه‌ها', en: 'Pages' })}>
                   <button type="button" class="btn btn-soft btn-sm" disabled={page <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-                    {L(lang, { fa: 'قبلی', en: 'Previous', ar: 'السابق', ru: 'Назад', tr: 'Önceki' })}
+                    {L(lang, { fa: 'قبلی', en: 'Previous' })}
                   </button>
                   <span class="cm-pager-info">
                     <bdi class="cm-num" dir="ltr">
                       {page + 1} / {catalog.totalPages}
                     </bdi>
                     <span class="cm-pager-total">
-                      {L(lang, { fa: 'مجموع', en: 'Total', ar: 'الإجمالي', ru: 'Всего', tr: 'Toplam' })} <bdi class="cm-num" dir="ltr">{fmtNum(catalog.total)}</bdi>
+                      {L(lang, { fa: 'مجموع', en: 'Total' })} <bdi class="cm-num" dir="ltr">{fmtNum(catalog.total)}</bdi>
                     </span>
                   </span>
                   <button type="button" class="btn btn-soft btn-sm" disabled={page >= catalog.totalPages - 1} onClick={() => setPage((p) => p + 1)}>
-                    {L(lang, { fa: 'بعدی', en: 'Next', ar: 'التالي', ru: 'Далее', tr: 'Sonraki' })}
+                    {L(lang, { fa: 'بعدی', en: 'Next' })}
                   </button>
                 </nav>
               )}
@@ -577,9 +562,9 @@ export function SocialMediaPage() {
           {smmOrders.length === 0 ? (
             <EmptyState
               art="orders"
-              title={L(lang, { fa: 'هنوز سفارشی ثبت نکرده‌اید', en: 'No orders yet', ar: 'لا توجد طلبات بعد', ru: 'Заказов пока нет', tr: 'Henüz sipariş yok' })}
+              title={L(lang, { fa: 'هنوز سفارشی ثبت نکرده‌اید', en: 'No orders yet' })}
               body={tr(lang, 'no_orders_yet')}
-              action={{ label: L(lang, { fa: 'مشاهده سرویس‌ها', en: 'Browse services', ar: 'تصفّح الخدمات', ru: 'Смотреть услуги', tr: 'Hizmetlere göz at' }), onClick: () => setTab('order') }}
+              action={{ label: L(lang, { fa: 'مشاهده سرویس‌ها', en: 'Browse services' }), onClick: () => setTab('order') }}
             />
           ) : (
             smmOrders.map((o) => {
@@ -600,11 +585,11 @@ export function SocialMediaPage() {
                   <div class="cm-order-link" dir="ltr">{o.link}</div>
                   <div class="cm-order-meta">
                     <span>
-                      {L(lang, { fa: 'تعداد', en: 'Qty', ar: 'الكمية', ru: 'Кол-во', tr: 'Adet' })} <bdi class="cm-num" dir="ltr">{fmtNum(o.quantity)}</bdi>
+                      {L(lang, { fa: 'تعداد', en: 'Qty' })} <bdi class="cm-num" dir="ltr">{fmtNum(o.quantity)}</bdi>
                     </span>
                     {o.remains ? (
                       <span>
-                        {L(lang, { fa: 'باقی‌مانده', en: 'Remaining', ar: 'المتبقي', ru: 'Осталось', tr: 'Kalan' })} <bdi class="cm-num" dir="ltr">{o.remains}</bdi>
+                        {L(lang, { fa: 'باقی‌مانده', en: 'Remaining' })} <bdi class="cm-num" dir="ltr">{o.remains}</bdi>
                       </span>
                     ) : null}
                     {o.createdAt ? <span class="cm-num">{fmtDateTime(o.createdAt, lang)}</span> : null}
@@ -612,17 +597,17 @@ export function SocialMediaPage() {
                   <div class="cm-order-actions">
                     <button type="button" class="btn btn-soft btn-sm" onClick={() => checkStatus(o.providerOrderId)}>
                       <RefreshIcon size={14} />
-                      <span>{L(lang, { fa: 'بروزرسانی وضعیت', en: 'Update status', ar: 'تحديث الحالة', ru: 'Обновить статус', tr: 'Durumu güncelle' })}</span>
+                      <span>{L(lang, { fa: 'بروزرسانی وضعیت', en: 'Update status' })}</span>
                     </button>
                     {o.refillAllowed && (
                       <button type="button" class="btn btn-emerald btn-sm" disabled={busy} onClick={() => manageOrder(o.providerOrderId, 'refill')}>
-                        {L(lang, { fa: 'درخواست جبران', en: 'Request refill', ar: 'طلب إعادة التعبئة', ru: 'Запросить докрутку', tr: 'Yenileme iste' })}
+                        {L(lang, { fa: 'درخواست جبران', en: 'Request refill' })}
                       </button>
                     )}
                     {o.cancelAllowed && (
                       <button type="button" class="btn btn-danger btn-sm" disabled={busy} onClick={() => manageOrder(o.providerOrderId, 'cancel')}>
                         <CloseIcon size={13} />
-                        <span>{L(lang, { fa: 'لغو سفارش', en: 'Cancel order', ar: 'إلغاء الطلب', ru: 'Отменить заказ', tr: 'Siparişi iptal et' })}</span>
+                        <span>{L(lang, { fa: 'لغو سفارش', en: 'Cancel order' })}</span>
                       </button>
                     )}
                   </div>

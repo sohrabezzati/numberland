@@ -89,7 +89,7 @@ export function PaymentSheet({
   const copy = async (what: 'address' | 'amount') => {
     const ok = await writeClipboard(what === 'address' ? order.address : amountStr);
     if (!ok) {
-      showToast(L(lang, { fa: 'کپی نشد؛ لطفاً دستی کپی کنید', en: 'Couldn’t copy — please copy it manually', ar: 'تعذّر النسخ، انسخه يدويًا', ru: 'Не удалось скопировать — скопируйте вручную', tr: 'Kopyalanamadı, lütfen elle kopyalayın' }), 'warning');
+      showToast(L(lang, { fa: 'کپی نشد؛ لطفاً دستی کپی کنید', en: 'Couldn’t copy — please copy it manually' }), 'warning');
       return;
     }
     haptic('soft');
@@ -113,13 +113,13 @@ export function PaymentSheet({
         type: 'ok',
         text:
           res.status === 'approved'
-            ? L(lang, { fa: 'موجودی کیف پول شما افزایش یافت.', en: 'Your wallet has been topped up.', ar: 'تمت إضافة الرصيد إلى محفظتك.', ru: 'Кошелёк пополнен.', tr: 'Cüzdanınıza bakiye eklendi.' })
-            : L(lang, { fa: 'رسید ثبت شد و پس از بررسی، موجودی شما افزایش می‌یابد.', en: 'Receipt submitted — your balance will update after review.', ar: 'تم إرسال الإيصال، وسيُحدَّث رصيدك بعد المراجعة.', ru: 'Чек отправлен — баланс обновится после проверки.', tr: 'Dekont gönderildi; bakiyeniz incelemeden sonra güncellenecek.' }),
+            ? L(lang, { fa: 'موجودی کیف پول شما افزایش یافت.', en: 'Your wallet has been topped up.' })
+            : L(lang, { fa: 'رسید ثبت شد و پس از بررسی، موجودی شما افزایش می‌یابد.', en: 'Receipt submitted — your balance will update after review.' }),
       });
       showToast(
         res.status === 'approved'
-          ? L(lang, { fa: 'پرداخت تایید شد و موجودی افزایش یافت', en: 'Payment confirmed and credited', ar: 'تم تأكيد الدفع وإضافة الرصيد', ru: 'Платёж подтверждён и зачислен', tr: 'Ödeme onaylandı ve bakiyeye eklendi' })
-          : L(lang, { fa: 'رسید برای بررسی پشتیبانی ثبت شد', en: 'Sent for review by our team', ar: 'أُرسل للمراجعة من قبل فريقنا', ru: 'Отправлено на проверку', tr: 'Ekibimizin incelemesine gönderildi' })
+          ? L(lang, { fa: 'پرداخت تایید شد و موجودی افزایش یافت', en: 'Payment confirmed and credited' })
+          : L(lang, { fa: 'رسید برای بررسی پشتیبانی ثبت شد', en: 'Sent for review by our team' })
       );
       setTxId('');
       onVerified?.();
@@ -132,12 +132,12 @@ export function PaymentSheet({
 
   const expired = remaining !== null && remaining <= 0;
   const urgent = remaining !== null && remaining > 0 && remaining <= 5 * 60;
-  const copiedLabel = L(lang, { fa: 'کپی شد', en: 'Copied', ar: 'تم النسخ', ru: 'Скопировано', tr: 'Kopyalandı' });
-  const copyLabel = L(lang, { fa: 'کپی', en: 'Copy', ar: 'نسخ', ru: 'Копировать', tr: 'Kopyala' });
+  const copiedLabel = L(lang, { fa: 'کپی شد', en: 'Copied' });
+  const copyLabel = L(lang, { fa: 'کپی', en: 'Copy' });
 
   const addressLabel = isBinance
-    ? L(lang, { fa: 'شناسهٔ بایننس‌پی گیرنده (UID)', en: 'Recipient Binance Pay ID (UID)', ar: 'معرّف باينانس باي للمستلم (UID)', ru: 'Binance Pay ID получателя (UID)', tr: 'Alıcı Binance Pay kimliği (UID)' })
-    : L(lang, { fa: `آدرس کیف پول (${order.network})`, en: `Wallet address (${order.network})`, ar: `عنوان المحفظة (${order.network})`, ru: `Адрес кошелька (${order.network})`, tr: `Cüzdan adresi (${order.network})` });
+    ? L(lang, { fa: 'شناسهٔ بایننس‌پی گیرنده (UID)', en: 'Recipient Binance Pay ID (UID)' })
+    : L(lang, { fa: `آدرس کیف پول (${order.network})`, en: `Wallet address (${order.network})` });
 
   return (
     <section class="card pay-sheet" aria-labelledby="pay-sheet-title">
@@ -147,7 +147,7 @@ export function PaymentSheet({
             {order.title}
           </h2>
           <span class="meta">
-            {L(lang, { fa: 'سفارش', en: 'Order', ar: 'الطلب', ru: 'Заказ', tr: 'Sipariş' })} <span class="num">#{order.orderId}</span>
+            {L(lang, { fa: 'سفارش', en: 'Order' })} <span class="num">#{order.orderId}</span>
           </span>
         </div>
         <div class="row">
@@ -156,17 +156,17 @@ export function PaymentSheet({
               class={`pay-countdown ${expired ? 'is-expired' : urgent ? 'is-urgent' : ''}`}
               role="timer"
               aria-live="off"
-              title={L(lang, { fa: 'زمان باقی‌مانده برای پرداخت', en: 'Time left to pay', ar: 'الوقت المتبقي للدفع', ru: 'Осталось времени на оплату', tr: 'Ödeme için kalan süre' })}
+              title={L(lang, { fa: 'زمان باقی‌مانده برای پرداخت', en: 'Time left to pay' })}
             >
               <ClockIcon size={14} />
               {expired ? (
-                L(lang, { fa: 'منقضی شد', en: 'Expired', ar: 'انتهت المهلة', ru: 'Истекло', tr: 'Süresi doldu' })
+                L(lang, { fa: 'منقضی شد', en: 'Expired' })
               ) : (
                 <span class="num">{fmtClock(remaining)}</span>
               )}
             </span>
           )}
-          <button type="button" class="icon-btn" onClick={onClose} aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })}>
+          <button type="button" class="icon-btn" onClick={onClose} aria-label={L(lang, { fa: 'بستن', en: 'Close' })}>
             <CloseIcon size={15} />
           </button>
         </div>
@@ -178,7 +178,7 @@ export function PaymentSheet({
           <div class="pay-amount-main">
             <div class="grow">
               <span class="micro-label">
-                {L(lang, { fa: 'دقیقاً این مبلغ را بفرستید', en: 'Send exactly', ar: 'أرسل هذا المبلغ بالضبط', ru: 'Отправьте ровно', tr: 'Tam olarak bu tutarı gönderin' })}
+                {L(lang, { fa: 'دقیقاً این مبلغ را بفرستید', en: 'Send exactly' })}
               </span>
               <span class="pay-amount-val">
                 {amountStr}
@@ -197,18 +197,18 @@ export function PaymentSheet({
           </div>
           <div class="kv-list">
             <div class="kv-row">
-              <span>{L(lang, { fa: 'شبکه', en: 'Network', ar: 'الشبكة', ru: 'Сеть', tr: 'Ağ' })}</span>
+              <span>{L(lang, { fa: 'شبکه', en: 'Network' })}</span>
               <span class="num">{order.network}</span>
             </div>
             {currency !== 'USD' && (
               <div class="kv-row">
-                <span>{L(lang, { fa: 'معادل', en: 'Equivalent', ar: 'ما يعادل', ru: 'Эквивалент', tr: 'Karşılığı' })}</span>
+                <span>{L(lang, { fa: 'معادل', en: 'Equivalent' })}</span>
                 <span class="num">≈ {formatMoneyCents(order.amountCents, currency, afnPerUsd, lang)}</span>
               </div>
             )}
             {order.kabulDeadline && (
               <div class="kv-row">
-                <span>{L(lang, { fa: 'مهلت پرداخت (به وقت کابل)', en: 'Pay by (Kabul time)', ar: 'ادفع قبل (بتوقيت كابول)', ru: 'Оплатить до (время Кабула)', tr: 'Son ödeme (Kabil saati)' })}</span>
+                <span>{L(lang, { fa: 'مهلت پرداخت (به وقت کابل)', en: 'Pay by (Kabul time)' })}</span>
                 <span class="num">{order.kabulDeadline}</span>
               </div>
             )}
@@ -219,18 +219,18 @@ export function PaymentSheet({
         <ol class="steps">
           <li>
             {isBinance
-              ? L(lang, { fa: 'شناسهٔ بایننس‌پی زیر را کپی کنید.', en: 'Copy the Binance Pay ID below.', ar: 'انسخ معرّف باينانس باي أدناه.', ru: 'Скопируйте Binance Pay ID ниже.', tr: 'Aşağıdaki Binance Pay kimliğini kopyalayın.' })
-              : L(lang, { fa: 'آدرس کیف پول زیر را کپی کنید یا کیوآر کد را اسکن کنید.', en: 'Copy the wallet address below or scan the QR code.', ar: 'انسخ عنوان المحفظة أدناه أو امسح رمز الاستجابة السريعة.', ru: 'Скопируйте адрес кошелька ниже или отсканируйте QR-код.', tr: 'Aşağıdaki cüzdan adresini kopyalayın veya QR kodu okutun.' })}
+              ? L(lang, { fa: 'شناسهٔ بایننس‌پی زیر را کپی کنید.', en: 'Copy the Binance Pay ID below.' })
+              : L(lang, { fa: 'آدرس کیف پول زیر را کپی کنید یا کیوآر کد را اسکن کنید.', en: 'Copy the wallet address below or scan the QR code.' })}
           </li>
           <li>
             {isBinance
-              ? L(lang, { fa: `در اپ بایننس دقیقاً ${amountStr} ${order.currency} بفرستید.`, en: `In the Binance app, send exactly ${amountStr} ${order.currency}.`, ar: `من تطبيق باينانس، أرسل ${amountStr} ${order.currency} بالضبط.`, ru: `В приложении Binance отправьте ровно ${amountStr} ${order.currency}.`, tr: `Binance uygulamasından tam olarak ${amountStr} ${order.currency} gönderin.` })
-              : L(lang, { fa: `دقیقاً ${amountStr} ${order.currency} را فقط روی شبکه ${order.network} بفرستید.`, en: `Send exactly ${amountStr} ${order.currency}, on the ${order.network} network only.`, ar: `أرسل ${amountStr} ${order.currency} بالضبط عبر شبكة ${order.network} فقط.`, ru: `Отправьте ровно ${amountStr} ${order.currency} только в сети ${order.network}.`, tr: `Yalnızca ${order.network} ağı üzerinden tam olarak ${amountStr} ${order.currency} gönderin.` })}
+              ? L(lang, { fa: `در اپ بایننس دقیقاً ${amountStr} ${order.currency} بفرستید.`, en: `In the Binance app, send exactly ${amountStr} ${order.currency}.` })
+              : L(lang, { fa: `دقیقاً ${amountStr} ${order.currency} را فقط روی شبکه ${order.network} بفرستید.`, en: `Send exactly ${amountStr} ${order.currency}, on the ${order.network} network only.` })}
           </li>
           <li>
             {isBinance
-              ? L(lang, { fa: 'شناسه سفارش (Order ID) پرداخت را پایین وارد کنید و «تایید پرداخت» را بزنید.', en: 'Paste the payment’s Order ID below and tap “Verify payment”.', ar: 'الصق معرّف الطلب (Order ID) أدناه واضغط «تأكيد الدفع».', ru: 'Вставьте Order ID платежа ниже и нажмите «Проверить платёж».', tr: 'Ödemenin Order ID’sini aşağıya yapıştırıp “Ödemeyi doğrula”ya dokunun.' })
-              : L(lang, { fa: 'هش تراکنش (TxID) را پایین وارد کنید و «تایید پرداخت» را بزنید.', en: 'Paste the transaction hash (TxID) below and tap “Verify payment”.', ar: 'الصق هاش المعاملة (TxID) أدناه واضغط «تأكيد الدفع».', ru: 'Вставьте хеш транзакции (TxID) ниже и нажмите «Проверить платёж».', tr: 'İşlem hash’ini (TxID) aşağıya yapıştırıp “Ödemeyi doğrula”ya dokunun.' })}
+              ? L(lang, { fa: 'شناسه سفارش (Order ID) پرداخت را پایین وارد کنید و «تایید پرداخت» را بزنید.', en: 'Paste the payment’s Order ID below and tap “Verify payment”.' })
+              : L(lang, { fa: 'هش تراکنش (TxID) را پایین وارد کنید و «تایید پرداخت» را بزنید.', en: 'Paste the transaction hash (TxID) below and tap “Verify payment”.' })}
           </li>
         </ol>
 
@@ -238,7 +238,7 @@ export function PaymentSheet({
           <img
             class="pay-qr"
             src={order.qrUrl}
-            alt={L(lang, { fa: 'کیوآر کد پرداخت', en: 'Payment QR code', ar: 'رمز الاستجابة السريعة للدفع', ru: 'QR-код для оплаты', tr: 'Ödeme QR kodu' })}
+            alt={L(lang, { fa: 'کیوآر کد پرداخت', en: 'Payment QR code' })}
             width={180}
             height={180}
           />
@@ -267,9 +267,6 @@ export function PaymentSheet({
               {L(lang, {
                 fa: `فقط از شبکه ${order.network} استفاده کنید؛ ارسال از شبکه دیگر ممکن است باعث از دست رفتن دارایی شود.`,
                 en: `Use the ${order.network} network only — funds sent on another network may be lost.`,
-                ar: `استخدم شبكة ${order.network} فقط؛ قد تُفقد الأموال المرسلة عبر شبكة أخرى.`,
-                ru: `Используйте только сеть ${order.network} — средства, отправленные через другую сеть, могут быть потеряны.`,
-                tr: `Yalnızca ${order.network} ağını kullanın; başka bir ağdan gönderilen tutar kaybolabilir.`,
               })}
             </span>
           </div>
@@ -279,8 +276,8 @@ export function PaymentSheet({
           <div class="field">
             <label for="pay-txid">
               {isBinance
-                ? L(lang, { fa: 'شناسه سفارش بایننس (Order ID)', en: 'Binance Pay Order ID', ar: 'معرّف طلب باينانس باي (Order ID)', ru: 'ID заказа Binance Pay', tr: 'Binance Pay sipariş kimliği' })
-                : L(lang, { fa: `هش تراکنش ${order.network} (TxID)`, en: `${order.network} transaction hash (TxID)`, ar: `هاش معاملة ${order.network} (TxID)`, ru: `Хеш транзакции ${order.network} (TxID)`, tr: `${order.network} işlem hash’i (TxID)` })}
+                ? L(lang, { fa: 'شناسه سفارش بایننس (Order ID)', en: 'Binance Pay Order ID' })
+                : L(lang, { fa: `هش تراکنش ${order.network} (TxID)`, en: `${order.network} transaction hash (TxID)` })}
             </label>
             <input
               id="pay-txid"
@@ -305,8 +302,8 @@ export function PaymentSheet({
           <button type="submit" class="btn btn-primary btn-block btn-lg" disabled={submitting || !txId.trim()}>
             {submitting && <span class="spinner" aria-hidden="true" />}
             {submitting
-              ? L(lang, { fa: 'در حال بررسی…', en: 'Verifying…', ar: 'جارٍ التحقق…', ru: 'Проверяем…', tr: 'Doğrulanıyor…' })
-              : L(lang, { fa: 'تایید پرداخت', en: 'Verify payment', ar: 'تأكيد الدفع', ru: 'Проверить платёж', tr: 'Ödemeyi doğrula' })}
+              ? L(lang, { fa: 'در حال بررسی…', en: 'Verifying…' })
+              : L(lang, { fa: 'تایید پرداخت', en: 'Verify payment' })}
           </button>
         </form>
       </div>

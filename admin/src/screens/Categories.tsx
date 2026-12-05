@@ -41,7 +41,7 @@ export function Categories() {
     <>
       <PageHead
         title={t('دسته‌بندی‌ها', 'Categories')}
-        sub={t('نام هر دسته در ۵ زبان؛ زبان‌های خالی خودکار ترجمه می‌شوند.', 'Each category is named in 5 languages; empty ones are filled by AI.')}
+        sub={t('نام هر دسته در ۲ زبان؛ زبان‌های خالی خودکار ترجمه می‌شوند.', 'Each category is named in 2 languages; empty ones are filled by AI.')}
         actions={
           <>
             <div class="a-seg">
@@ -128,9 +128,9 @@ export function Categories() {
                 <input class="a-input" dir="ltr" value={edit.slug || ''} onInput={(e) => setEdit({ ...edit, slug: (e.target as HTMLInputElement).value })} />
               </Field>
             )}
-            {(d.data?.locales || ['fa', 'en', 'ar', 'ru', 'tr']).map((l) => (
+            {(d.data?.locales || ['fa', 'en']).map((l) => (
               <Field key={l} label={`${t('نام', 'Name')} · ${l}`}>
-                <input class="a-input" dir={l === 'fa' || l === 'ar' ? 'rtl' : 'ltr'} value={edit.names?.[l] || ''} onInput={(e) => setEdit({ ...edit, names: { ...edit.names, [l]: (e.target as HTMLInputElement).value } })} />
+                <input class="a-input" dir={l === 'fa' ? 'rtl' : 'ltr'} value={edit.names?.[l] || ''} onInput={(e) => setEdit({ ...edit, names: { ...edit.names, [l]: (e.target as HTMLInputElement).value } })} />
               </Field>
             ))}
             <Field label={t('آیکون', 'Icon key')} hint="telegram, instagram, ai, vpn…">

@@ -1,7 +1,7 @@
 import type { LangCode } from './types';
 
 /** Open Graph locale per UI language (Dari/Persian content uses fa_IR, the locale crawlers recognise). */
-const OG_LOCALE: Record<LangCode, string> = { fa: 'fa_IR', en: 'en_US', ar: 'ar_AR', ru: 'ru_RU', tr: 'tr_TR' };
+const OG_LOCALE: Record<LangCode, string> = { fa: 'fa_IR', en: 'en_US' };
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);

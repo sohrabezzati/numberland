@@ -10,6 +10,7 @@ import {
   loadTranslations,
   normLang,
   pickText,
+  productCopy,
   queryItems,
 } from '../catalog/read.js';
 import { findSupplierLeaks, getPlatformLocales } from '../catalog/glossary.js';
@@ -27,7 +28,7 @@ function itemView(row: Record<string, unknown>, i18n: Record<string, Record<stri
     category: row.category_slug ? String(row.category_slug) : null,
     status: String(row.status),
     title: pickText(i18n, lang, 'title', String(row.source_title)),
-    description: pickText(i18n, lang, 'description', String(row.source_description || '')) || null,
+    ...productCopy(i18n, lang, row),
     group: pickText(i18n, lang, 'group', String(row.source_group || '')) || null,
     retailUsd: retail,
     minQty: row.min_qty == null ? null : Number(row.min_qty),
@@ -124,6 +125,8 @@ catalogRoutes.get('/export', (c) => {
       i18n[l] = {
         title: pickText(i18nSrc, l, 'title', String(r.source_title)),
         description: pickText(i18nSrc, l, 'description', String(r.source_description || '')),
+        tagline: pickText(i18nSrc, l, 'tagline', ''),
+        highlights: pickText(i18nSrc, l, 'highlights', ''),
         instructions: pickText(i18nSrc, l, 'instructions', String(r.source_instructions || '')),
         group: pickText(i18nSrc, l, 'group', String(r.source_group || '')),
       };

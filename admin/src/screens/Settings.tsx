@@ -23,7 +23,7 @@ interface S {
 }
 
 const SECRET_LABELS: Record<string, [string, string]> = {
-  providerApiKey: ['کلید شماره مجازی', 'Virtual numbers API key'],
+  providerApiKey: ['کلید API Hero-SMS (شماره مجازی)', 'Hero-SMS API key (virtual numbers)'],
   prosmmApiKey: ['کلید شبکه‌های اجتماعی', 'Social media API key'],
   prodsellerApiKey: ['کلید اکانت دیجیتال', 'Digital accounts API key'],
   hesabpayApiKey: ['کلید HesabPay', 'HesabPay API key'],
@@ -93,7 +93,7 @@ export function Settings() {
           {txtIn('binanceUid', 'Binance UID')}
           {txtIn('usdtBep20', 'USDT (BEP20)')}
           {txtIn('usdcBep20', 'USDC (BEP20)')}
-          {txtIn('providerBaseUrl', t('آدرس API شماره مجازی', 'Virtual numbers API URL'))}
+          {txtIn('providerBaseUrl', t('آدرس Hero-SMS (پیش‌فرض https://hero-sms.com)', 'Hero-SMS URL (default https://hero-sms.com)'))}
         </fieldset>
       </Card>
 

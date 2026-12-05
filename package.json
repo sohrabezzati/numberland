@@ -27,7 +27,9 @@
     "build:admin": "vite build --config vite.admin.config.ts",
     "build:all": "npm run build && npm run build:admin",
     "smoke:telegram": "tsx scripts/telegram-smoke.mts",
-    "smoke": "npm run smoke:catalog && npm run smoke:admin && npm run smoke:telegram"
+    "smoke": "npm run smoke:catalog && npm run smoke:admin && npm run smoke:telegram && npm run smoke:numbers",
+    "db:flush": "tsx scripts/flush-catalog-orders.mts",
+    "smoke:numbers": "tsx scripts/numbers-smoke.mts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

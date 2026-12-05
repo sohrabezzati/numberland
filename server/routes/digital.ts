@@ -15,6 +15,7 @@ import {
   itemRetail,
   listCategories,
   loadTranslations,
+  productCopy,
   normLang,
   pickText,
   queryItems,
@@ -46,7 +47,8 @@ function digitalView(row: Record<string, unknown>, i18n: Record<string, Record<s
     itemId: Number(row.id),
     title: pickText(i18n, lang, 'title', String(row.source_title)),
     name: pickText(i18n, lang, 'title', String(row.source_title)),
-    description: pickText(i18n, lang, 'description', String(row.source_description || '')),
+    ...productCopy(i18n, lang, row),
+    description: productCopy(i18n, lang, row).description || '',
     instructions: pickText(i18n, lang, 'instructions', String(row.source_instructions || '')),
     imageUrl: attrs.imageUrl ? String(attrs.imageUrl) : null,
     category: String(row.category_slug || 'digital-other').replace(/^digital-/, ''),
@@ -70,7 +72,7 @@ digitalRoutes.get('/catalog', requireAuth, async (c) => {
 
   const cats = listCategories('digital', lang);
   const categories = [
-    { id: 'all', label: pickText({ fa: { n: 'همه' }, en: { n: 'All' }, ar: { n: 'الكل' }, ru: { n: 'Все' }, tr: { n: 'Tümü' } }, lang, 'n', 'All'), labelEn: 'All', labelFa: 'همه' },
+    { id: 'all', label: pickText({ fa: { n: 'همه' }, en: { n: 'All' } }, lang, 'n', 'All'), labelEn: 'All', labelFa: 'همه' },
     ...cats.map((ct) => ({
       id: ct.slug.replace(/^digital-/, ''),
       label: ct.label,

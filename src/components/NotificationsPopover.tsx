@@ -21,7 +21,7 @@ export function relativeTime(ts: number, lang: LangCode, now = Date.now()): stri
   const abs = Math.abs(diffSec);
   const locale = `${lang}-u-nu-latn`;
   try {
-    if (abs < 45) return L(lang, { fa: 'همین حالا', en: 'Just now', ar: 'الآن', ru: 'Только что', tr: 'Az önce' });
+    if (abs < 45) return L(lang, { fa: 'همین حالا', en: 'Just now' });
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
     if (abs < 3600) return rtf.format(Math.round(diffSec / 60), 'minute');
     if (abs < 86400) return rtf.format(Math.round(diffSec / 3600), 'hour');
@@ -52,7 +52,7 @@ export function NotificationsPopover() {
 
   const items = bootstrap?.notifications || [];
   const unread = items.filter((n) => !n.isRead).length;
-  const title = L(lang, { fa: 'اعلان‌ها', en: 'Notifications', ar: 'الإشعارات', ru: 'Уведомления', tr: 'Bildirimler' });
+  const title = L(lang, { fa: 'اعلان‌ها', en: 'Notifications' });
 
   useEffect(() => {
     if (!open) return;
@@ -93,9 +93,6 @@ export function NotificationsPopover() {
       ? L(lang, {
           fa: `${unread} اعلان خوانده‌نشده`,
           en: `${unread} unread`,
-          ar: `${unread} غير مقروءة`,
-          ru: `Непрочитанных: ${unread}`,
-          tr: `${unread} okunmamış`,
         })
       : '';
 
@@ -128,7 +125,7 @@ export function NotificationsPopover() {
             {unread > 0 && (
               <button type="button" class="btn btn-ghost btn-sm" onClick={markRead} disabled={marking}>
                 <CheckIcon size={14} />
-                <span>{L(lang, { fa: 'خواندن همه', en: 'Mark all read', ar: 'تحديد الكل كمقروء', ru: 'Прочитать все', tr: 'Tümünü okundu say' })}</span>
+                <span>{L(lang, { fa: 'خواندن همه', en: 'Mark all read' })}</span>
               </button>
             )}
           </div>
@@ -137,15 +134,12 @@ export function NotificationsPopover() {
             <div class="empty-state compact">
               <EmptyArt kind="inbox" compact />
               <p class="empty-state-title">
-                {L(lang, { fa: 'فعلاً اعلانی ندارید', en: 'You’re all caught up', ar: 'لا توجد إشعارات حاليًا', ru: 'Пока ничего нового', tr: 'Şimdilik yeni bir şey yok' })}
+                {L(lang, { fa: 'فعلاً اعلانی ندارید', en: 'You’re all caught up' })}
               </p>
               <p class="empty-state-text">
                 {L(lang, {
                   fa: 'وضعیت سفارش‌ها، واریزها و پیشنهادهای ویژه اینجا نمایش داده می‌شود.',
                   en: 'Order updates, deposits and special offers will show up here.',
-                  ar: 'ستظهر هنا تحديثات الطلبات والإيداعات والعروض الخاصة.',
-                  ru: 'Здесь появятся статусы заказов, пополнения и спецпредложения.',
-                  tr: 'Sipariş durumları, para yatırmalar ve özel teklifler burada görünür.',
                 })}
               </p>
             </div>
@@ -161,7 +155,7 @@ export function NotificationsPopover() {
                       <span class="notif-title">
                         {!n.isRead && (
                           <span class="sr-only">
-                            {L(lang, { fa: 'جدید: ', en: 'New: ', ar: 'جديد: ', ru: 'Новое: ', tr: 'Yeni: ' })}
+                            {L(lang, { fa: 'جدید: ', en: 'New: ' })}
                           </span>
                         )}
                         {pickFaEn(lang, n.titleFa, n.titleEn)}

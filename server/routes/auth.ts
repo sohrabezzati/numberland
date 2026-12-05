@@ -93,7 +93,7 @@ authRoutes.post('/google', rateLimit('auth_google', 30, 10 * 60 * 1000), async (
   const body = await c.req.json().catch(() => ({}));
   const accessToken = String(body.accessToken || '');
   const refCode = String(body.refCode || '').trim();
-  const lang = ['en', 'fa', 'ar', 'ru', 'tr'].includes(String(body.lang || '')) ? String(body.lang) : 'fa';
+  const lang = ['en', 'fa'].includes(String(body.lang || '')) ? String(body.lang) : 'fa';
   if (!accessToken || accessToken.length > 4096) return c.json({ error: 'Google sign-in failed.' }, 400);
 
   let profile: { sub: string; email: string; name: string };
@@ -175,7 +175,7 @@ authRoutes.post('/register', rateLimit('auth_reg', 15, 10 * 60 * 1000), async (c
   const phone = body.phone ? normalizePhone(body.phone) : null;
   const password = String(body.password || '');
   const refCode = String(body.refCode || '').trim();
-  const lang = ['en', 'fa', 'ar', 'ru', 'tr'].includes(String(body.lang || '')) ? String(body.lang) : 'fa';
+  const lang = ['en', 'fa'].includes(String(body.lang || '')) ? String(body.lang) : 'fa';
 
   if (name.length < 2 || name.length > 60) {
     return c.json({ error: 'Name must be 2–60 characters.' }, 400);

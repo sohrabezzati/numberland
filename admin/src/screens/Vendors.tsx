@@ -233,7 +233,7 @@ export function Vendors() {
           onClose={() => setEdit(null)}
           footer={
             <>
-              {!edit.isNew && isOwner && !['prosmm', 'prodseller', 'secondnumber'].includes(String(edit.id)) && (
+              {!edit.isNew && isOwner && !['prosmm', 'prodseller', 'herosms'].includes(String(edit.id)) && (
                 <Btn
                   variant="danger"
                   onClick={() => {

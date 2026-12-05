@@ -1,6 +1,5 @@
 /** Virtual-number status codes and price formatting (the provider is called by the main server only). */
 
-export const DEFAULT_BASE_URL = 'https://secondnumber.io/stubs/handler_api.php';
 export const DEFAULT_MARKUP_PERCENT = 20;
 
 export const ActivationSetStatus = {

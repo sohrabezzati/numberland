@@ -108,7 +108,7 @@ catalogAdminRoutes.patch('/vendors/:id', async (c) => {
 
 catalogAdminRoutes.delete('/vendors/:id', ownerOnly, (c) => {
   const id = String(c.req.param('id'));
-  if (['prosmm', 'prodseller', 'secondnumber'].includes(id)) return c.json({ error: 'Built-in vendors can be disabled, not deleted.' }, 400);
+  if (['prosmm', 'prodseller', 'herosms'].includes(id)) return c.json({ error: 'Built-in vendors can be disabled, not deleted.' }, 400);
   if (!getVendor(id)) return c.json({ error: 'Vendor not found.' }, 404);
   // Items are archived, not deleted: historical orders keep pointing at them.
   db.prepare("UPDATE catalog_items SET status = 'archived', updated_at = unixepoch() WHERE vendor_id = ?").run(id);
@@ -473,7 +473,7 @@ catalogAdminRoutes.put('/catalog/items/:id/translations/:locale', async (c) => {
   const lock = b.lock !== false;
   runInTx(() => {
     for (const [f, v] of Object.entries(fields)) {
-      if (!['title', 'description', 'instructions', 'group'].includes(f)) continue;
+      if (!['title', 'tagline', 'description', 'highlights', 'instructions', 'group'].includes(f)) continue;
       const text = String(v ?? '').trim();
       if (!text) {
         db.prepare("DELETE FROM catalog_translations WHERE entity_type='item' AND entity_id = ? AND locale = ? AND field = ?").run(String(id), locale, f);

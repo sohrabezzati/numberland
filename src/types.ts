@@ -1,4 +1,4 @@
-export type LangCode = 'fa' | 'en' | 'ar' | 'ru' | 'tr';
+export type LangCode = 'fa' | 'en';
 export type CurrencyCode = 'AFN' | 'USD';
 export type ThemeMode = 'light' | 'dark';
 
@@ -46,6 +46,22 @@ export interface VnOrder {
   pointsSpent: number;
   refunded?: boolean;
   createdAt: number;
+  operator?: string | null;
+  orderType?: 'activation' | 'rent';
+  durationHours?: number | null;
+  expiresAt?: number | null;
+  otps?: VnOtp[];
+  parentActivationId?: string | null;
+  can?: { resend: boolean; finish: boolean; cancel: boolean; replace: boolean; reactivate: boolean; prolong: boolean };
+}
+
+export interface VnOtp {
+  id: string;
+  code: string | null;
+  text: string | null;
+  from: string | null;
+  receivedAt: string | null;
+  type: string;
 }
 
 export interface SmmOrder {
@@ -78,6 +94,10 @@ export interface SmmServiceItem {
   /** Localized by the server in the requested language. */
   title?: string;
   groupLabel?: string;
+  /** AI-written product copy in the requested language. */
+  tagline?: string | null;
+  description?: string | null;
+  highlights?: string[];
   platform: string;
   categoryEn: string;
   categoryFa: string;
@@ -98,6 +118,8 @@ export interface DigitalProductItem {
   title?: string;
   name: string;
   description: string;
+  tagline?: string | null;
+  highlights?: string[];
   imageUrl: string | null;
   category: string;
   deliveryType: string;

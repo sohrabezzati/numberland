@@ -12,6 +12,8 @@ import { haptic } from '../../telegram';
 import type { LangCode, VnOrder } from '../../types';
 import { CheckIcon, CopyIcon, RefreshIcon } from '../../components/Icons';
 import { SmsWaitArt } from '../../components/brand/ServiceArt';
+import { Sheet } from '../../components/Sheet';
+import { ProductLogo } from '../../components/ProductLogo';
 
 export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 export type RefundInfo = { refundedCents?: number; refundedPoints?: number };
@@ -35,31 +37,33 @@ export function statusText(lang: LangCode, status: string): string {
   const st = norm(status);
   switch (st) {
     case 'WAIT_CODE':
-      return L(lang, { fa: 'در انتظار پیامک', en: 'Waiting for SMS', ar: 'بانتظار الرسالة', ru: 'Ждём SMS', tr: 'SMS bekleniyor' });
+      return L(lang, { fa: 'در انتظار پیامک', en: 'Waiting for SMS' });
     case 'WAIT_RESEND':
     case 'WAIT_RETRY':
-      return L(lang, { fa: 'در انتظار پیامک بعدی', en: 'Waiting for next SMS', ar: 'بانتظار الرسالة التالية', ru: 'Ждём следующее SMS', tr: 'Sonraki SMS bekleniyor' });
+      return L(lang, { fa: 'در انتظار پیامک بعدی', en: 'Waiting for next SMS' });
     case 'OK':
-      return L(lang, { fa: 'کد دریافت شد', en: 'Code received', ar: 'تم استلام الرمز', ru: 'Код получен', tr: 'Kod alındı' });
+      return L(lang, { fa: 'کد دریافت شد', en: 'Code received' });
     case 'COMPLETE':
     case 'COMPLETED':
     case 'SUCCESS':
-      return L(lang, { fa: 'تکمیل‌شده', en: 'Completed', ar: 'مكتمل', ru: 'Выполнен', tr: 'Tamamlandı' });
+      return L(lang, { fa: 'تکمیل‌شده', en: 'Completed' });
     case 'DELIVERED':
-      return L(lang, { fa: 'تحویل‌شده', en: 'Delivered', ar: 'تم التسليم', ru: 'Доставлен', tr: 'Teslim edildi' });
+      return L(lang, { fa: 'تحویل‌شده', en: 'Delivered' });
     case 'PENDING':
     case 'PAID':
     case 'QUEUED':
-      return L(lang, { fa: 'در صف', en: 'Pending', ar: 'قيد الانتظار', ru: 'В очереди', tr: 'Sırada' });
+      return L(lang, { fa: 'در صف', en: 'Pending' });
     case 'IN_PROGRESS':
     case 'PROCESSING':
-      return L(lang, { fa: 'در حال انجام', en: 'In progress', ar: 'قيد التنفيذ', ru: 'Выполняется', tr: 'İşleniyor' });
+      return L(lang, { fa: 'در حال انجام', en: 'In progress' });
     case 'PARTIAL':
-      return L(lang, { fa: 'انجام ناقص', en: 'Partial', ar: 'مكتمل جزئيًا', ru: 'Частично', tr: 'Kısmen' });
+      return L(lang, { fa: 'انجام ناقص', en: 'Partial' });
+    case 'REPLACED':
+      return L(lang, { fa: 'تعویض‌شده', en: 'Swapped' });
   }
-  if (st.includes('CANCEL')) return L(lang, { fa: 'لغوشده', en: 'Cancelled', ar: 'ملغى', ru: 'Отменён', tr: 'İptal edildi' });
-  if (st.includes('FAIL') || st.includes('ERROR')) return L(lang, { fa: 'ناموفق', en: 'Failed', ar: 'فشل', ru: 'Ошибка', tr: 'Başarısız' });
-  if (st.includes('EXPIRE')) return L(lang, { fa: 'منقضی‌شده', en: 'Expired', ar: 'منتهي الصلاحية', ru: 'Истёк', tr: 'Süresi doldu' });
+  if (st.includes('CANCEL')) return L(lang, { fa: 'لغوشده', en: 'Cancelled' });
+  if (st.includes('FAIL') || st.includes('ERROR')) return L(lang, { fa: 'ناموفق', en: 'Failed' });
+  if (st.includes('EXPIRE')) return L(lang, { fa: 'منقضی‌شده', en: 'Expired' });
   return status;
 }
 
@@ -76,7 +80,7 @@ export function StatusBadge({ lang, status }: { lang: LangCode; status: string }
 
 /* --------------------------------------------------------------- formatting */
 
-const DATE_LOCALES: Record<LangCode, string> = { fa: 'fa-AF', en: 'en-GB', ar: 'ar', ru: 'ru-RU', tr: 'tr-TR' };
+const DATE_LOCALES: Record<LangCode, string> = { fa: 'fa-AF', en: 'en-GB' };
 
 /** Short date + time. Accepts unix seconds or milliseconds; Latin digits for consistency with amounts. */
 export function formatWhen(ts: number | undefined | null, lang: LangCode): string {
@@ -97,7 +101,7 @@ export function formatWhen(ts: number | undefined | null, lang: LangCode): strin
 }
 
 export function copiedLabel(lang: LangCode) {
-  return L(lang, { fa: 'کپی شد', en: 'Copied', ar: 'تم النسخ', ru: 'Скопировано', tr: 'Kopyalandı' });
+  return L(lang, { fa: 'کپی شد', en: 'Copied' });
 }
 
 /* --------------------------------------------------------------- copy button */
@@ -191,16 +195,119 @@ export function isVnLive(o: VnOrder) {
   return VN_WAITING.includes(st) || st === 'OK';
 }
 
+/** "2d 4h" / "35 min" until a unix timestamp. */
+export function timeLeft(expiresAt: number | null | undefined, lang: LangCode) {
+  if (!expiresAt) return '';
+  const sec = Math.max(0, Math.floor(expiresAt - Date.now() / 1000));
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.max(1, Math.floor((sec % 3600) / 60));
+  if (d > 0) return L(lang, { fa: `${d} روز و ${h} ساعت`, en: `${d}d ${h}h` });
+  if (h > 0) return L(lang, { fa: `${h} ساعت و ${m} دقیقه`, en: `${h}h ${m}m` });
+  return L(lang, { fa: `${m} دقیقه`, en: `${m} min` });
+}
+
+/** "24 hours" / "7 days" for a rental or extension length. */
+export function durationLabel(hours: number, lang: LangCode) {
+  if (hours >= 24 && hours % 24 === 0) {
+    const d = hours / 24;
+    return L(lang, { fa: `${d} روز`, en: d === 1 ? '1 day' : `${d} days` });
+  }
+  return L(lang, { fa: `${hours} ساعت`, en: hours === 1 ? '1 hour' : `${hours} hours` });
+}
+
+type ExtendOption = { hours: number; retailCents: number; requiredPoints: number };
+
 /**
- * The active virtual number card: big copyable number + SMS code, 3-step progress
- * (Number ready → SMS received → Done) and the same check / next-SMS / complete / cancel actions
- * (identical endpoints and params) that the Orders page has always offered.
+ * Paid follow-ups on a number: "use again" (reactivate a completed number) or "extend" (prolong a
+ * rental). Loads live options, shows prices in the customer's currency and pays from the wallet.
+ */
+export function VnExtendSheet({ order, kind, open, onClose }: { order: VnOrder; kind: 'reactivate' | 'prolong'; open: boolean; onClose: () => void }) {
+  const { lang, currency, afnPerUsd, showToast, showError, refreshBootstrap, bootstrap } = useStore();
+  const [options, setOptions] = useState<ExtendOption[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const balance = bootstrap?.wallet?.balanceCents ?? 0;
+
+  useEffect(() => {
+    if (!open) return;
+    setOptions(null);
+    api
+      .post<{ options: ExtendOption[] }>(`/api/numbers/${kind}/options`, { activationId: order.activationId })
+      .then((r) => setOptions(r.options || []))
+      .catch((err) => {
+        showError(err);
+        onClose();
+      });
+  }, [open, kind, order.activationId]);
+
+  const pay = async (o: ExtendOption) => {
+    haptic('medium');
+    setBusy(true);
+    try {
+      await api.post(`/api/numbers/${kind}`, { activationId: order.activationId, hours: o.hours, paymentMethod: 'wallet' });
+      await refreshBootstrap();
+      haptic('success');
+      showToast(
+        kind === 'prolong'
+          ? L(lang, { fa: `اجاره ${durationLabel(o.hours, lang)} تمدید شد`, en: `Rental extended by ${durationLabel(o.hours, lang)}` })
+          : L(lang, { fa: 'شماره دوباره فعال شد — منتظر پیامک باش', en: 'Number reactivated — waiting for SMS' }),
+        'success',
+      );
+      onClose();
+    } catch (err) {
+      haptic('error');
+      showError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={kind === 'prolong' ? L(lang, { fa: 'تمدید اجاره', en: 'Extend rental' }) : L(lang, { fa: 'استفاده دوباره از این شماره', en: 'Use this number again' })}
+      subtitle={`${order.serviceName} · ${vnPhone(order)}`}
+    >
+      {options === null ? (
+        <SkeletonRows count={3} label={L(lang, { fa: 'در حال دریافت قیمت‌ها…', en: 'Loading prices…' })} />
+      ) : options.length === 0 ? (
+        <p class="cx-muted">{L(lang, { fa: 'فعلاً گزینه‌ای برای این شماره نیست.', en: 'No options are available for this number right now.' })}</p>
+      ) : (
+        <ul class="cx-offer-list">
+          {options.map((o) => (
+            <li key={o.hours} class="cx-offer">
+              <div class="cx-offer-name">{durationLabel(o.hours, lang)}</div>
+              <div class="cx-offer-buy">
+                <span class="num">{formatMoneyCents(o.retailCents, currency, afnPerUsd, lang)}</span>
+                <button type="button" class="btn btn-navy btn-sm" disabled={busy || balance < o.retailCents} onClick={() => pay(o)}>
+                  {balance < o.retailCents ? L(lang, { fa: 'موجودی کافی نیست', en: 'Not enough balance' }) : L(lang, { fa: 'پرداخت', en: 'Pay' })}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * The active virtual number card: big copyable number, latest code + every SMS received,
+ * progress, and every action the provider allows right now (check, another SMS, finish, cancel,
+ * swap number, extend a rental). The server decides what is allowed (`order.can`).
  */
 export function VnActiveCard({ order }: { order: VnOrder }) {
   const { lang, currency, afnPerUsd, showToast, showError, refreshBootstrap } = useStore();
   const [busy, setBusy] = useState(false);
+  const [extend, setExtend] = useState<'reactivate' | 'prolong' | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const phone = vnPhone(order);
-  const hasCode = Boolean(order.smsCode);
+  const otps = order.otps || [];
+  const latest = order.smsCode || otps.find((o) => o.code)?.code || null;
+  const hasCode = Boolean(latest) || otps.length > 0;
+  const isRent = order.orderType === 'rent';
+  const can = order.can || { resend: hasCode, finish: hasCode, cancel: !hasCode, replace: false, reactivate: false, prolong: false };
   const step = hasCode ? 2 : 1;
 
   const checkVn = async () => {
@@ -211,10 +318,8 @@ export function VnActiveCard({ order }: { order: VnOrder }) {
       const refund = refundText(res, lang, currency, afnPerUsd);
       if (res.code) haptic('success');
       showToast(
-        res.code
-          ? `${L(lang, { fa: 'کد تأیید', en: 'Code', ar: 'رمز التحقق', ru: 'Код', tr: 'Kod' })}: ${res.code}`
-          : `${statusText(lang, res.state)}${refund ? ` · ${refund}` : ''}`,
-        res.code ? 'success' : 'info'
+        res.code ? `${L(lang, { fa: 'کد تأیید', en: 'Code' })}: ${res.code}` : `${statusText(lang, res.state)}${refund ? ` · ${refund}` : ''}`,
+        res.code ? 'success' : 'info',
       );
     } catch (err: unknown) {
       showError(err);
@@ -223,37 +328,49 @@ export function VnActiveCard({ order }: { order: VnOrder }) {
     }
   };
 
-  const vnAction = async (status: 3 | 6 | 8) => {
+  const vnAction = async (action: 'resend' | 'finish' | 'cancel') => {
     if (
-      status === 8 &&
-      !window.confirm(
-        L(lang, {
-          fa: 'این شماره لغو شود؟ مبلغ آن کامل به حسابت برمی‌گردد.',
-          en: 'Cancel this number? You’ll get a full refund.',
-          ar: 'هل تريد إلغاء هذا الرقم؟ سيُعاد المبلغ كاملًا.',
-          ru: 'Отменить номер? Средства вернутся полностью.',
-          tr: 'Bu numara iptal edilsin mi? Ücretin tamamı iade edilir.',
-        })
-      )
+      action === 'cancel' &&
+      !window.confirm(L(lang, { fa: 'این شماره لغو شود؟ مبلغ آن کامل به حسابت برمی‌گردد.', en: 'Cancel this number? You’ll get a full refund.' }))
     ) {
       return;
     }
-    haptic(status === 8 ? 'warning' : 'medium');
+    haptic(action === 'cancel' ? 'warning' : 'medium');
     setBusy(true);
     try {
-      const res = await api.post<RefundInfo>('/api/numbers/action', { activationId: order.activationId, status });
+      const res = await api.post<RefundInfo>('/api/numbers/action', { activationId: order.activationId, action });
       await refreshBootstrap();
       const refund = refundText(res || {}, lang, currency, afnPerUsd);
       haptic('success');
       showToast(
-        status === 8
-          ? `${L(lang, { fa: 'شماره لغو شد', en: 'Number cancelled', ar: 'تم إلغاء الرقم', ru: 'Номер отменён', tr: 'Numara iptal edildi' })}${refund ? ` · ${refund}` : ''}`
-          : status === 6
-            ? L(lang, { fa: 'سفارش تکمیل شد', en: 'Order completed', ar: 'اكتمل الطلب', ru: 'Заказ завершён', tr: 'Sipariş tamamlandı' })
-            : L(lang, { fa: 'منتظر پیامک بعدی هستیم', en: 'Waiting for the next SMS', ar: 'بانتظار الرسالة التالية', ru: 'Ждём следующее SMS', tr: 'Sonraki SMS bekleniyor' }),
-        'success'
+        action === 'cancel'
+          ? `${L(lang, { fa: 'شماره لغو شد', en: 'Number cancelled' })}${refund ? ` · ${refund}` : ''}`
+          : action === 'finish'
+            ? L(lang, { fa: 'سفارش تکمیل شد', en: 'Order completed' })
+            : L(lang, { fa: 'منتظر پیامک بعدی هستیم', en: 'Waiting for the next SMS' }),
+        'success',
       );
     } catch (err: unknown) {
+      showError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const swap = async () => {
+    haptic('medium');
+    setBusy(true);
+    try {
+      const res = await api.post<{ order: VnOrder | null }>('/api/numbers/replace', { activationId: order.activationId });
+      await refreshBootstrap();
+      haptic('success');
+      showToast(
+        res.order
+          ? L(lang, { fa: `شماره جدید: +${res.order.phoneNumber}`, en: `New number: +${res.order.phoneNumber}` })
+          : L(lang, { fa: 'شماره عوض شد', en: 'Number swapped' }),
+        'success',
+      );
+    } catch (err) {
       showError(err);
     } finally {
       setBusy(false);
@@ -261,39 +378,52 @@ export function VnActiveCard({ order }: { order: VnOrder }) {
   };
 
   const steps = [
-    L(lang, { fa: 'شماره آماده', en: 'Number ready', ar: 'الرقم جاهز', ru: 'Номер выдан', tr: 'Numara hazır' }),
-    L(lang, { fa: 'دریافت پیامک', en: 'SMS received', ar: 'استلام الرسالة', ru: 'SMS получено', tr: 'SMS alındı' }),
-    L(lang, { fa: 'تکمیل', en: 'Done', ar: 'اكتمل', ru: 'Готово', tr: 'Bitti' }),
+    L(lang, { fa: 'شماره آماده', en: 'Number ready' }),
+    L(lang, { fa: 'دریافت پیامک', en: 'SMS received' }),
+    L(lang, { fa: 'تکمیل', en: 'Done' }),
   ];
+  const listed = showAll ? otps : otps.slice(0, 3);
 
   return (
     <article class={`cx-otp-card ${hasCode ? 'has-code' : ''}`} aria-busy={busy}>
       <header class="cx-otp-head">
         <div class="cx-otp-meta">
-          {order.countryFlag && <span class="cx-flag" aria-hidden="true">{order.countryFlag}</span>}
+          <span class="cx-logo-flag">
+            <ProductLogo name={order.serviceName} size={34} />
+            {order.countryFlag && <span class="cx-logo-flag-badge" aria-hidden="true">{order.countryFlag}</span>}
+          </span>
           <span class="cx-otp-svc">
             {order.serviceName} · {order.countryName}
+            {order.operator && order.operator !== 'any' ? ` · ${order.operator}` : ''}
           </span>
         </div>
-        <StatusBadge lang={lang} status={order.status} />
+        <div class="cx-actions">
+          {isRent && <span class="badge badge-info">{L(lang, { fa: 'اجاره‌ای', en: 'Rental' })}</span>}
+          <StatusBadge lang={lang} status={order.status} />
+        </div>
       </header>
 
       <div class="cx-otp-field">
-        <div class="cx-otp-label">{L(lang, { fa: 'شماره مجازی', en: 'Your number', ar: 'رقمك', ru: 'Ваш номер', tr: 'Numaranız' })}</div>
+        <div class="cx-otp-label">
+          {L(lang, { fa: 'شماره مجازی', en: 'Your number' })}
+          {order.expiresAt ? (
+            <span class="cx-muted"> · {L(lang, { fa: 'زمان باقی‌مانده', en: 'Time left' })}: <span class="num">{timeLeft(order.expiresAt, lang)}</span></span>
+          ) : null}
+        </div>
         <div class="cx-otp-row">
           <bdi class="cx-otp-phone num" dir="ltr">{phone}</bdi>
-          <CopyButton text={phone} label={L(lang, { fa: 'کپی شماره', en: 'Copy number', ar: 'نسخ الرقم', ru: 'Копировать номер', tr: 'Numarayı kopyala' })} />
+          <CopyButton text={phone} label={L(lang, { fa: 'کپی شماره', en: 'Copy number' })} />
         </div>
       </div>
 
       <div class={`cx-otp-code ${hasCode ? 'is-ready' : 'is-waiting'}`} aria-live="polite">
-        {hasCode ? (
+        {latest ? (
           <>
             <div>
-              <div class="cx-otp-label">{L(lang, { fa: 'کد تأیید', en: 'SMS code', ar: 'رمز التحقق', ru: 'Код из SMS', tr: 'SMS kodu' })}</div>
-              <bdi class="cx-otp-digits mono" dir="ltr">{order.smsCode}</bdi>
+              <div class="cx-otp-label">{L(lang, { fa: 'آخرین کد', en: 'Latest code' })}</div>
+              <bdi class="cx-otp-digits mono" dir="ltr">{latest}</bdi>
             </div>
-            <CopyButton showLabel text={order.smsCode!} label={L(lang, { fa: 'کپی کد', en: 'Copy code', ar: 'نسخ الرمز', ru: 'Копировать', tr: 'Kodu kopyala' })} />
+            <CopyButton showLabel text={latest} label={L(lang, { fa: 'کپی کد', en: 'Copy code' })} />
           </>
         ) : (
           <div class="cx-otp-wait">
@@ -302,23 +432,47 @@ export function VnActiveCard({ order }: { order: VnOrder }) {
               {L(lang, {
                 fa: 'شماره را در اپ وارد کن؛ کد به‌محض رسیدن اینجا نمایش داده می‌شود.',
                 en: 'Enter the number in the app — the code appears here as soon as it arrives.',
-                ar: 'أدخل الرقم في التطبيق، وسيظهر الرمز هنا فور وصوله.',
-                ru: 'Введите номер в приложении — код появится здесь сразу после получения.',
-                tr: 'Numarayı uygulamaya girin; kod gelir gelmez burada görünür.',
               })}
             </span>
           </div>
         )}
       </div>
 
-      <ol class="cx-steps" aria-label={L(lang, { fa: 'مراحل', en: 'Progress', ar: 'المراحل', ru: 'Этапы', tr: 'Aşamalar' })}>
-        {steps.map((s, i) => (
-          <li key={s} class={i < step ? 'is-done' : i === step ? 'is-current' : ''} aria-current={i === step ? 'step' : undefined}>
-            <span class="cx-step-dot" aria-hidden="true">{i < step ? <CheckIcon size={11} /> : null}</span>
-            <span>{s}</span>
-          </li>
-        ))}
-      </ol>
+      {otps.length > 0 && (
+        <div class="cx-sms-list">
+          <div class="cx-otp-label">
+            {L(lang, { fa: `همه پیامک‌ها (${otps.length})`, en: `All messages (${otps.length})` })}
+          </div>
+          <ul>
+            {listed.map((m, i) => (
+              <li key={m.id || i} class="cx-sms-item">
+                <div class="cx-sms-top">
+                  {m.code && <bdi class="num mono" dir="ltr">{m.code}</bdi>}
+                  {m.from && <span class="cx-muted">{m.from}</span>}
+                  {m.receivedAt && <span class="cx-muted num">{formatWhen(Math.floor(Date.parse(m.receivedAt) / 1000), lang)}</span>}
+                </div>
+                {m.text && <p class="cx-sms-text" dir="auto">{m.text}</p>}
+              </li>
+            ))}
+          </ul>
+          {otps.length > 3 && (
+            <button type="button" class="btn btn-ghost btn-sm" onClick={() => setShowAll(!showAll)}>
+              {showAll ? L(lang, { fa: 'نمایش کمتر', en: 'Show less' }) : L(lang, { fa: 'نمایش همه', en: 'Show all' })}
+            </button>
+          )}
+        </div>
+      )}
+
+      {!isRent && (
+        <ol class="cx-steps" aria-label={L(lang, { fa: 'مراحل', en: 'Progress' })}>
+          {steps.map((s, i) => (
+            <li key={s} class={i < step ? 'is-done' : i === step ? 'is-current' : ''} aria-current={i === step ? 'step' : undefined}>
+              <span class="cx-step-dot" aria-hidden="true">{i < step ? <CheckIcon size={11} /> : null}</span>
+              <span>{s}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div class="cx-otp-foot">
         <span class="cx-otp-price num">
@@ -327,36 +481,65 @@ export function VnActiveCard({ order }: { order: VnOrder }) {
         <div class="cx-actions">
           <button type="button" class="btn btn-soft btn-sm" disabled={busy} onClick={checkVn}>
             <RefreshIcon size={14} />
-            <span>{L(lang, { fa: 'بررسی پیامک', en: 'Check SMS', ar: 'تحقق من الرسالة', ru: 'Проверить SMS', tr: 'SMS’i kontrol et' })}</span>
+            <span>{L(lang, { fa: 'بررسی پیامک', en: 'Check SMS' })}</span>
           </button>
-          {hasCode ? (
-            <>
-              <button type="button" class="btn btn-soft btn-sm" disabled={busy} onClick={() => vnAction(3)}>
-                {L(lang, { fa: 'پیامک بعدی', en: 'Get another SMS', ar: 'رسالة أخرى', ru: 'Ещё SMS', tr: 'Yeni SMS iste' })}
-              </button>
-              <button type="button" class="btn btn-emerald btn-sm" disabled={busy} onClick={() => vnAction(6)}>
-                <CheckIcon size={14} />
-                <span>{L(lang, { fa: 'تمام شد', en: 'Finish', ar: 'إنهاء', ru: 'Завершить', tr: 'Bitir' })}</span>
-              </button>
-            </>
-          ) : (
-            <button type="button" class="btn btn-danger btn-sm" disabled={busy} onClick={() => vnAction(8)}>
-              {L(lang, { fa: 'لغو و بازگشت وجه', en: 'Cancel & refund', ar: 'إلغاء واسترداد', ru: 'Отменить с возвратом', tr: 'İptal et ve iade al' })}
+          {can.replace && (
+            <button type="button" class="btn btn-soft btn-sm" disabled={busy} onClick={swap}>
+              {L(lang, { fa: 'تعویض شماره', en: 'Swap number' })}
+            </button>
+          )}
+          {can.resend && (
+            <button type="button" class="btn btn-soft btn-sm" disabled={busy} onClick={() => vnAction('resend')}>
+              {L(lang, { fa: 'پیامک بعدی', en: 'Get another SMS' })}
+            </button>
+          )}
+          {can.prolong && (
+            <button type="button" class="btn btn-soft btn-sm" disabled={busy} onClick={() => setExtend('prolong')}>
+              {L(lang, { fa: 'تمدید', en: 'Extend' })}
+            </button>
+          )}
+          {can.finish && (
+            <button type="button" class="btn btn-emerald btn-sm" disabled={busy} onClick={() => vnAction('finish')}>
+              <CheckIcon size={14} />
+              <span>{L(lang, { fa: 'تمام شد', en: 'Finish' })}</span>
+            </button>
+          )}
+          {can.cancel && (
+            <button type="button" class="btn btn-danger btn-sm" disabled={busy} onClick={() => vnAction('cancel')}>
+              {L(lang, { fa: 'لغو و بازگشت وجه', en: 'Cancel & refund' })}
             </button>
           )}
         </div>
       </div>
-      {!hasCode && (
+      {can.cancel && !hasCode && (
         <p class="cx-otp-note">
           {L(lang, {
-            fa: 'تا وقتی کدی نرسیده، لغو رایگان است و مبلغ کامل برمی‌گردد.',
-            en: 'Until a code arrives, cancelling is free and fully refunded.',
-            ar: 'قبل وصول الرمز، الإلغاء مجاني ويُسترد المبلغ كاملًا.',
-            ru: 'Пока код не пришёл, отмена бесплатна — средства вернутся полностью.',
-            tr: 'Kod gelene kadar iptal ücretsizdir ve tutarın tamamı iade edilir.',
+            fa: 'تا وقتی کدی نرسیده، لغو رایگان است و مبلغ کامل برمی‌گردد. اگر شماره کار نکرد، می‌توانی آن را رایگان عوض کنی.',
+            en: 'Until a code arrives, cancelling is free and fully refunded. If the number doesn’t work, swap it for free.',
           })}
         </p>
       )}
+      {isRent && can.cancel && hasCode && (
+        <p class="cx-otp-note">
+          {L(lang, { fa: 'اجاره را تا ۴۰ دقیقه اول می‌توانی لغو کنی و مبلغ کامل برمی‌گردد.', en: 'You can cancel a rental within its first 40 minutes for a full refund.' })}
+        </p>
+      )}
+      {extend && <VnExtendSheet order={order} kind={extend} open onClose={() => setExtend(null)} />}
     </article>
+  );
+}
+
+/** "Use again" button for a completed number in order history. */
+export function VnReuseButton({ order }: { order: VnOrder }) {
+  const { lang } = useStore();
+  const [open, setOpen] = useState(false);
+  if (!order.can?.reactivate) return null;
+  return (
+    <>
+      <button type="button" class="btn btn-soft btn-sm" onClick={() => setOpen(true)}>
+        {L(lang, { fa: 'استفاده دوباره', en: 'Use again' })}
+      </button>
+      {open && <VnExtendSheet order={order} kind="reactivate" open onClose={() => setOpen(false)} />}
+    </>
   );
 }

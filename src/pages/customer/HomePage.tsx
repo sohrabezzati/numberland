@@ -82,9 +82,6 @@ export function HomePage() {
         L(lang, {
           fa: `کد هدیه ${promo.code} اعمال شد!`,
           en: `Gift code ${promo.code} applied!`,
-          ar: `تم تفعيل رمز الهدية ${promo.code}!`,
-          ru: `Подарочный код ${promo.code} активирован!`,
-          tr: `${promo.code} hediye kodu uygulandı!`,
         }),
         'success'
       );
@@ -102,9 +99,9 @@ export function HomePage() {
   };
 
   const methodNames = [
-    methods?.hesabpay ? L(lang, { fa: 'حساب‌پی', en: 'HesabPay', ar: 'حساب باي', ru: 'HesabPay', tr: 'HesabPay' }) : '',
-    methods?.binance || methods?.usdt_bep20 || methods?.usdc_bep20 ? L(lang, { fa: 'ارز دیجیتال', en: 'Crypto', ar: 'العملات الرقمية', ru: 'Криптовалюта', tr: 'Kripto' }) : '',
-    methods?.stars ? L(lang, { fa: 'استارز تلگرام', en: 'Telegram Stars', ar: 'نجوم تيليجرام', ru: 'Telegram Stars', tr: 'Telegram Yıldızları' }) : '',
+    methods?.hesabpay ? L(lang, { fa: 'حساب‌پی', en: 'HesabPay' }) : '',
+    methods?.binance || methods?.usdt_bep20 || methods?.usdc_bep20 ? L(lang, { fa: 'ارز دیجیتال', en: 'Crypto' }) : '',
+    methods?.stars ? L(lang, { fa: 'استارز تلگرام', en: 'Telegram Stars' }) : '',
   ].filter(Boolean);
 
   const kindIcon = (k: RecentKind) =>
@@ -115,17 +112,17 @@ export function HomePage() {
       <div class="page-header">
         <div>
           <h1>{tr(lang, 'greeting', { name: user?.name || '' })}</h1>
-          <p>{L(lang, { fa: 'امروز چه کاری برایت انجام دهیم؟', en: 'What can we do for you today?', ar: 'بماذا نخدمك اليوم؟', ru: 'Чем можем помочь сегодня?', tr: 'Bugün senin için ne yapalım?' })}</p>
+          <p>{L(lang, { fa: 'امروز چه کاری برایت انجام دهیم؟', en: 'What can we do for you today?' })}</p>
         </div>
       </div>
 
       {/* Balance hero + quick top-up */}
-      <section class="cx-hero" aria-label={L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance', ar: 'رصيد المحفظة', ru: 'Баланс кошелька', tr: 'Cüzdan bakiyesi' })}>
+      <section class="cx-hero" aria-label={L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance' })}>
         <div class="cx-hero-top">
           <div>
             <div class="cx-hero-label">
               <WalletIcon size={15} />
-              <span>{L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance', ar: 'رصيد المحفظة', ru: 'Баланс кошелька', tr: 'Cüzdan bakiyesi' })}</span>
+              <span>{L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance' })}</span>
             </div>
             {bootstrap ? (
               <div class="cx-hero-amount num">{formatMoneyCents(balanceCents, currency, afnPerUsd, lang)}</div>
@@ -146,12 +143,12 @@ export function HomePage() {
           </button>
           <button type="button" class="btn cx-hero-ghost" onClick={() => go('/panel/numbers')}>
             <PhoneIcon size={16} />
-            <span>{L(lang, { fa: 'شماره مجازی', en: 'Get a number', ar: 'رقم افتراضي', ru: 'Взять номер', tr: 'Numara al' })}</span>
+            <span>{L(lang, { fa: 'شماره مجازی', en: 'Get a number' })}</span>
           </button>
         </div>
         {methodNames.length > 0 && (
           <div class="cx-hero-hint">
-            {L(lang, { fa: 'شارژ آنی با', en: 'Instant top-up via', ar: 'شحن فوري عبر', ru: 'Мгновенное пополнение:', tr: 'Anında yükleme:' })} {methodNames.join(' · ')}
+            {L(lang, { fa: 'شارژ آنی با', en: 'Instant top-up via' })} {methodNames.join(' · ')}
           </div>
         )}
       </section>
@@ -179,12 +176,12 @@ export function HomePage() {
           <div class="cx-actions">
             <CopyButton text={promo.code} label={tr(lang, 'copy_code')} />
             <button type="button" class="btn btn-primary btn-sm" disabled={redeeming} onClick={redeemFeatured}>
-              {redeeming ? L(lang, { fa: 'در حال اعمال…', en: 'Applying…', ar: 'جارٍ التفعيل…', ru: 'Активируем…', tr: 'Uygulanıyor…' }) : tr(lang, 'redeem_now')}
+              {redeeming ? L(lang, { fa: 'در حال اعمال…', en: 'Applying…' }) : tr(lang, 'redeem_now')}
             </button>
             <button
               type="button"
               class="icon-btn"
-              aria-label={L(lang, { fa: 'بستن', en: 'Dismiss', ar: 'إغلاق', ru: 'Скрыть', tr: 'Kapat' })}
+              aria-label={L(lang, { fa: 'بستن', en: 'Dismiss' })}
               onClick={() => setDismissedPromoId(promo.id)}
             >
               <CloseIcon size={14} />
@@ -194,7 +191,7 @@ export function HomePage() {
       )}
 
       {/* Service showcase */}
-      <h2 class="cx-block-title">{L(lang, { fa: 'خدمات', en: 'Services', ar: 'الخدمات', ru: 'Сервисы', tr: 'Hizmetler' })}</h2>
+      <h2 class="cx-block-title">{L(lang, { fa: 'خدمات', en: 'Services' })}</h2>
       <div class="services-grid cx-services">
         {[...SERVICE_REGISTRY].sort((a, b) => Number(a.soon) - Number(b.soon)).map((svc) => (
           <button
@@ -250,7 +247,7 @@ export function HomePage() {
                 <div class="cx-muted">{soonSvc.soonNote?.(lang)}</div>
               </div>
             </div>
-            <button type="button" class="icon-btn" aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })} onClick={() => setSoonSvc(null)}>
+            <button type="button" class="icon-btn" aria-label={L(lang, { fa: 'بستن', en: 'Close' })} onClick={() => setSoonSvc(null)}>
               <CloseIcon size={15} />
             </button>
           </div>
@@ -271,19 +268,16 @@ export function HomePage() {
           <GiftIcon size={22} />
         </span>
         <div class="cx-referral-body">
-          <h2>{L(lang, { fa: 'دوستانت را دعوت کن، امتیاز بگیر', en: 'Invite friends, earn points', ar: 'ادعُ أصدقاءك واكسب النقاط', ru: 'Приглашайте друзей — получайте баллы', tr: 'Arkadaşlarını davet et, puan kazan' })}</h2>
+          <h2>{L(lang, { fa: 'دوستانت را دعوت کن، امتیاز بگیر', en: 'Invite friends, earn points' })}</h2>
           <p>
             {L(lang, {
               fa: `برای هر دوست ${referral?.rewardPoints ?? 50} امتیاز بگیر؛ با امتیازها می‌توانی بدون پرداخت خرید کنی.`,
               en: `Get ${referral?.rewardPoints ?? 50} pts for every friend — spend them on any order.`,
-              ar: `احصل على ${referral?.rewardPoints ?? 50} نقطة عن كل صديق، واستخدمها في أي طلب.`,
-              ru: `${referral?.rewardPoints ?? 50} баллов за каждого друга — оплачивайте ими любые заказы.`,
-              tr: `Her arkadaşın için ${referral?.rewardPoints ?? 50} puan kazan; puanlarını her siparişte kullan.`,
             })}
           </p>
         </div>
         <button type="button" class="btn btn-soft" onClick={() => go('/panel/wallet')}>
-          <span>{L(lang, { fa: 'دعوت دوستان', en: 'Invite friends', ar: 'ادعُ أصدقاءك', ru: 'Пригласить', tr: 'Davet et' })}</span>
+          <span>{L(lang, { fa: 'دعوت دوستان', en: 'Invite friends' })}</span>
         </button>
       </section>
 
@@ -299,13 +293,13 @@ export function HomePage() {
         </div>
 
         {!bootstrap ? (
-          <SkeletonRows count={3} label={L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })} />
+          <SkeletonRows count={3} label={L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…' })} />
         ) : recentOrders.length === 0 ? (
           <div class="empty-state compact cx-empty">
             <EmptyArt kind="orders" compact />
-            <p>{L(lang, { fa: 'هنوز سفارشی نداری. اولین شماره مجازی‌ات را در چند ثانیه بگیر.', en: 'No orders yet. Get your first virtual number in seconds.', ar: 'لا توجد طلبات بعد. احصل على أول رقم افتراضي خلال ثوانٍ.', ru: 'Заказов пока нет. Получите первый виртуальный номер за секунды.', tr: 'Henüz sipariş yok. İlk sanal numaranı saniyeler içinde al.' })}</p>
+            <p>{L(lang, { fa: 'هنوز سفارشی نداری. اولین شماره مجازی‌ات را در چند ثانیه بگیر.', en: 'No orders yet. Get your first virtual number in seconds.' })}</p>
             <button type="button" class="btn btn-navy btn-sm" onClick={() => go('/panel/numbers')}>
-              {L(lang, { fa: 'شروع کن', en: 'Get started', ar: 'ابدأ الآن', ru: 'Начать', tr: 'Hemen başla' })}
+              {L(lang, { fa: 'شروع کن', en: 'Get started' })}
             </button>
           </div>
         ) : (

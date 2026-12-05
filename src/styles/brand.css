@@ -161,7 +161,7 @@ html[data-theme='dark'] .weave-field::before { opacity: 0.09; }
   inset-inline-start: 3px;
   inline-size: calc(50% - 3px);
   border-radius: 999px;
-  background: var(--ink-solid);
+  background: var(--solid-fill);
   box-shadow: 0 1px 0 var(--ink-solid-base);
   animation: hs-pill 8s var(--ease-out) infinite;
 }

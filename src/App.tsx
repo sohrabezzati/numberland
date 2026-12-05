@@ -41,25 +41,25 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: LangCode; 
 
         <h1>
           {ok
-            ? L(lang, { fa: 'پرداخت با حساب‌پی انجام شد', en: 'HesabPay payment complete', ar: 'تم الدفع عبر حساب باي', ru: 'Оплата через HesabPay прошла', tr: 'HesabPay ödemesi tamamlandı' })
-            : L(lang, { fa: 'پرداخت حساب‌پی لغو شد', en: 'HesabPay payment cancelled', ar: 'تم إلغاء الدفع عبر حساب باي', ru: 'Оплата через HesabPay отменена', tr: 'HesabPay ödemesi iptal edildi' })}
+            ? L(lang, { fa: 'پرداخت با حساب‌پی انجام شد', en: 'HesabPay payment complete' })
+            : L(lang, { fa: 'پرداخت حساب‌پی لغو شد', en: 'HesabPay payment cancelled' })}
         </h1>
 
         <p>
           {ok
-            ? L(lang, { fa: 'برای تایید نهایی و افزایش خودکار موجودی، به ربات تلگرام برگردید.', en: 'Return to Telegram to confirm and top up your wallet automatically.', ar: 'عُد إلى تيليجرام لتأكيد الدفع وشحن محفظتك تلقائيًا.', ru: 'Вернитесь в Telegram, чтобы подтвердить платёж и автоматически пополнить кошелёк.', tr: 'Ödemeyi onaylamak ve cüzdanınıza otomatik bakiye yüklemek için Telegram’a dönün.' })
-            : L(lang, { fa: 'پرداخت شما کامل نشد. می‌توانید به تلگرام یا پنل وب برگردید.', en: 'Your payment wasn’t completed. You can go back to Telegram or the web panel.', ar: 'لم تكتمل عملية الدفع. يمكنك العودة إلى تيليجرام أو لوحة الويب.', ru: 'Платёж не завершён. Можно вернуться в Telegram или веб-панель.', tr: 'Ödemeniz tamamlanmadı. Telegram’a veya web paneline dönebilirsiniz.' })}
+            ? L(lang, { fa: 'برای تایید نهایی و افزایش خودکار موجودی، به ربات تلگرام برگردید.', en: 'Return to Telegram to confirm and top up your wallet automatically.' })
+            : L(lang, { fa: 'پرداخت شما کامل نشد. می‌توانید به تلگرام یا پنل وب برگردید.', en: 'Your payment wasn’t completed. You can go back to Telegram or the web panel.' })}
         </p>
 
         {txId && (
           <div class="status-txid">
-            <div class="micro-label">{L(lang, { fa: 'شناسه تراکنش', en: 'Transaction ID', ar: 'معرّف المعاملة', ru: 'ID транзакции', tr: 'İşlem kimliği' })}</div>
+            <div class="micro-label">{L(lang, { fa: 'شناسه تراکنش', en: 'Transaction ID' })}</div>
             <div class="copy-field">
               <span class="copy-field-value">{txId}</span>
               <button
                 type="button"
                 class="copy-btn"
-                aria-label={L(lang, { fa: 'کپی شناسه تراکنش', en: 'Copy transaction ID', ar: 'نسخ معرّف المعاملة', ru: 'Скопировать ID транзакции', tr: 'İşlem kimliğini kopyala' })}
+                aria-label={L(lang, { fa: 'کپی شناسه تراکنش', en: 'Copy transaction ID' })}
                 onClick={() => onCopy(txId)}
               >
                 <CopyIcon size={14} />
@@ -70,11 +70,11 @@ function HesabExternalReturnView({ lang, onGoLogin, onCopy }: { lang: LangCode; 
 
         <div class="actions">
           <a href={tgDeepLink} class="btn btn-navy btn-block btn-lg">
-            <span>{L(lang, { fa: 'تایید و افزایش موجودی در تلگرام', en: 'Confirm & top up in Telegram', ar: 'التأكيد وشحن الرصيد في تيليجرام', ru: 'Подтвердить и пополнить в Telegram', tr: 'Telegram’da onayla ve bakiye yükle' })}</span>
+            <span>{L(lang, { fa: 'تایید و افزایش موجودی در تلگرام', en: 'Confirm & top up in Telegram' })}</span>
             <ArrowUpRightIcon size={15} />
           </a>
           <button type="button" class="btn btn-soft btn-block" onClick={onGoLogin}>
-            {L(lang, { fa: 'ورود به نسخه وب', en: 'Sign in to the web panel', ar: 'تسجيل الدخول إلى لوحة الويب', ru: 'Войти в веб-панель', tr: 'Web paneline giriş yap' })}
+            {L(lang, { fa: 'ورود به نسخه وب', en: 'Sign in to the web panel' })}
           </button>
         </div>
       </div>
@@ -110,7 +110,7 @@ function RouterView() {
       <div class="center-screen" role="status" aria-live="polite">
         <BrandMark class="brand-mark is-loader" size={56} animated />
         <span class="row">
-          {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…', ar: 'جارٍ التحميل…', ru: 'Загрузка…', tr: 'Yükleniyor…' })}
+          {L(lang, { fa: 'در حال بارگذاری…', en: 'Loading…' })}
         </span>
       </div>
     );
@@ -121,7 +121,7 @@ function RouterView() {
         onGoLogin={() => navigate('/login')}
         onCopy={(txt) => {
           navigator.clipboard?.writeText(txt).catch(() => {});
-          showToast(L(lang, { fa: 'شناسه تراکنش کپی شد', en: 'Transaction ID copied', ar: 'تم نسخ معرّف المعاملة', ru: 'ID транзакции скопирован', tr: 'İşlem kimliği kopyalandı' }), 'success');
+          showToast(L(lang, { fa: 'شناسه تراکنش کپی شد', en: 'Transaction ID copied' }), 'success');
         }}
       />
     ) : inTg ? (
@@ -131,14 +131,11 @@ function RouterView() {
             <span class="status-icon danger">
               <LockIcon size={26} />
             </span>
-            <h2>{L(lang, { fa: 'حساب شما محدود شده است', en: 'Your account is restricted', ar: 'حسابك مقيّد', ru: 'Ваш аккаунт ограничен', tr: 'Hesabınız kısıtlandı' })}</h2>
+            <h2>{L(lang, { fa: 'حساب شما محدود شده است', en: 'Your account is restricted' })}</h2>
             <p>
               {L(lang, {
                 fa: 'دسترسی شما به گلیم توسط پشتیبانی محدود شده است. برای پیگیری، از داخل ربات به پشتیبانی پیام دهید.',
                 en: 'Your access to Gelim has been restricted. Message support in the bot to sort it out.',
-                ar: 'تم تقييد وصولك إلى گلیم. راسل الدعم عبر البوت لحل المشكلة.',
-                ru: 'Доступ к Gelim ограничен. Напишите в поддержку через бота, чтобы разобраться.',
-                tr: 'Gelim erişiminiz kısıtlandı. Çözüm için bot üzerinden destek ekibine yazın.',
               })}
             </p>
           </div>
@@ -147,20 +144,17 @@ function RouterView() {
             <span class="status-icon warning">
               <AlertIcon size={26} />
             </span>
-            <h2>{L(lang, { fa: 'اتصال به تلگرام برقرار نشد', en: 'Couldn’t connect to Telegram', ar: 'تعذّر الاتصال بتيليجرام', ru: 'Не удалось подключиться к Telegram', tr: 'Telegram’a bağlanılamadı' })}</h2>
+            <h2>{L(lang, { fa: 'اتصال به تلگرام برقرار نشد', en: 'Couldn’t connect to Telegram' })}</h2>
             <p>
               {L(lang, {
                 fa: 'ورود خودکار با حساب تلگرام انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
                 en: 'We couldn’t sign you in with Telegram. Check your connection and try again.',
-                ar: 'تعذّر تسجيل دخولك عبر تيليجرام. تحقّق من اتصالك وحاول مرة أخرى.',
-                ru: 'Не удалось войти через Telegram. Проверьте подключение и попробуйте снова.',
-                tr: 'Telegram ile giriş yapılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
               })}
             </p>
             <div class="actions">
               <button type="button" class="btn btn-navy btn-block btn-lg" onClick={() => refreshBootstrap()}>
                 <RefreshIcon size={15} />
-                {L(lang, { fa: 'تلاش دوباره', en: 'Try again', ar: 'إعادة المحاولة', ru: 'Повторить', tr: 'Tekrar dene' })}
+                {L(lang, { fa: 'تلاش دوباره', en: 'Try again' })}
               </button>
             </div>
           </div>
@@ -215,7 +209,7 @@ function RouterView() {
           <button
             type="button"
             class="icon-btn toast-close"
-            aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })}
+            aria-label={L(lang, { fa: 'بستن', en: 'Close' })}
             onClick={dismissToast}
           >
             <CloseIcon size={14} />

@@ -25,8 +25,8 @@ interface Row {
   updatedAt: number;
 }
 
-const LOCALE_LABEL: Record<string, [string, string]> = { fa: ['فارسی', 'Persian'], en: ['انگلیسی', 'English'], ar: ['عربی', 'Arabic'], ru: ['روسی', 'Russian'], tr: ['ترکی', 'Turkish'] };
-const RTL = new Set(['fa', 'ar']);
+const LOCALE_LABEL: Record<string, [string, string]> = { fa: ['فارسی', 'Persian'], en: ['انگلیسی', 'English'] };
+const RTL = new Set(['fa']);
 
 export function Catalog() {
   const { t, lang } = useApp();
@@ -199,7 +199,7 @@ function ItemEditor({ id, onClose, onChanged }: { id: number; onClose: () => voi
 
   if (!d.data) return <Modal title={`#${id}`} onClose={onClose} wide><div class="a-skel" style="height:240px" /></Modal>;
   const it = d.data.item;
-  const fields = it.service_type === 'digital' ? ['title', 'description', 'instructions'] : ['title', 'group'];
+  const fields = it.service_type === 'digital' ? ['title', 'tagline', 'description', 'highlights', 'instructions'] : ['title', 'group', 'tagline', 'description', 'highlights'];
   const fieldLabel: Record<string, [string, string]> = { title: ['عنوان', 'Title'], group: ['گروه', 'Group'], description: ['توضیحات', 'Description'], instructions: ['راهنمای فعال‌سازی', 'Activation instructions'] };
   const originLabel = (o: string) =>
     ({ ai: t('هوش مصنوعی', 'AI'), admin: t('ویرایش مدیر', 'Admin edit'), vendor: t('از تأمین‌کننده', 'From vendor'), seed: t('پیش‌فرض', 'Default') })[o] || o;
@@ -234,7 +234,7 @@ function ItemEditor({ id, onClose, onChanged }: { id: number; onClose: () => voi
       <div class="a-tabs" role="tablist">
         {(['text', 'commerce', 'raw'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} class={cx(tab === k && 'on')} onClick={() => setTab(k)}>
-            {k === 'text' ? t('متن در ۵ زبان', 'Text in 5 languages') : k === 'commerce' ? t('قیمت و نمایش', 'Price & visibility') : t('داده خام تأمین‌کننده', 'Raw vendor data')}
+            {k === 'text' ? t('متن در ۲ زبان', 'Text in 2 languages') : k === 'commerce' ? t('قیمت و نمایش', 'Price & visibility') : t('داده خام تأمین‌کننده', 'Raw vendor data')}
           </button>
         ))}
       </div>

@@ -1,6 +1,6 @@
-# Numberland — SecondNumber.io Telegram Serverless Bot
+# Numberland — Hero-SMS Telegram Serverless Bot
 
-A native **Telegram Serverless** (`@tgcloud/cli`) bot integrating with the **[SecondNumber.io](https://secondnumber.io)** virtual phone number & SMS OTP verification API (`https://secondnumber.io/stubs/handler_api.php`).
+A native **Telegram Serverless** (`@tgcloud/cli`) bot integrating with the **[Hero-SMS](https://hero-sms.com)** virtual phone number & SMS OTP verification API (`https://hero-sms.com/api/v1` + SMS-Activate-compatible `stubs/handler_api.php`).
 
 Runs directly on Telegram's managed serverless V8 infrastructure (`core.telegram.org/bots/serverless`) with built-in SQLite persistence — no VPS, no Cloudflare Workers, and no manual webhook hosting required.
 
@@ -10,12 +10,12 @@ Runs directly on Telegram's managed serverless V8 infrastructure (`core.telegram
 
 - **Native Telegram Serverless Runtime**: Managed webhook & V8 isolate execution via `@tgcloud/cli`.
 - **Built-in SQLite Persistence (`tgcloud/schema.js`)**:
-  - `settings` — Stores the SecondNumber.io API key and owner ID securely inside the bot's private DB.
+  - `settings` — Stores the Hero-SMS API key and owner ID securely inside the bot's private DB.
   - `allowed_users` — Owner-managed admin whitelist.
   - `orders` — Tracks rented virtual numbers, activation IDs, and received OTP codes.
 - **Interactive Inline Menus & Direct Commands**:
   - `/buy` — 2-step interactive Service & Country selector, or `/buy <service> <country> [maxPrice]`.
-  - `/balance` — Check SecondNumber.io account balance in real time.
+  - `/balance` — Check Hero-SMS account balance in real time.
   - `/orders` — View recent virtual numbers and tap any to poll OTP codes, request next SMS, complete, or cancel & refund.
   - `/status <id>`, `/next <id>`, `/finish <id>`, `/cancel <id>` — Direct activation lifecycle commands.
 - **Secure In-Chat Key Setup**:
@@ -33,7 +33,6 @@ tgcloud/
 │   ├── message.js             # Text command router
 │   └── callback_query.js      # Inline keyboard interaction handler
 └── lib/
-    ├── secondnumber.js        # SecondNumber.io API client (sdk/fetch)
     ├── catalog.js             # Popular services & countries quick-select list
     ├── store.js               # SQLite queries & access control (sdk/db)
     ├── ui.js                  # HTML formatters & inline keyboard builders

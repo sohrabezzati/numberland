@@ -21,7 +21,7 @@ export const TONE_BADGE: Record<Tone, string> = {
   neutral: 'badge-neutral',
 };
 
-const DATE_LOCALE: Record<LangCode, string> = { fa: 'fa', en: 'en-GB', ar: 'ar', ru: 'ru-RU', tr: 'tr-TR' };
+const DATE_LOCALE: Record<LangCode, string> = { fa: 'fa', en: 'en-GB' };
 
 /** Short date + time for ledgers and order cards. Accepts unix seconds or milliseconds. */
 export function fmtDateTime(ts: number | undefined | null, lang: LangCode): string {
@@ -84,8 +84,8 @@ export function useCopy(resetMs = 1600) {
 
 export function copyLabels(lang: LangCode) {
   return {
-    copy: L(lang, { fa: 'کپی', en: 'Copy', ar: 'نسخ', ru: 'Копировать', tr: 'Kopyala' }),
-    copied: L(lang, { fa: 'کپی شد', en: 'Copied', ar: 'تم النسخ', ru: 'Скопировано', tr: 'Kopyalandı' }),
+    copy: L(lang, { fa: 'کپی', en: 'Copy' }),
+    copied: L(lang, { fa: 'کپی شد', en: 'Copied' }),
   };
 }
 

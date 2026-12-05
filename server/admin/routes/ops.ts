@@ -14,7 +14,6 @@ import {
   setSetting,
   usdToCents,
 } from '../../lib/store.js';
-import { createSecondNumberClient } from '../../lib/secondnumber.js';
 import { createProSmmClient, PROSMM_API_URL } from '../../lib/prosmm.js';
 import { createProdSellerClient } from '../../lib/prodseller.js';
 import { maskSecret } from '../../lib/secrets.js';
@@ -24,7 +23,7 @@ import { aiActive } from '../../catalog/scheduler.js';
 import { workerStatus } from '../../catalog/translationWorker.js';
 import { type AdminEnv, auditFrom, ownerOnly } from '../auth.js';
 import { broadcastTelegram } from '../../notify/outbox.js';
-import { buyNumber } from '../../services/numbers.js';
+import { buyNumber, numbersClient, refreshActivation, refundOrder } from '../../services/numbers.js';
 import { botApi, getBotToken } from '../../lib/telegram.js';
 import { miniAppUrl } from '../../notify/outbox.js';
 
@@ -313,6 +312,28 @@ opsRoutes.post('/orders/status', async (c) => {
   return c.json({ ok: true, status });
 });
 
+/** Hero-SMS overview for admins: balance, today's stats, live provider activations, recent history. */
+opsRoutes.get('/numbers/provider', async (c) => {
+  const client = numbersClient();
+  if (!client) return c.json({ configured: false });
+  const now = new Date();
+  const from = new Date(now.getTime() - 7 * 86400_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const to = now.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const [balance, stats, active, history] = await Promise.all([
+    client.getBalance().catch((e: Error) => ({ ok: false as const, error: e.message })),
+    client.getStats().catch((e: Error) => ({ ok: false as const, error: e.message })),
+    client.getActive(1, 50).catch((e: Error) => ({ ok: false as const, error: e.message })),
+    client.getHistory(from, to, 1, 50).catch((e: Error) => ({ ok: false as const, error: e.message })),
+  ]);
+  const local = db
+    .prepare(
+      `SELECT order_type, status, COUNT(*) n, COALESCE(SUM(retail_cents + extra_retail_cents),0) retail, COALESCE(SUM(wholesale_cents),0) wholesale
+       FROM orders WHERE created_at >= unixepoch() - 7 * 86400 GROUP BY order_type, status`,
+    )
+    .all();
+  return c.json({ configured: true, balance, stats, active, history, local });
+});
+
 /** Provider-side actions on an order (check status, next SMS, complete, cancel, refill). */
 opsRoutes.post('/orders/:kind/:id/provider', async (c) => {
   const kind = kindOf(c.req.param('kind'));
@@ -323,19 +344,28 @@ opsRoutes.post('/orders/:kind/:id/provider', async (c) => {
   const cfg = getAllConfig();
 
   if (kind === 'numbers') {
-    if (!cfg.providerApiKey) return c.json({ error: 'Provider not configured.' }, 400);
-    const client = createSecondNumberClient(cfg.providerApiKey, cfg.providerBaseUrl);
+    const client = numbersClient();
+    if (!client) return c.json({ error: 'Provider not configured.' }, 400);
     const id = String(o.activation_id);
     if (action !== 'check') {
-      const code = action === 'next_sms' ? 3 : action === 'complete' ? 6 : action === 'cancel' ? 8 : 0;
-      if (!code) return c.json({ error: 'Unsupported action.' }, 400);
-      const r = await client.setStatus(id, code);
+      let r: { ok: boolean; error?: string };
+      if (action === 'next_sms') r = await client.requestResend(id);
+      else if (action === 'complete') r = await client.finish(id);
+      else if (action === 'cancel') r = await client.cancel(id);
+      else return c.json({ error: 'Unsupported action.' }, 400);
       auditFrom(c, `order.provider.${action}`, { targetType: kind, targetId: Number(o.id), after: { ok: r.ok } });
       if (!r.ok) return c.json({ error: r.error }, 400);
+      if (action === 'complete' || action === 'cancel') {
+        db.prepare('UPDATE orders SET status = ?, updated_at = unixepoch() WHERE id = ?').run(action === 'cancel' ? 'CANCEL' : 'COMPLETE', Number(o.id));
+      }
+      // A successful provider cancel means Hero-SMS refunded us: refund the customer (idempotent).
+      if (action === 'cancel') {
+        const refunded = refundOrder(o, 'Cancelled by admin', true);
+        return c.json({ ok: true, state: 'CANCEL', ...refunded });
+      }
     }
-    const st = await client.getStatus(id);
-    if (st.ok) db.prepare('UPDATE orders SET status = ?, sms_code = COALESCE(?, sms_code) WHERE id = ?').run(st.state, st.code, Number(o.id));
-    return c.json({ ok: st.ok, state: st.state, code: st.code, error: st.ok ? undefined : st.error });
+    const st = await refreshActivation(o);
+    return c.json(st.ok ? { ok: true, state: st.state, code: st.code, order: st.order } : { ok: false, error: st.error });
   }
 
   if (kind === 'smm') {

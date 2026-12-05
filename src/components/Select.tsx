@@ -79,6 +79,7 @@ export function Select({
   const baseId = useRef(`sel-${++uid}`).current;
 
   const sheetTitle = title || ariaLabel || placeholder || '';
+  const hasSearch = options.length >= SEARCH_MIN;
   const q = query.trim().toLowerCase();
   const visible = (i: number) =>
     !options[i].disabled && (!q || options[i].label.toLowerCase().includes(q) || options[i].value.toLowerCase().includes(q));
@@ -122,9 +123,12 @@ export function Select({
     if (o.value !== value) onChange(o.value);
   };
 
-  // Focus the list when it opens; keep the active row in view.
+  // Focus on open: the search box on desktop menus (type to filter right away), else the list.
+  // Phone sheets focus the list so the on-screen keyboard doesn't cover the options.
   useLayoutEffect(() => {
-    if (open) listRef.current?.focus({ preventScroll: true });
+    if (!open) return;
+    if (hasSearch && !sheet) searchRef.current?.focus({ preventScroll: true });
+    else listRef.current?.focus({ preventScroll: true });
   }, [open]);
   useEffect(() => {
     if (!open || active < 0) return;
@@ -137,10 +141,10 @@ export function Select({
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (sheet) return; // the sheet's backdrop handles outside taps
-      if (!btnRef.current?.contains(t) && !listRef.current?.contains(t)) close(false);
+      if (!btnRef.current?.contains(t) && !boxRef.current?.contains(t)) close(false);
     };
     const onMove = (e: Event) => {
-      if (sheet || listRef.current?.contains(e.target as Node)) return;
+      if (sheet || boxRef.current?.contains(e.target as Node)) return;
       place();
     };
     window.addEventListener('pointerdown', onDown);
@@ -184,7 +188,7 @@ export function Select({
     else if (e.key === 'Enter' || e.key === ' ') commit(active);
     else if (e.key === 'Escape') close();
     else if (e.key === 'Tab') return close(false);
-    else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !(sheet && options.length >= SEARCH_MIN)) {
+    else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !hasSearch) {
       const i = typeahead(e.key);
       if (i >= 0) setActive(i);
     } else return;
@@ -232,33 +236,12 @@ export function Select({
                   type="button"
                   class="icon-btn"
                   onClick={() => close()}
-                  aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })}
+                  aria-label={L(lang, { fa: 'بستن', en: 'Close' })}
                 >
                   <CloseIcon size={16} />
                 </button>
               </div>
-              {options.length >= SEARCH_MIN && (
-                <label class="ui-select-search">
-                  <SearchIcon size={16} />
-                  <input
-                    ref={searchRef}
-                    type="search"
-                    value={query}
-                    placeholder={L(lang, { fa: 'جستجو…', en: 'Search…', ar: 'بحث…', ru: 'Поиск…', tr: 'Ara…' })}
-                    onInput={(e) => {
-                      setQuery((e.target as HTMLInputElement).value);
-                      setActive(-1);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        listRef.current?.focus();
-                        setActive(firstEnabled(options, 0, 1, -1, visible));
-                      } else if (e.key === 'Escape') close();
-                    }}
-                  />
-                </label>
-              )}
+              {hasSearch && searchField()}
               {renderList('ui-select-sheet-list')}
             </div>
           </div>,
@@ -267,15 +250,78 @@ export function Select({
       {open &&
         !sheet &&
         pos &&
-        createPortal(renderList(`ui-select-menu ${pos.up ? 'is-up' : ''}`, {
-          top: `${pos.top}px`,
-          left: `${pos.left}px`,
-          minWidth: `${pos.width}px`,
-          maxHeight: `${pos.maxH}px`,
-          transform: pos.up ? 'translateY(-100%)' : undefined,
-        }), document.body)}
+        createPortal(
+          <div
+            ref={boxRef}
+            class={`ui-select-menu ${pos.up ? 'is-up' : ''}`}
+            style={{
+              top: `${pos.top}px`,
+              left: `${pos.left}px`,
+              minWidth: `${Math.max(pos.width, hasSearch ? 260 : 0)}px`,
+              maxHeight: `${pos.maxH}px`,
+              transform: pos.up ? 'translateY(-100%)' : undefined,
+            }}
+          >
+            {hasSearch && searchField()}
+            {renderList('ui-select-list')}
+          </div>,
+          document.body,
+        )}
     </>
   );
+
+  function searchField() {
+    return (
+      <label class="ui-select-search">
+        <SearchIcon size={16} />
+        <input
+          ref={searchRef}
+          type="search"
+          value={query}
+          aria-label={L(lang, { fa: 'جستجو در گزینه‌ها', en: 'Search options' })}
+          aria-controls={`${baseId}-list`}
+          aria-activedescendant={!sheet && active >= 0 ? `${baseId}-o${active}` : undefined}
+          placeholder={L(lang, { fa: 'جستجو…', en: 'Search…' })}
+          onInput={(e) => {
+            setQuery((e.target as HTMLInputElement).value);
+            setActive(-1);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') return close();
+            if (sheet && e.key === 'ArrowDown') {
+              e.preventDefault();
+              listRef.current?.focus();
+              setActive(firstEnabled(options, 0, 1, -1, visible));
+              return;
+            }
+            // Desktop combobox: arrows / Enter drive the list while typing stays in the box.
+            if (!sheet && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab'].includes(e.key)) {
+              if (e.key === 'Enter' && active < 0) {
+                const first = firstEnabled(options, 0, 1, -1, visible);
+                if (first >= 0) commit(first);
+                e.preventDefault();
+                return;
+              }
+              onListKey(e);
+            }
+          }}
+        />
+        {query && (
+          <button
+            type="button"
+            class="ui-select-search-clear"
+            aria-label={L(lang, { fa: 'پاک کردن', en: 'Clear' })}
+            onClick={() => {
+              setQuery('');
+              searchRef.current?.focus();
+            }}
+          >
+            <CloseIcon size={13} />
+          </button>
+        )}
+      </label>
+    );
+  }
 
   function renderList(cls: string, style?: Record<string, string | undefined>) {
     const shown = options.map((o, i) => [o, i] as const).filter(([o, i]) => o.disabled || visible(i));
@@ -295,7 +341,7 @@ export function Select({
           >
             {shown.length === 0 && (
               <li class="ui-select-empty" role="presentation">
-                {L(lang, { fa: 'چیزی پیدا نشد', en: 'No matches', ar: 'لا نتائج', ru: 'Ничего не найдено', tr: 'Sonuç yok' })}
+                {L(lang, { fa: 'چیزی پیدا نشد', en: 'No matches' })}
               </li>
             )}
             {shown.map(([o, i]) => (

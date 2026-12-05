@@ -133,7 +133,7 @@ async function doImport() {
             `INSERT INTO users (name, password_hash, role, status, referral_code, lang, currency, telegram_id, auth_kind)
              VALUES (?, ?, 'user', ?, ?, ?, ?, ?, 'telegram')`,
           )
-          .run(`Telegram ${tgId}`, hashPassword(crypto.randomBytes(24).toString('hex')), blocked.has(tgId) ? 'blocked' : 'active', generateReferralCode(), ['fa', 'en', 'ar', 'ru', 'tr'].includes(lang) ? lang : 'en', cur, tgId).lastInsertRowid,
+          .run(`Telegram ${tgId}`, hashPassword(crypto.randomBytes(24).toString('hex')), blocked.has(tgId) ? 'blocked' : 'active', generateReferralCode(), lang === 'fa' ? 'fa' : 'en', cur, tgId).lastInsertRowid,
       );
       report.usersCreated++;
     }

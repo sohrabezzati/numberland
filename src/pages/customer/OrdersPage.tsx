@@ -10,6 +10,7 @@ import {
   SkeletonRows,
   StatusBadge,
   VnActiveCard,
+  VnReuseButton,
   formatWhen,
   isVnLive,
   refundText as fmtRefund,
@@ -18,6 +19,7 @@ import {
   type RefundInfo,
 } from './customerUi';
 import { EmptyArt } from '../../components/brand/EmptyArt';
+import { ProductLogo, guessBrand } from '../../components/ProductLogo';
 
 type Kind = 'all' | 'vn' | 'smm' | 'digital';
 type StatusFilter = 'all' | 'active' | 'done' | 'cancelled';
@@ -63,13 +65,13 @@ export function OrdersPage() {
             if (res.isNewCode && res.code) {
               changed = true;
               haptic('success');
-              showToast(`${L(lang, { fa: 'کد تأیید رسید', en: 'Code received', ar: 'وصل رمز التحقق', ru: 'Код получен', tr: 'Kod geldi' })}: ${res.code}`, 'success');
+              showToast(`${L(lang, { fa: 'کد تأیید رسید', en: 'Code received' })}: ${res.code}`, 'success');
             } else if (res.state && res.state !== 'WAIT_CODE' && res.state !== 'WAIT_RESEND') {
               changed = true;
               const refund = refundText(res);
               if (refund) {
                 showToast(
-                  `${L(lang, { fa: 'زمان شماره تمام شد و مبلغ برگشت داده شد', en: 'Number expired — refunded', ar: 'انتهت صلاحية الرقم وتم ردّ المبلغ', ru: 'Номер истёк — средства возвращены', tr: 'Numaranın süresi doldu, iade edildi' })} ${refund}`,
+                  `${L(lang, { fa: 'زمان شماره تمام شد و مبلغ برگشت داده شد', en: 'Number expired — refunded' })} ${refund}`,
                   'info'
                 );
               }
@@ -118,9 +120,6 @@ export function OrdersPage() {
         L(lang, {
           fa: 'درخواست لغو این سفارش ارسال شود؟ بخش انجام‌نشده بازپرداخت می‌شود.',
           en: 'Request cancellation? Any undelivered part will be refunded.',
-          ar: 'هل تريد طلب إلغاء هذا الطلب؟ سيُستردّ الجزء غير المنفَّذ.',
-          ru: 'Запросить отмену? Невыполненная часть будет возвращена.',
-          tr: 'İptal istensin mi? Teslim edilmeyen kısım iade edilir.',
         })
       )
     ) {
@@ -133,8 +132,8 @@ export function OrdersPage() {
       await refreshBootstrap();
       showToast(
         action === 'refill'
-          ? L(lang, { fa: 'درخواست جبران ریزش ثبت شد', en: 'Refill requested', ar: 'تم طلب التعويض', ru: 'Докрутка запрошена', tr: 'Telafi talebi alındı' })
-          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancellation requested', ar: 'تم طلب الإلغاء', ru: 'Отмена запрошена', tr: 'İptal talebi alındı' }),
+          ? L(lang, { fa: 'درخواست جبران ریزش ثبت شد', en: 'Refill requested' })
+          : L(lang, { fa: 'درخواست لغو ثبت شد', en: 'Cancellation requested' }),
         'success'
       );
     } catch (err: unknown) {
@@ -178,16 +177,16 @@ export function OrdersPage() {
   const totalCount = vnOrders.length + smmOrders.length + digitalOrders.length;
 
   const kinds: Array<{ id: Kind; label: string; count: number }> = [
-    { id: 'all', label: L(lang, { fa: 'همه', en: 'All', ar: 'الكل', ru: 'Все', tr: 'Tümü' }), count: filteredVn.length + filteredSmm.length + filteredDigital.length },
+    { id: 'all', label: L(lang, { fa: 'همه', en: 'All' }), count: filteredVn.length + filteredSmm.length + filteredDigital.length },
     { id: 'vn', label: tr(lang, 'vn_title'), count: filteredVn.length },
     { id: 'smm', label: tr(lang, 'social_title'), count: filteredSmm.length },
     { id: 'digital', label: tr(lang, 'digital_title'), count: filteredDigital.length },
   ];
   const statuses: Array<{ id: StatusFilter; label: string }> = [
-    { id: 'all', label: L(lang, { fa: 'همه وضعیت‌ها', en: 'Any status', ar: 'كل الحالات', ru: 'Любой статус', tr: 'Tüm durumlar' }) },
-    { id: 'active', label: L(lang, { fa: 'در جریان', en: 'Active', ar: 'نشطة', ru: 'Активные', tr: 'Aktif' }) },
-    { id: 'done', label: L(lang, { fa: 'تکمیل‌شده', en: 'Completed', ar: 'مكتملة', ru: 'Выполненные', tr: 'Tamamlanan' }) },
-    { id: 'cancelled', label: L(lang, { fa: 'لغو/ناموفق', en: 'Cancelled / failed', ar: 'ملغاة / فاشلة', ru: 'Отменённые', tr: 'İptal / başarısız' }) },
+    { id: 'all', label: L(lang, { fa: 'همه وضعیت‌ها', en: 'Any status' }) },
+    { id: 'active', label: L(lang, { fa: 'در جریان', en: 'Active' }) },
+    { id: 'done', label: L(lang, { fa: 'تکمیل‌شده', en: 'Completed' }) },
+    { id: 'cancelled', label: L(lang, { fa: 'لغو/ناموفق', en: 'Cancelled / failed' }) },
   ];
 
   const sectionHead = (icon: ComponentChildren, title: string, count: number) => (
@@ -198,7 +197,7 @@ export function OrdersPage() {
     </h2>
   );
 
-  const loadingLabel = L(lang, { fa: 'در حال بارگذاری سفارش‌ها…', en: 'Loading orders…', ar: 'جارٍ تحميل الطلبات…', ru: 'Загружаем заказы…', tr: 'Siparişler yükleniyor…' });
+  const loadingLabel = L(lang, { fa: 'در حال بارگذاری سفارش‌ها…', en: 'Loading orders…' });
 
   return (
     <div class="cx-page page-orders">
@@ -209,9 +208,6 @@ export function OrdersPage() {
             {L(lang, {
               fa: 'همه سفارش‌هایت یک‌جا؛ کد پیامک‌ها به‌صورت زنده می‌رسند.',
               en: 'All your orders in one place — SMS codes arrive live.',
-              ar: 'كل طلباتك في مكان واحد، ورموز الرسائل النصية تصل مباشرةً.',
-              ru: 'Все заказы в одном месте — SMS-коды приходят в реальном времени.',
-              tr: 'Tüm siparişlerin tek yerde; SMS kodları anında gelir.',
             })}
           </p>
         </div>
@@ -242,7 +238,7 @@ export function OrdersPage() {
         ))}
       </div>
 
-      <div class="chip-strip cx-status-chips" role="group" aria-label={L(lang, { fa: 'فیلتر وضعیت', en: 'Status filter', ar: 'تصفية الحالة', ru: 'Фильтр статуса', tr: 'Durum filtresi' })}>
+      <div class="chip-strip cx-status-chips" role="group" aria-label={L(lang, { fa: 'فیلتر وضعیت', en: 'Status filter' })}>
         {statuses.map((f) => (
           <button
             key={f.id}
@@ -268,19 +264,19 @@ export function OrdersPage() {
           <EmptyArt kind={totalCount === 0 ? 'orders' : 'search'} />
           <h2>
             {totalCount === 0
-              ? L(lang, { fa: 'هنوز سفارشی نداری', en: 'No orders yet', ar: 'لا توجد طلبات بعد', ru: 'Заказов пока нет', tr: 'Henüz sipariş yok' })
-              : L(lang, { fa: 'سفارشی با این فیلتر نیست', en: 'Nothing matches this filter', ar: 'لا توجد طلبات مطابقة', ru: 'Ничего не найдено', tr: 'Bu filtreye uyan sipariş yok' })}
+              ? L(lang, { fa: 'هنوز سفارشی نداری', en: 'No orders yet' })
+              : L(lang, { fa: 'سفارشی با این فیلتر نیست', en: 'Nothing matches this filter' })}
           </h2>
           <p>
             {totalCount === 0
-              ? L(lang, { fa: 'اولین شماره مجازی یا سفارش شبکه اجتماعی‌ات را ثبت کن؛ وضعیتش را اینجا دنبال کن.', en: 'Get your first virtual number or social boost — you’ll track it right here.', ar: 'احصل على أول رقم افتراضي أو خدمة تواصل اجتماعي، وتابعها من هنا.', ru: 'Купите первый номер или услугу для соцсетей — отслеживать их можно здесь.', tr: 'İlk sanal numaranı ya da sosyal medya hizmetini al; buradan takip et.' })
-              : L(lang, { fa: 'فیلتر دیگری را امتحان کن.', en: 'Try another filter.', ar: 'جرّب تصفية أخرى.', ru: 'Попробуйте другой фильтр.', tr: 'Başka bir filtre dene.' })}
+              ? L(lang, { fa: 'اولین شماره مجازی یا سفارش شبکه اجتماعی‌ات را ثبت کن؛ وضعیتش را اینجا دنبال کن.', en: 'Get your first virtual number or social boost — you’ll track it right here.' })
+              : L(lang, { fa: 'فیلتر دیگری را امتحان کن.', en: 'Try another filter.' })}
           </p>
           <div class="cx-actions is-center">
             {totalCount === 0 ? (
               <>
                 <button type="button" class="btn btn-navy" onClick={() => navigate('/panel/numbers')}>
-                  {L(lang, { fa: 'خرید شماره مجازی', en: 'Get a number', ar: 'احصل على رقم', ru: 'Купить номер', tr: 'Numara al' })}
+                  {L(lang, { fa: 'خرید شماره مجازی', en: 'Get a number' })}
                 </button>
                 <button type="button" class="btn btn-soft" onClick={() => navigate('/panel/social')}>
                   {tr(lang, 'social_title')}
@@ -295,7 +291,7 @@ export function OrdersPage() {
                   setKind('all');
                 }}
               >
-                {L(lang, { fa: 'نمایش همه سفارش‌ها', en: 'Show all orders', ar: 'عرض كل الطلبات', ru: 'Показать все заказы', tr: 'Tüm siparişleri göster' })}
+                {L(lang, { fa: 'نمایش همه سفارش‌ها', en: 'Show all orders' })}
               </button>
             )}
           </div>
@@ -311,6 +307,7 @@ export function OrdersPage() {
                     <VnActiveCard key={o.activationId} order={o} />
                   ) : (
                     <div key={o.activationId} class="cx-order">
+                      <ProductLogo name={o.serviceName} size={40} />
                       <div class="cx-order-main">
                         <div class="cx-order-title">
                           <bdi class="num" dir="ltr">{vnPhone(o)}</bdi>
@@ -324,15 +321,16 @@ export function OrdersPage() {
                         {o.smsCode && (
                           <div class="cx-code-chip">
                             <bdi class="num" dir="ltr">{o.smsCode}</bdi>
-                            <CopyButton text={o.smsCode} variant="ghost" label={L(lang, { fa: 'کپی کد', en: 'Copy code', ar: 'نسخ الرمز', ru: 'Копировать код', tr: 'Kodu kopyala' })} />
+                            <CopyButton text={o.smsCode} variant="ghost" label={L(lang, { fa: 'کپی کد', en: 'Copy code' })} />
                           </div>
                         )}
                       </div>
                       <div class="cx-order-side">
                         <span class="cx-amount num">{money(o.paymentMethod, o.pointsSpent, o.retailCents)}</span>
                         {o.refunded && (
-                          <span class="badge badge-neutral">{L(lang, { fa: 'بازپرداخت شد', en: 'Refunded', ar: 'تم الاسترداد', ru: 'Возвращено', tr: 'İade edildi' })}</span>
+                          <span class="badge badge-neutral">{L(lang, { fa: 'بازپرداخت شد', en: 'Refunded' })}</span>
                         )}
+                        <VnReuseButton order={o} />
                       </div>
                     </div>
                   )
@@ -347,6 +345,7 @@ export function OrdersPage() {
               <div class="cx-stack is-tight">
                 {filteredSmm.map((s) => (
                   <div key={s.providerOrderId} class="cx-order">
+                    <ProductLogo name={pickI18n(lang, s.title, pickFaEn(lang, s.serviceNameFa, s.serviceNameEn))} brand={guessBrand(s.serviceNameEn, s.categoryEn)} size={40} />
                     <div class="cx-order-main">
                       <div class="cx-order-title">
                         <span>{pickI18n(lang, s.title, pickFaEn(lang, s.serviceNameFa, s.serviceNameEn))}</span>
@@ -359,9 +358,9 @@ export function OrdersPage() {
                       <bdi class="cx-link" dir="ltr">{s.link}</bdi>
                       {(s.startCount || s.remains) && (
                         <div class="cx-order-sub">
-                          {s.startCount ? <>{L(lang, { fa: 'شروع', en: 'Start', ar: 'البداية', ru: 'Старт', tr: 'Başlangıç' })}: <span class="num">{s.startCount}</span></> : null}
+                          {s.startCount ? <>{L(lang, { fa: 'شروع', en: 'Start' })}: <span class="num">{s.startCount}</span></> : null}
                           {s.startCount && s.remains ? ' · ' : null}
-                          {s.remains ? <>{L(lang, { fa: 'باقی‌مانده', en: 'Remaining', ar: 'المتبقي', ru: 'Осталось', tr: 'Kalan' })}: <span class="num">{s.remains}</span></> : null}
+                          {s.remains ? <>{L(lang, { fa: 'باقی‌مانده', en: 'Remaining' })}: <span class="num">{s.remains}</span></> : null}
                         </div>
                       )}
                     </div>
@@ -375,16 +374,16 @@ export function OrdersPage() {
                           onClick={() => checkSmm(s.providerOrderId)}
                         >
                           <RefreshIcon size={13} />
-                          <span>{L(lang, { fa: 'بررسی وضعیت', en: 'Check status', ar: 'تحقق من الحالة', ru: 'Проверить', tr: 'Durumu kontrol et' })}</span>
+                          <span>{L(lang, { fa: 'بررسی وضعیت', en: 'Check status' })}</span>
                         </button>
                         {s.refillAllowed && (
                           <button type="button" class="btn btn-emerald btn-sm" disabled={busyId === s.providerOrderId} onClick={() => manageSmm(s.providerOrderId, 'refill')}>
-                            {L(lang, { fa: 'جبران ریزش', en: 'Refill', ar: 'تعويض النقص', ru: 'Докрутить', tr: 'Telafi iste' })}
+                            {L(lang, { fa: 'جبران ریزش', en: 'Refill' })}
                           </button>
                         )}
                         {s.cancelAllowed && (
                           <button type="button" class="btn btn-danger btn-sm" disabled={busyId === s.providerOrderId} onClick={() => manageSmm(s.providerOrderId, 'cancel')}>
-                            {L(lang, { fa: 'لغو سفارش', en: 'Cancel order', ar: 'إلغاء الطلب', ru: 'Отменить', tr: 'Siparişi iptal et' })}
+                            {L(lang, { fa: 'لغو سفارش', en: 'Cancel order' })}
                           </button>
                         )}
                       </div>
@@ -402,6 +401,7 @@ export function OrdersPage() {
                 {filteredDigital.map((d) => (
                   <div key={d.providerOrderId} class="cx-order is-block">
                     <div class="cx-order-row">
+                      <ProductLogo name={pickI18n(lang, d.title, d.productName)} src={d.productImage} size={40} />
                       <div class="cx-order-main">
                         <div class="cx-order-title">
                           <span>{pickI18n(lang, d.title, d.productName)}</span>
@@ -416,19 +416,19 @@ export function OrdersPage() {
                       {d.status !== 'delivered' && (
                         <button type="button" class="btn btn-soft btn-sm" disabled={busyId === d.providerOrderId} onClick={() => checkDigital(d.providerOrderId)}>
                           <RefreshIcon size={13} />
-                          <span>{L(lang, { fa: 'بررسی تحویل', en: 'Check delivery', ar: 'تحقق من التسليم', ru: 'Проверить доставку', tr: 'Teslimatı kontrol et' })}</span>
+                          <span>{L(lang, { fa: 'بررسی تحویل', en: 'Check delivery' })}</span>
                         </button>
                       )}
                     </div>
                     {d.deliveredKeys.length > 0 && (
                       <div class="cx-vault">
                         <div class="cx-vault-label">
-                          {L(lang, { fa: 'اطلاعات حساب', en: 'Your credentials', ar: 'بيانات الدخول', ru: 'Данные доступа', tr: 'Giriş bilgileri' })}
+                          {L(lang, { fa: 'اطلاعات حساب', en: 'Your credentials' })}
                         </div>
                         {d.deliveredKeys.map((k, idx) => (
                           <div key={idx} class="cx-vault-row">
                             <bdi class="cx-vault-key mono" dir="ltr">{k}</bdi>
-                            <CopyButton text={k} label={L(lang, { fa: 'کپی اطلاعات', en: 'Copy', ar: 'نسخ', ru: 'Копировать', tr: 'Kopyala' })} />
+                            <CopyButton text={k} label={L(lang, { fa: 'کپی اطلاعات', en: 'Copy' })} />
                           </div>
                         ))}
                       </div>

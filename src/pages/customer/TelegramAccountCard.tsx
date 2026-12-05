@@ -18,14 +18,11 @@ export function TelegramAccountCard() {
   if (inTg) return null;
   return user.telegramId ? (
     <section class="card">
-      <h2 class="cx-section-title">{L(lang, { fa: 'تلگرام', en: 'Telegram', ar: 'تيليجرام', ru: 'Telegram', tr: 'Telegram' })}</h2>
+      <h2 class="cx-section-title">{L(lang, { fa: 'تلگرام', en: 'Telegram' })}</h2>
       <p class="cx-muted">
         {L(lang, {
           fa: 'حساب تلگرام شما متصل است؛ کیف پول و سفارش‌ها در ربات و مینی‌اپ هم در دسترس است.',
           en: 'Your Telegram account is connected — the same wallet and orders are available in the bot and Mini App.',
-          ar: 'حساب تيليجرام متصل — نفس المحفظة والطلبات متاحة في البوت والتطبيق المصغّر.',
-          ru: 'Telegram подключён — тот же кошелёк и заказы доступны в боте и мини-приложении.',
-          tr: 'Telegram hesabın bağlı — aynı cüzdan ve siparişler botta ve Mini App’te de var.',
         })}{' '}
         {user.telegramUsername ? <bdi dir="ltr">@{user.telegramUsername}</bdi> : null}
       </p>
@@ -36,13 +33,13 @@ export function TelegramAccountCard() {
           try {
             const res = await api.post<{ user: User }>('/api/auth/telegram/unlink');
             setUserDirect(res.user);
-            showToast(L(lang, { fa: 'اتصال تلگرام قطع شد', en: 'Telegram disconnected', ar: 'تم فصل تيليجرام', ru: 'Telegram отключён', tr: 'Telegram bağlantısı kesildi' }), 'success');
+            showToast(L(lang, { fa: 'اتصال تلگرام قطع شد', en: 'Telegram disconnected' }), 'success');
           } catch (err) {
             showError(err);
           }
         }}
       >
-        {L(lang, { fa: 'قطع اتصال', en: 'Disconnect', ar: 'فصل', ru: 'Отключить', tr: 'Bağlantıyı kes' })}
+        {L(lang, { fa: 'قطع اتصال', en: 'Disconnect' })}
       </button>
     </section>
   ) : (
@@ -52,8 +49,8 @@ export function TelegramAccountCard() {
         await refreshBootstrap();
         showToast(
           res.merged
-            ? L(lang, { fa: 'تلگرام متصل شد و موجودی حساب تلگرام منتقل شد', en: 'Telegram connected and its balance moved here', ar: 'تم ربط تيليجرام ونقل رصيده إلى هنا', ru: 'Telegram подключён, баланс перенесён сюда', tr: 'Telegram bağlandı ve bakiyesi buraya taşındı' })
-            : L(lang, { fa: 'تلگرام متصل شد', en: 'Telegram connected', ar: 'تم ربط تيليجرام', ru: 'Telegram подключён', tr: 'Telegram bağlandı' }),
+            ? L(lang, { fa: 'تلگرام متصل شد و موجودی حساب تلگرام منتقل شد', en: 'Telegram connected and its balance moved here' })
+            : L(lang, { fa: 'تلگرام متصل شد', en: 'Telegram connected' }),
           'success',
         );
       }}
@@ -97,14 +94,11 @@ function ConnectTelegram({ onLinked, onError }: { onLinked: (r: { user: User; me
   if (botName === null) return null; // not configured on this server
   return (
     <section class="card">
-      <h2 class="cx-section-title">{L(lang, { fa: 'اتصال به تلگرام', en: 'Connect Telegram', ar: 'ربط تيليجرام', ru: 'Подключить Telegram', tr: 'Telegram’ı bağla' })}</h2>
+      <h2 class="cx-section-title">{L(lang, { fa: 'اتصال به تلگرام', en: 'Connect Telegram' })}</h2>
       <p class="cx-muted">
         {L(lang, {
           fa: 'با اتصال تلگرام، از ربات و مینی‌اپ هم با همین حساب و کیف پول خرید کنید. اگر قبلاً در ربات حساب داشته‌اید، موجودی آن به اینجا منتقل می‌شود.',
           en: 'Connect Telegram to shop from the bot and Mini App with this same account and wallet. If you already used the bot, its balance moves here.',
-          ar: 'اربط تيليجرام للشراء من البوت والتطبيق المصغّر بنفس الحساب والمحفظة. إذا استخدمت البوت سابقًا، يُنقل رصيده إلى هنا.',
-          ru: 'Подключите Telegram, чтобы покупать в боте и мини-приложении с тем же аккаунтом и кошельком. Если вы уже пользовались ботом, его баланс перенесётся сюда.',
-          tr: 'Telegram’ı bağla, botta ve Mini App’te aynı hesap ve cüzdanla alışveriş yap. Botu daha önce kullandıysan bakiyesi buraya taşınır.',
         })}
       </p>
       <div ref={box} />
@@ -125,28 +119,25 @@ function WebAccessForm() {
       const res = await api.post<{ user: User }>('/api/auth/password', { newPassword: pw, ...(isEmail ? { email: login } : { phone: login }) });
       setUserDirect(res.user);
       setPw('');
-      showToast(L(lang, { fa: 'حالا می‌توانید در وب‌سایت هم وارد شوید', en: 'You can now sign in on the website too', ar: 'يمكنك الآن تسجيل الدخول على الموقع أيضًا', ru: 'Теперь вы можете входить и на сайте', tr: 'Artık web sitesinde de giriş yapabilirsin' }), 'success');
+      showToast(L(lang, { fa: 'حالا می‌توانید در وب‌سایت هم وارد شوید', en: 'You can now sign in on the website too' }), 'success');
     } catch (err) {
       showError(err);
     } finally {
       setBusy(false);
     }
   };
-  const ph = L(lang, { fa: 'ایمیل یا شماره موبایل', en: 'Email or phone number', ar: 'البريد أو رقم الهاتف', ru: 'Email или номер телефона', tr: 'E-posta veya telefon' });
-  const pwPh = L(lang, { fa: 'رمز عبور جدید (حداقل ۶ کاراکتر)', en: 'New password (min 6 characters)', ar: 'كلمة مرور جديدة (6 أحرف على الأقل)', ru: 'Новый пароль (мин. 6 символов)', tr: 'Yeni şifre (en az 6 karakter)' });
+  const ph = L(lang, { fa: 'ایمیل یا شماره موبایل', en: 'Email or phone number' });
+  const pwPh = L(lang, { fa: 'رمز عبور جدید (حداقل ۶ کاراکتر)', en: 'New password (min 6 characters)' });
   return (
     <section class="card">
       <h2 class="cx-section-title">
         <span class="cx-section-icon" aria-hidden="true"><LockIcon size={16} /></span>
-        <span>{L(lang, { fa: 'ورود از وب‌سایت', en: 'Sign in on the website', ar: 'الدخول من الموقع', ru: 'Вход на сайте', tr: 'Web sitesinde giriş' })}</span>
+        <span>{L(lang, { fa: 'ورود از وب‌سایت', en: 'Sign in on the website' })}</span>
       </h2>
       <p class="cx-muted">
         {L(lang, {
           fa: 'حساب شما با تلگرام ساخته شده است. برای استفاده از همین حساب در وب‌سایت، یک ایمیل یا شماره و رمز عبور تعیین کنید.',
           en: 'Your account was created with Telegram. Add an email or phone and a password to use the same account on the website.',
-          ar: 'تم إنشاء حسابك عبر تيليجرام. أضف بريدًا أو رقمًا وكلمة مرور لاستخدام نفس الحساب على الموقع.',
-          ru: 'Аккаунт создан через Telegram. Добавьте email или телефон и пароль, чтобы входить в тот же аккаунт на сайте.',
-          tr: 'Hesabın Telegram ile oluşturuldu. Aynı hesabı web sitesinde kullanmak için e-posta veya telefon ve şifre ekle.',
         })}
       </p>
       <form onSubmit={submit}>
@@ -157,7 +148,7 @@ function WebAccessForm() {
           <input class="input" type="password" dir="ltr" autocomplete="new-password" minLength={6} aria-label={pwPh} placeholder={pwPh} value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} required />
         </div>
         <button type="submit" class="btn btn-primary" disabled={busy || pw.length < 6 || !login.trim()}>
-          {L(lang, { fa: 'ذخیره', en: 'Save', ar: 'حفظ', ru: 'Сохранить', tr: 'Kaydet' })}
+          {L(lang, { fa: 'ذخیره', en: 'Save' })}
         </button>
       </form>
     </section>

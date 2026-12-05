@@ -22,23 +22,23 @@ interface HesabSessionData {
 function txTypeLabel(type: string, lang: LangCode): string {
   switch (type) {
     case 'deposit':
-      return L(lang, { fa: 'افزایش موجودی', en: 'Top-up', ar: 'شحن الرصيد', ru: 'Пополнение', tr: 'Bakiye yükleme' });
+      return L(lang, { fa: 'افزایش موجودی', en: 'Top-up' });
     case 'purchase':
-      return L(lang, { fa: 'خرید', en: 'Purchase', ar: 'شراء', ru: 'Покупка', tr: 'Satın alma' });
+      return L(lang, { fa: 'خرید', en: 'Purchase' });
     case 'refund':
-      return L(lang, { fa: 'بازگشت وجه', en: 'Refund', ar: 'استرداد', ru: 'Возврат', tr: 'İade' });
+      return L(lang, { fa: 'بازگشت وجه', en: 'Refund' });
     case 'admin_credit':
-      return L(lang, { fa: 'واریز توسط پشتیبانی', en: 'Credit from support', ar: 'إضافة من الدعم', ru: 'Зачисление от поддержки', tr: 'Destek tarafından eklendi' });
+      return L(lang, { fa: 'واریز توسط پشتیبانی', en: 'Credit from support' });
     case 'admin_debit':
-      return L(lang, { fa: 'کسر توسط پشتیبانی', en: 'Debit by support', ar: 'خصم من الدعم', ru: 'Списание поддержкой', tr: 'Destek tarafından düşüldü' });
+      return L(lang, { fa: 'کسر توسط پشتیبانی', en: 'Debit by support' });
     case 'referral_reward':
-      return L(lang, { fa: 'پاداش دعوت', en: 'Referral reward', ar: 'مكافأة الإحالة', ru: 'Бонус за приглашение', tr: 'Davet ödülü' });
+      return L(lang, { fa: 'پاداش دعوت', en: 'Referral reward' });
     case 'referral_welcome':
-      return L(lang, { fa: 'هدیه خوش‌آمدگویی', en: 'Welcome bonus', ar: 'مكافأة الترحيب', ru: 'Приветственный бонус', tr: 'Hoş geldin bonusu' });
+      return L(lang, { fa: 'هدیه خوش‌آمدگویی', en: 'Welcome bonus' });
     case 'promo':
     case 'promo_code':
     case 'gift':
-      return L(lang, { fa: 'کد هدیه', en: 'Gift code', ar: 'رمز هدية', ru: 'Подарочный код', tr: 'Hediye kodu' });
+      return L(lang, { fa: 'کد هدیه', en: 'Gift code' });
     default:
       return type;
   }
@@ -112,7 +112,7 @@ export function WalletPage() {
     window.history.replaceState({}, '', '/panel/wallet');
 
     if (status === 'failure') {
-      showToast(L(lang, { fa: 'پرداخت حساب‌پی لغو یا ناموفق بود.', en: 'HesabPay payment was cancelled or failed.', ar: 'تم إلغاء دفعة حساب باي أو فشلت.', ru: 'Платёж HesabPay отменён или не прошёл.', tr: 'HesabPay ödemesi iptal edildi veya başarısız oldu.' }), 'warning');
+      showToast(L(lang, { fa: 'پرداخت حساب‌پی لغو یا ناموفق بود.', en: 'HesabPay payment was cancelled or failed.' }), 'warning');
       return;
     }
 
@@ -129,7 +129,7 @@ export function WalletPage() {
             .then(async (res) => {
               await refreshBootstrap();
               showToast(
-                L(lang, { fa: `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`, en: `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})`, ar: `تم تأكيد إيداع حساب باي (+$${(res.creditedCents / 100).toFixed(2)})`, ru: `Пополнение через HesabPay подтверждено (+$${(res.creditedCents / 100).toFixed(2)})`, tr: `HesabPay yatırımı onaylandı (+$${(res.creditedCents / 100).toFixed(2)})` }),
+                L(lang, { fa: `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`, en: `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})` }),
                 'success'
               );
             })
@@ -137,7 +137,7 @@ export function WalletPage() {
             .finally(() => setVerifyingHesab(false));
         }
       } catch {
-        showToast(L(lang, { fa: 'در حال بررسی پرداخت حساب‌پی…', en: 'Checking HesabPay payment…', ar: 'جارٍ التحقق من دفعة حساب باي…', ru: 'Проверяем платёж HesabPay…', tr: 'HesabPay ödemesi kontrol ediliyor…' }), 'info');
+        showToast(L(lang, { fa: 'در حال بررسی پرداخت حساب‌پی…', en: 'Checking HesabPay payment…' }), 'info');
       }
     }
   }, [lang, refreshBootstrap, showError, showToast]);
@@ -145,7 +145,7 @@ export function WalletPage() {
   const createDeposit = async (method: 'binance' | 'usdt_bep20' | 'usdc_bep20') => {
     const cents = Math.round(Number(amountUsd) * 100);
     if (!Number.isFinite(cents) || cents < 100) {
-      showToast(L(lang, { fa: 'حداقل مبلغ شارژ ۱ دلار است', en: 'Minimum deposit is $1.00', ar: 'الحد الأدنى للإيداع هو 1.00 دولار', ru: 'Минимальная сумма пополнения — $1.00', tr: 'Minimum yatırım tutarı 1,00 $' }), 'warning');
+      showToast(L(lang, { fa: 'حداقل مبلغ شارژ ۱ دلار است', en: 'Minimum deposit is $1.00' }), 'warning');
       return;
     }
     setCreating(true);
@@ -163,7 +163,7 @@ export function WalletPage() {
   const startHesabPay = async () => {
     const cents = Math.round(Number(amountUsd) * 100);
     if (!Number.isFinite(cents) || cents < 100) {
-      showToast(L(lang, { fa: 'حداقل مبلغ شارژ ۱ دلار است', en: 'Minimum deposit is $1.00', ar: 'الحد الأدنى للإيداع هو 1.00 دولار', ru: 'Минимальная сумма пополнения — $1.00', tr: 'Minimum yatırım tutarı 1,00 $' }), 'warning');
+      showToast(L(lang, { fa: 'حداقل مبلغ شارژ ۱ دلار است', en: 'Minimum deposit is $1.00' }), 'warning');
       return;
     }
     setCreating(true);
@@ -194,9 +194,6 @@ export function WalletPage() {
         L(lang, {
           fa: 'مبلغ شارژ با استارز باید بین ۱ تا ۵۰۰ دلار باشد.',
           en: 'Stars top-ups must be between $1 and $500.',
-          ar: 'يجب أن يكون الشحن بالنجوم بين 1 و500 دولار.',
-          ru: 'Пополнение звёздами: от $1 до $500.',
-          tr: 'Stars ile yükleme 1 $ ile 500 $ arasında olmalı.',
         }),
         'warning'
       );
@@ -211,9 +208,6 @@ export function WalletPage() {
           L(lang, {
             fa: 'پرداخت با استارز انجام شد. کیف پول شما شارژ می‌شود…',
             en: 'Stars payment received. Crediting your wallet…',
-            ar: 'تم استلام الدفع بالنجوم. جارٍ شحن محفظتك…',
-            ru: 'Оплата звёздами получена. Зачисляем на баланс…',
-            tr: 'Stars ödemesi alındı. Cüzdanınıza ekleniyor…',
           }),
           'success'
         );
@@ -226,7 +220,7 @@ export function WalletPage() {
         }
       } else if (status === 'failed') {
         showToast(
-          L(lang, { fa: 'پرداخت با استارز ناموفق بود.', en: 'Stars payment failed.', ar: 'فشل الدفع بالنجوم.', ru: 'Оплата звёздами не прошла.', tr: 'Stars ödemesi başarısız oldu.' }),
+          L(lang, { fa: 'پرداخت با استارز ناموفق بود.', en: 'Stars payment failed.' }),
           'error'
         );
       }
@@ -250,7 +244,7 @@ export function WalletPage() {
       setHesabSession(null);
       setHesabTxId('');
       showToast(
-        L(lang, { fa: `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`, en: `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})`, ar: `تم تأكيد إيداع حساب باي (+$${(res.creditedCents / 100).toFixed(2)})`, ru: `Пополнение через HesabPay подтверждено (+$${(res.creditedCents / 100).toFixed(2)})`, tr: `HesabPay yatırımı onaylandı (+$${(res.creditedCents / 100).toFixed(2)})` }),
+        L(lang, { fa: `واریز حساب‌پی تایید شد (+$${(res.creditedCents / 100).toFixed(2)})`, en: `HesabPay deposit verified (+$${(res.creditedCents / 100).toFixed(2)})` }),
         'success'
       );
     } catch (err: unknown) {
@@ -277,7 +271,7 @@ export function WalletPage() {
             ? `+${fmtNum(res.rewardValue)} ${tr(lang, 'pts')}`
             : '';
       showToast(
-        `${L(lang, { fa: `کد هدیه ${res.code} اعمال شد!`, en: `Gift code ${res.code} applied!`, ar: `تم تطبيق رمز الهدية ${res.code}!`, ru: `Подарочный код ${res.code} активирован!`, tr: `${res.code} hediye kodu uygulandı!` })} ${reward}`.trim(),
+        `${L(lang, { fa: `کد هدیه ${res.code} اعمال شد!`, en: `Gift code ${res.code} applied!` })} ${reward}`.trim(),
         'success'
       );
     } catch (err: unknown) {
@@ -298,9 +292,6 @@ export function WalletPage() {
     const text = L(lang, {
       fa: 'با این لینک در گلیم عضو شو و امتیاز هدیه بگیر:',
       en: 'Join Gelim with my link and get bonus points:',
-      ar: 'انضم إلى گلیم عبر رابطي واحصل على نقاط مجانية:',
-      ru: 'Присоединяйтесь к Gelim по моей ссылке и получите бонусные баллы:',
-      tr: 'Bağlantımla Gelim’e katıl ve bonus puan kazan:',
     });
     const url = `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(text)}`;
     const tg = tgApp();
@@ -309,11 +300,11 @@ export function WalletPage() {
   };
 
   const pts = tr(lang, 'pts');
-  const notConfigured = L(lang, { fa: 'غیرفعال', en: 'Unavailable', ar: 'غير متاح', ru: 'Недоступно', tr: 'Kullanılamıyor' });
+  const notConfigured = L(lang, { fa: 'غیرفعال', en: 'Unavailable' });
   const amountNum = Number(amountUsd) || 0;
   const amountTooLow = amountNum < 1;
   const afnPreview = formatMoneyUsd(amountNum, 'AFN', afnPerUsd, lang);
-  const afnUnit = L(lang, { fa: 'افغانی', en: 'AFN', ar: 'أفغاني', ru: 'AFN', tr: 'AFN' });
+  const afnUnit = L(lang, { fa: 'افغانی', en: 'AFN' });
   const walletTx = bootstrap?.transactions || [];
   const pointTx = referral?.pointTransactions || [];
   const scrollTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -339,8 +330,8 @@ export function WalletPage() {
       onClick: startHesabPay,
       icon: <WalletIcon size={19} />,
       accent: 'is-emerald',
-      title: L(lang, { fa: 'حساب‌پی', en: 'HesabPay', ar: 'حساب باي', ru: 'HesabPay', tr: 'HesabPay' }),
-      sub: L(lang, { fa: 'کیف پول حساب‌پی، اف‌پی و کارت بانکی', en: 'HesabPay wallet, AfPay & bank cards', ar: 'محفظة حساب باي وأفباي والبطاقات البنكية', ru: 'Кошелёк HesabPay, AfPay и банковские карты', tr: 'HesabPay cüzdanı, AfPay ve banka kartları' }),
+      title: L(lang, { fa: 'حساب‌پی', en: 'HesabPay' }),
+      sub: L(lang, { fa: 'کیف پول حساب‌پی، اف‌پی و کارت بانکی', en: 'HesabPay wallet, AfPay & bank cards' }),
       meta: afnPreview,
     },
     {
@@ -351,8 +342,8 @@ export function WalletPage() {
       onClick: startStars,
       icon: <StarIcon size={18} />,
       accent: 'is-amber',
-      title: L(lang, { fa: 'استارز تلگرام', en: 'Telegram Stars', ar: 'نجوم تيليجرام', ru: 'Telegram Stars', tr: 'Telegram Yıldızları' }),
-      sub: L(lang, { fa: 'پرداخت سریع داخل تلگرام · ۱ تا ۵۰۰ دلار', en: 'Pay right inside Telegram · $1–$500', ar: 'ادفع داخل تيليجرام مباشرة · من 1 إلى 500 دولار', ru: 'Оплата прямо в Telegram · $1–$500', tr: 'Doğrudan Telegram içinde öde · 1–500 $' }),
+      title: L(lang, { fa: 'استارز تلگرام', en: 'Telegram Stars' }),
+      sub: L(lang, { fa: 'پرداخت سریع داخل تلگرام · ۱ تا ۵۰۰ دلار', en: 'Pay right inside Telegram · $1–$500' }),
       meta: `⭐ ${fmtNum(previewStars)}`,
     },
     {
@@ -363,8 +354,8 @@ export function WalletPage() {
       onClick: () => createDeposit('binance'),
       icon: <span class="cm-method-glyph">B</span>,
       accent: 'is-amber',
-      title: L(lang, { fa: 'بایننس‌پی', en: 'Binance Pay', ar: 'باينانس باي', ru: 'Binance Pay', tr: 'Binance Pay' }),
-      sub: L(lang, { fa: 'پرداخت از حساب بایننس شما', en: 'Pay from your Binance account', ar: 'ادفع من حسابك في باينانس', ru: 'Оплата с вашего аккаунта Binance', tr: 'Binance hesabından öde' }),
+      title: L(lang, { fa: 'بایننس‌پی', en: 'Binance Pay' }),
+      sub: L(lang, { fa: 'پرداخت از حساب بایننس شما', en: 'Pay from your Binance account' }),
     },
     {
       key: 'usdt_bep20',
@@ -374,8 +365,8 @@ export function WalletPage() {
       onClick: () => createDeposit('usdt_bep20'),
       icon: <span class="cm-method-glyph">₮</span>,
       accent: 'is-emerald',
-      title: L(lang, { fa: 'تتر · BEP20', en: 'USDT · BEP20', ar: 'تيثر · BEP20', ru: 'USDT · BEP20', tr: 'USDT · BEP20' }),
-      sub: L(lang, { fa: 'انتقال در شبکه BNB Smart Chain', en: 'Transfer on BNB Smart Chain', ar: 'تحويل عبر شبكة BNB Smart Chain', ru: 'Перевод в сети BNB Smart Chain', tr: 'BNB Smart Chain ağında transfer' }),
+      title: L(lang, { fa: 'تتر · BEP20', en: 'USDT · BEP20' }),
+      sub: L(lang, { fa: 'انتقال در شبکه BNB Smart Chain', en: 'Transfer on BNB Smart Chain' }),
     },
     {
       key: 'usdc_bep20',
@@ -385,8 +376,8 @@ export function WalletPage() {
       onClick: () => createDeposit('usdc_bep20'),
       icon: <span class="cm-method-glyph">$</span>,
       accent: 'is-sky',
-      title: L(lang, { fa: 'یواس‌دی‌سی · BEP20', en: 'USDC · BEP20', ar: 'يو إس دي سي · BEP20', ru: 'USDC · BEP20', tr: 'USDC · BEP20' }),
-      sub: L(lang, { fa: 'انتقال در شبکه BNB Smart Chain', en: 'Transfer on BNB Smart Chain', ar: 'تحويل عبر شبكة BNB Smart Chain', ru: 'Перевод в сети BNB Smart Chain', tr: 'BNB Smart Chain ağında transfer' }),
+      title: L(lang, { fa: 'یواس‌دی‌سی · BEP20', en: 'USDC · BEP20' }),
+      sub: L(lang, { fa: 'انتقال در شبکه BNB Smart Chain', en: 'Transfer on BNB Smart Chain' }),
     },
   ];
 
@@ -399,9 +390,6 @@ export function WalletPage() {
             {L(lang, {
               fa: 'افزایش موجودی، اعمال کد هدیه و کسب امتیاز با دعوت از دوستان',
               en: 'Top up, redeem gift codes and earn points by inviting friends',
-              ar: 'اشحن رصيدك، واستخدم رموز الهدايا، واكسب نقاطًا بدعوة أصدقائك',
-              ru: 'Пополняйте баланс, активируйте коды и получайте баллы за друзей',
-              tr: 'Bakiye yükle, hediye kodu kullan, arkadaşlarını davet ederek puan kazan',
             })}
           </p>
         </div>
@@ -411,18 +399,15 @@ export function WalletPage() {
         <section class="balance-hero cm-hero-card" aria-labelledby="wallet-balance-label">
           <div id="wallet-balance-label" class="cm-hero-label">
             <WalletIcon size={15} />
-            <span>{L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance', ar: 'رصيد المحفظة', ru: 'Баланс', tr: 'Cüzdan bakiyesi' })}</span>
+            <span>{L(lang, { fa: 'موجودی کیف پول', en: 'Wallet balance' })}</span>
           </div>
           <div class="cm-hero-value cm-num" dir="auto">
             {formatMoneyCents(wallet?.balanceCents ?? 0, currency, afnPerUsd, lang)}
           </div>
-          <div class="cm-hero-sub cm-num" dir={lang === 'fa' || lang === 'ar' ? 'rtl' : 'ltr'}>
+          <div class="cm-hero-sub cm-num" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
             {L(lang, {
               fa: `${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} دلار · هر دلار = ${fmtNum(afnPerUsd)} افغانی`,
               en: `$${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} USD · 1 USD = ${fmtNum(afnPerUsd)} AFN`,
-              ar: `${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} دولار · الدولار = ${fmtNum(afnPerUsd)} أفغاني`,
-              ru: `$${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} · 1 USD = ${fmtNum(afnPerUsd)} AFN`,
-              tr: `$${((wallet?.balanceCents ?? 0) / 100).toFixed(2)} · 1 USD = ${fmtNum(afnPerUsd)} AFN`,
             })}
           </div>
           <button type="button" class="btn cm-hero-btn" onClick={() => scrollTo(topupRef.current)}>
@@ -434,7 +419,7 @@ export function WalletPage() {
         <section class="card cm-hero-card is-points" aria-labelledby="wallet-points-label">
           <div id="wallet-points-label" class="cm-hero-label">
             <GiftIcon size={15} />
-            <span>{L(lang, { fa: 'امتیاز دعوت', en: 'Referral points', ar: 'نقاط الإحالة', ru: 'Реферальные баллы', tr: 'Davet puanları' })}</span>
+            <span>{L(lang, { fa: 'امتیاز دعوت', en: 'Referral points' })}</span>
           </div>
           <div class="cm-hero-value cm-num" dir="auto">
             {fmtNum(wallet?.pointsBalance ?? 0)} {pts}
@@ -444,11 +429,11 @@ export function WalletPage() {
               {fmtNum(referral?.pointsPerUsd ?? 100)} {pts} = $1.00
             </bdi>{' '}
             ·{' '}
-            {L(lang, { fa: 'قابل خرج برای همه خدمات', en: 'spend on any service', ar: 'تُستخدم لأي خدمة', ru: 'на любые услуги', tr: 'tüm hizmetlerde geçerli' })}
+            {L(lang, { fa: 'قابل خرج برای همه خدمات', en: 'spend on any service' })}
           </div>
           <button type="button" class="btn btn-soft cm-hero-btn" onClick={() => scrollTo(inviteRef.current)}>
             <ArrowUpRightIcon size={15} />
-            <span>{L(lang, { fa: 'دعوت از دوستان', en: 'Invite friends', ar: 'ادعُ أصدقاءك', ru: 'Пригласить друзей', tr: 'Arkadaşlarını davet et' })}</span>
+            <span>{L(lang, { fa: 'دعوت از دوستان', en: 'Invite friends' })}</span>
           </button>
         </section>
       </div>
@@ -458,8 +443,8 @@ export function WalletPage() {
           <h2 id="wallet-topup-title" class="cm-card-title">{tr(lang, 'topup_balance')}</h2>
 
           <div class="field cm-field">
-            <label for="wallet-amount">{L(lang, { fa: 'مبلغ (دلار)', en: 'Amount (USD)', ar: 'المبلغ (بالدولار)', ru: 'Сумма (USD)', tr: 'Tutar (USD)' })}</label>
-            <div class="cm-presets" role="group" aria-label={L(lang, { fa: 'مبلغ‌های پیشنهادی', en: 'Quick amounts', ar: 'مبالغ سريعة', ru: 'Быстрый выбор', tr: 'Hızlı tutarlar' })}>
+            <label for="wallet-amount">{L(lang, { fa: 'مبلغ (دلار)', en: 'Amount (USD)' })}</label>
+            <div class="cm-presets" role="group" aria-label={L(lang, { fa: 'مبلغ‌های پیشنهادی', en: 'Quick amounts' })}>
               {[2, 5, 10, 25, 50].map((v) => (
                 <button
                   key={v}
@@ -494,7 +479,7 @@ export function WalletPage() {
             </div>
             <div id="wallet-amount-msg" class={`cm-field-msg ${amountTooLow ? 'is-error' : ''}`}>
               {amountTooLow ? (
-                L(lang, { fa: 'حداقل مبلغ ۱ دلار است.', en: 'The minimum is $1.00.', ar: 'الحد الأدنى 1.00 دولار.', ru: 'Минимум — $1.00.', tr: 'En az 1,00 $ olmalı.' })
+                L(lang, { fa: 'حداقل مبلغ ۱ دلار است.', en: 'The minimum is $1.00.' })
               ) : (
                 <>
                   ≈ <bdi class="cm-num" dir="auto">{afnPreview}</bdi>
@@ -503,7 +488,7 @@ export function WalletPage() {
             </div>
           </div>
 
-          <div class="cm-method-head">{L(lang, { fa: 'روش پرداخت را انتخاب کنید', en: 'Choose a payment method', ar: 'اختر طريقة الدفع', ru: 'Выберите способ оплаты', tr: 'Ödeme yöntemini seç' })}</div>
+          <div class="cm-method-head">{L(lang, { fa: 'روش پرداخت را انتخاب کنید', en: 'Choose a payment method' })}</div>
           <div class="cm-methods" aria-busy={creating || starsBusy}>
             {methodCards
               .filter((m) => m.show)
@@ -547,7 +532,7 @@ export function WalletPage() {
           <section class="card" aria-labelledby="wallet-promo-title">
             <h2 id="wallet-promo-title" class="cm-card-title has-icon">
               <GiftIcon size={18} />
-              <span>{L(lang, { fa: 'کد هدیه دارید؟', en: 'Have a gift code?', ar: 'لديك رمز هدية؟', ru: 'Есть подарочный код?', tr: 'Hediye kodun mu var?' })}</span>
+              <span>{L(lang, { fa: 'کد هدیه دارید؟', en: 'Have a gift code?' })}</span>
             </h2>
             <form class="cm-inline-form" onSubmit={redeemPromo}>
               <input
@@ -563,23 +548,20 @@ export function WalletPage() {
               />
               <button type="submit" class="btn btn-navy" disabled={redeeming || !promoCode.trim()}>
                 {redeeming
-                  ? L(lang, { fa: 'در حال اعمال…', en: 'Applying…', ar: 'جارٍ التطبيق…', ru: 'Применяем…', tr: 'Uygulanıyor…' })
-                  : L(lang, { fa: 'اعمال', en: 'Apply', ar: 'تطبيق', ru: 'Применить', tr: 'Uygula' })}
+                  ? L(lang, { fa: 'در حال اعمال…', en: 'Applying…' })
+                  : L(lang, { fa: 'اعمال', en: 'Apply' })}
               </button>
             </form>
           </section>
 
           <section class="card cm-scroll-target" ref={inviteRef} aria-labelledby="wallet-invite-title">
             <h2 id="wallet-invite-title" class="cm-card-title">
-              {L(lang, { fa: 'دوستانت را دعوت کن، امتیاز بگیر', en: 'Invite friends, earn points', ar: 'ادعُ أصدقاءك واكسب النقاط', ru: 'Приглашайте друзей — получайте баллы', tr: 'Arkadaşlarını davet et, puan kazan' })}
+              {L(lang, { fa: 'دوستانت را دعوت کن، امتیاز بگیر', en: 'Invite friends, earn points' })}
             </h2>
             <p class="cm-hint">
               {L(lang, {
                 fa: `برای هر دوست ${fmtNum(referral?.rewardPoints ?? 50)} امتیاز بگیر؛ دوستت هم ${fmtNum(referral?.welcomePoints ?? 25)} امتیاز هدیه می‌گیرد.`,
                 en: `Get ${fmtNum(referral?.rewardPoints ?? 50)} pts for every friend who joins — they get ${fmtNum(referral?.welcomePoints ?? 25)} welcome pts too.`,
-                ar: `احصل على ${fmtNum(referral?.rewardPoints ?? 50)} نقطة عن كل صديق ينضم، ويحصل هو على ${fmtNum(referral?.welcomePoints ?? 25)} نقطة ترحيبية.`,
-                ru: `${fmtNum(referral?.rewardPoints ?? 50)} баллов за каждого друга, а он получит ${fmtNum(referral?.welcomePoints ?? 25)} приветственных баллов.`,
-                tr: `Katılan her arkadaşın için ${fmtNum(referral?.rewardPoints ?? 50)} puan kazan; arkadaşın da ${fmtNum(referral?.welcomePoints ?? 25)} hoş geldin puanı alır.`,
               })}
             </p>
             <div class="cm-invite-row">
@@ -587,7 +569,7 @@ export function WalletPage() {
                 class="input cm-ltr-input"
                 dir="ltr"
                 readOnly
-                aria-label={L(lang, { fa: 'لینک دعوت شما', en: 'Your invite link', ar: 'رابط دعوتك', ru: 'Ваша ссылка-приглашение', tr: 'Davet bağlantın' })}
+                aria-label={L(lang, { fa: 'لینک دعوت شما', en: 'Your invite link' })}
                 value={inviteLink}
                 onFocus={(e) => (e.target as HTMLInputElement).select()}
               />
@@ -595,7 +577,7 @@ export function WalletPage() {
                 lang={lang}
                 iconOnly
                 copied={copiedId === 'invite'}
-                ariaLabel={L(lang, { fa: 'کپی لینک دعوت', en: 'Copy invite link', ar: 'نسخ رابط الدعوة', ru: 'Копировать ссылку', tr: 'Davet bağlantısını kopyala' })}
+                ariaLabel={L(lang, { fa: 'کپی لینک دعوت', en: 'Copy invite link' })}
                 onCopy={copyInvite}
               />
               {inTg && (
@@ -603,7 +585,7 @@ export function WalletPage() {
                   type="button"
                   class="btn btn-navy cm-square-btn"
                   disabled={!inviteLink}
-                  aria-label={L(lang, { fa: 'اشتراک‌گذاری در تلگرام', en: 'Share on Telegram', ar: 'مشاركة في تيليجرام', ru: 'Поделиться в Telegram', tr: 'Telegram’da paylaş' })}
+                  aria-label={L(lang, { fa: 'اشتراک‌گذاری در تلگرام', en: 'Share on Telegram' })}
                   onClick={shareInvite}
                 >
                   <ArrowUpRightIcon size={16} />
@@ -612,11 +594,11 @@ export function WalletPage() {
             </div>
             <dl class="cm-stats is-compact">
               <div class="cm-stat">
-                <dt>{L(lang, { fa: 'دعوت‌ها', en: 'Friends joined', ar: 'الأصدقاء المنضمون', ru: 'Приглашено', tr: 'Katılan arkadaş' })}</dt>
+                <dt>{L(lang, { fa: 'دعوت‌ها', en: 'Friends joined' })}</dt>
                 <dd class="cm-num" dir="ltr">{fmtNum(referral?.referralCount ?? 0)}</dd>
               </div>
               <div class="cm-stat">
-                <dt>{L(lang, { fa: 'امتیاز کسب‌شده', en: 'Points earned', ar: 'النقاط المكتسبة', ru: 'Заработано баллов', tr: 'Kazanılan puan' })}</dt>
+                <dt>{L(lang, { fa: 'امتیاز کسب‌شده', en: 'Points earned' })}</dt>
                 <dd class="cm-num" dir="ltr">{fmtNum(referral?.totalEarnedFromReferrals ?? 0)}</dd>
               </div>
             </dl>
@@ -631,21 +613,21 @@ export function WalletPage() {
           <div class="cm-hesab-head">
             <div>
               <h2 id="hesab-title" class="cm-card-title is-flush">
-                {L(lang, { fa: 'پرداخت با حساب‌پی', en: 'HesabPay checkout', ar: 'الدفع عبر حساب باي', ru: 'Оплата через HesabPay', tr: 'HesabPay ile ödeme' })}{' '}
+                {L(lang, { fa: 'پرداخت با حساب‌پی', en: 'HesabPay checkout' })}{' '}
                 <bdi class="cm-num cm-muted" dir="ltr">#{hesabSession.orderId}</bdi>
               </h2>
               <p class="cm-hint is-flush">
-                {L(lang, { fa: 'با کیف پول حساب‌پی، اف‌پی یا کارت بانکی پرداخت کنید · اعتبار ۱۵ دقیقه', en: 'Pay with HesabPay wallet, AfPay or a bank card · valid for 15 minutes', ar: 'ادفع بمحفظة حساب باي أو أفباي أو بطاقة بنكية · صالح لمدة 15 دقيقة', ru: 'Оплатите кошельком HesabPay, AfPay или картой · действует 15 минут', tr: 'HesabPay cüzdanı, AfPay veya banka kartıyla öde · 15 dakika geçerli' })}
+                {L(lang, { fa: 'با کیف پول حساب‌پی، اف‌پی یا کارت بانکی پرداخت کنید · اعتبار ۱۵ دقیقه', en: 'Pay with HesabPay wallet, AfPay or a bank card · valid for 15 minutes' })}
               </p>
             </div>
-            <button type="button" class="icon-btn" aria-label={L(lang, { fa: 'بستن', en: 'Close', ar: 'إغلاق', ru: 'Закрыть', tr: 'Kapat' })} onClick={() => setHesabSession(null)}>
+            <button type="button" class="icon-btn" aria-label={L(lang, { fa: 'بستن', en: 'Close' })} onClick={() => setHesabSession(null)}>
               <CloseIcon size={15} />
             </button>
           </div>
 
           <div class="cm-due">
             <div>
-              <div class="cm-total-label">{L(lang, { fa: 'مبلغ قابل پرداخت', en: 'Amount due', ar: 'المبلغ المستحق', ru: 'К оплате', tr: 'Ödenecek tutar' })}</div>
+              <div class="cm-total-label">{L(lang, { fa: 'مبلغ قابل پرداخت', en: 'Amount due' })}</div>
               <div class="cm-due-value cm-num" dir="auto">
                 {fmtNum(hesabSession.amountAfn)} {afnUnit}
               </div>
@@ -654,14 +636,14 @@ export function WalletPage() {
               </div>
             </div>
             <button type="button" class="btn btn-navy cm-due-btn" onClick={() => openHesabCheckout(hesabSession.checkoutUrl)}>
-              <span>{L(lang, { fa: 'رفتن به درگاه حساب‌پی', en: 'Continue to HesabPay', ar: 'المتابعة إلى حساب باي', ru: 'Перейти к оплате', tr: 'HesabPay’e devam et' })}</span>
+              <span>{L(lang, { fa: 'رفتن به درگاه حساب‌پی', en: 'Continue to HesabPay' })}</span>
               <ArrowUpRightIcon size={15} />
             </button>
           </div>
 
           <form class="cm-inline-form is-wrap" onSubmit={verifyHesabManual}>
             <label class="cm-field-label" for="hesab-tx">
-              {L(lang, { fa: 'پرداخت کردید ولی موجودی شارژ نشد؟ شناسه تراکنش را وارد کنید', en: 'Paid but balance not updated? Enter the transaction ID', ar: 'دفعت ولم يُحدَّث رصيدك؟ أدخل رقم المعاملة', ru: 'Оплатили, а баланс не пополнился? Введите ID транзакции', tr: 'Ödedin ama bakiye güncellenmedi mi? İşlem kimliğini gir' })}
+              {L(lang, { fa: 'پرداخت کردید ولی موجودی شارژ نشد؟ شناسه تراکنش را وارد کنید', en: 'Paid but balance not updated? Enter the transaction ID' })}
             </label>
             <input
               id="hesab-tx"
@@ -669,14 +651,14 @@ export function WalletPage() {
               dir="ltr"
               autoComplete="off"
               spellcheck={false}
-              placeholder={L(lang, { fa: 'شناسه تراکنش حساب‌پی', en: 'HesabPay transaction ID', ar: 'رقم معاملة حساب باي', ru: 'ID транзакции HesabPay', tr: 'HesabPay işlem kimliği' })}
+              placeholder={L(lang, { fa: 'شناسه تراکنش حساب‌پی', en: 'HesabPay transaction ID' })}
               value={hesabTxId}
               onInput={(e) => setHesabTxId((e.target as HTMLInputElement).value)}
             />
             <button type="submit" class="btn btn-primary" disabled={verifyingHesab || !hesabTxId.trim()}>
               {verifyingHesab
-                ? L(lang, { fa: 'در حال بررسی…', en: 'Verifying…', ar: 'جارٍ التحقق…', ru: 'Проверяем…', tr: 'Doğrulanıyor…' })
-                : L(lang, { fa: 'تایید پرداخت', en: 'Verify payment', ar: 'تأكيد الدفع', ru: 'Проверить платёж', tr: 'Ödemeyi doğrula' })}
+                ? L(lang, { fa: 'در حال بررسی…', en: 'Verifying…' })
+                : L(lang, { fa: 'تایید پرداخت', en: 'Verify payment' })}
             </button>
           </form>
         </section>
@@ -687,14 +669,14 @@ export function WalletPage() {
       <div class="two-col cm-ledgers">
         <section class="card" aria-labelledby="ledger-wallet-title">
           <h3 id="ledger-wallet-title" class="cm-card-title is-sm">
-            {L(lang, { fa: 'تراکنش‌های کیف پول', en: 'Wallet activity', ar: 'حركات المحفظة', ru: 'Операции по балансу', tr: 'Cüzdan hareketleri' })}
+            {L(lang, { fa: 'تراکنش‌های کیف پول', en: 'Wallet activity' })}
           </h3>
           {walletTx.length === 0 ? (
             <EmptyState
               compact
               art="wallet"
-              title={L(lang, { fa: 'هنوز تراکنشی ندارید', en: 'No transactions yet', ar: 'لا توجد معاملات بعد', ru: 'Операций пока нет', tr: 'Henüz işlem yok' })}
-              body={L(lang, { fa: 'پس از اولین شارژ، تراکنش‌ها اینجا نمایش داده می‌شوند.', en: 'Your top-ups and purchases will show up here.', ar: 'ستظهر عمليات الشحن والمشتريات هنا.', ru: 'Здесь появятся пополнения и покупки.', tr: 'Yüklemelerin ve satın alımların burada görünür.' })}
+              title={L(lang, { fa: 'هنوز تراکنشی ندارید', en: 'No transactions yet' })}
+              body={L(lang, { fa: 'پس از اولین شارژ، تراکنش‌ها اینجا نمایش داده می‌شوند.', en: 'Your top-ups and purchases will show up here.' })}
               action={{ label: tr(lang, 'topup_balance'), onClick: () => scrollTo(topupRef.current) }}
             />
           ) : (
@@ -727,15 +709,15 @@ export function WalletPage() {
 
         <section class="card" aria-labelledby="ledger-points-title">
           <h3 id="ledger-points-title" class="cm-card-title is-sm">
-            {L(lang, { fa: 'تاریخچه امتیازها', en: 'Points activity', ar: 'سجل النقاط', ru: 'История баллов', tr: 'Puan hareketleri' })}
+            {L(lang, { fa: 'تاریخچه امتیازها', en: 'Points activity' })}
           </h3>
           {pointTx.length === 0 ? (
             <EmptyState
               compact
               art="points"
-              title={L(lang, { fa: 'هنوز امتیازی نگرفته‌اید', en: 'No points yet', ar: 'لا توجد نقاط بعد', ru: 'Баллов пока нет', tr: 'Henüz puan yok' })}
-              body={L(lang, { fa: 'دوستانت را دعوت کن تا اولین امتیازت را بگیری.', en: 'Invite a friend to earn your first points.', ar: 'ادعُ صديقًا لتحصل على أولى نقاطك.', ru: 'Пригласите друга, чтобы получить первые баллы.', tr: 'İlk puanlarını kazanmak için bir arkadaşını davet et.' })}
-              action={{ label: L(lang, { fa: 'دعوت از دوستان', en: 'Invite friends', ar: 'ادعُ أصدقاءك', ru: 'Пригласить друзей', tr: 'Arkadaşlarını davet et' }), onClick: () => scrollTo(inviteRef.current) }}
+              title={L(lang, { fa: 'هنوز امتیازی نگرفته‌اید', en: 'No points yet' })}
+              body={L(lang, { fa: 'دوستانت را دعوت کن تا اولین امتیازت را بگیری.', en: 'Invite a friend to earn your first points.' })}
+              action={{ label: L(lang, { fa: 'دعوت از دوستان', en: 'Invite friends' }), onClick: () => scrollTo(inviteRef.current) }}
             />
           ) : (
             <ul class="cm-ledger">

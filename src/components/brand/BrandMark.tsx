@@ -122,10 +122,10 @@ export function Wordmark({ height = 18, class: cls }: { height?: number; class?:
 
 /**
  * Brand name for headers/footers: the outlined wordmark wherever the brand is written in Latin,
- * the live text (گلیم) for Persian and Arabic so the brand never switches script mid-page.
+ * the live text (گلیم) for Persian so the brand never switches script mid-page.
  */
 export function BrandName({ lang, text, height = 18, class: cls }: { lang: string; text: string; height?: number; class?: string }) {
-  if (lang === 'fa' || lang === 'ar') return <span class={cls}>{text}</span>;
+  if (lang === 'fa') return <span class={cls}>{text}</span>;
   return (
     <span class={cls}>
       <Wordmark height={height} />
